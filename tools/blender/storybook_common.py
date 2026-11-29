@@ -33,7 +33,7 @@ GAME_MAT_DIR = os.path.join(ROOT, "assets", "materials", "storybook")
 SIGN_DIR = os.path.join(ROOT, "assets", "textures", "signs")
 SHOTS = os.path.join(ROOT, "screenshots", "blender", "storybook")
 
-GRAIN_ID = {"plaster": 0, "stone": 1, "wood": 2, "brick": 3, "fabric": 4, "leaf": 5, "smooth": 6, "paint": 7, "ashlar": 8}
+GRAIN_ID = {"plaster": 0, "stone": 1, "wood": 2, "brick": 3, "fabric": 4, "leaf": 5, "smooth": 6, "paint": 7, "ashlar": 8, "lawn": 10}
 GAME_MATERIALS = {}   # Blender-Name -> Werte für das Godot-Material (siehe write_game_materials)
 LAST_EXPORT_MATERIALS = []   # Materialnamen der zuletzt geschriebenen .glb (export_objects)
 
@@ -46,7 +46,7 @@ def make_material(name, color, glow=0.0, plant=False, **kw):
     Spiel beidseitig sichtbar). Gleicher Name = dasselbe Material."""
     GAME_MATERIALS[name] = dict(kw, color=color, glow=glow, plant=plant)
     mat = SB.material(name, color, **{k: v for k, v in kw.items() if k not in ("wind", "own", "evergreen", "weather", "weather_color",
-                                                                             "peel")})
+                                                                             "peel", "board", "clean_side")})
     mat["spiel_pflanze"] = plant   # export_storybook.py vereinfacht diese Teile fürs Spiel
     # Werte fürs Spiel in der .blend merken (export_storybook.py braucht sie für Sammel-Materialien)
     mat["spiel_werte"] = json.dumps(GAME_MATERIALS[name])
@@ -622,11 +622,12 @@ def write_game_materials(only=None):
                     'shader_parameter/blot_scale = %.3f\nshader_parameter/bump_strength = %.3f\nshader_parameter/rough = %.3f\n'
                     'shader_parameter/metal = %.3f\nshader_parameter/emission_color = Color(%.3f, %.3f, %.3f, 1)\n'
                     'shader_parameter/emission_energy = %.3f\nshader_parameter/glow = %.3f\n'
-                    'shader_parameter/wind_strength = %.3f\n%s%s'
+                    'shader_parameter/wind_strength = %.3f\n%s%s%s'
                     % (head, "storybook_plant" if v["plant"] else "storybook", name, c[0], c[1], c[2], c2[0], c2[1], c2[2], GRAIN_ID[v.get("grain", "plaster")], v.get("stripes") or 0.0,
                        v.get("vary", 0.08), v.get("scale", 4.0), v.get("bump", 0.25), v.get("rough", 0.85), v.get("metal", 0.0),
                        ec[0], ec[1], ec[2], emit * 0.45, v["glow"], v.get("wind", 0.0),
-                       "shader_parameter/evergreen = true\n" if v.get("evergreen") else "", _weather_lines(v)))
+                       "shader_parameter/evergreen = true\n" if v.get("evergreen") else "", _weather_lines(v),
+                       "shader_parameter/board_grain = %.3f\n" % v["board"] if v.get("board") else ""))
         with open(path, "w") as f:
             f.write(text)
     return out
@@ -639,8 +640,11 @@ def _weather_lines(v):
     if not v.get("weather"):
         return ""
     wc = v.get("weather_color") or (0.84, 0.78, 0.68)
+    cs = v.get("clean_side")   # saubere Seite (x, y, z, w im Spiel): dort verwittert nichts (Innenseite einer Tür)
     return ("shader_parameter/weather = %.3f\nshader_parameter/weather_color = Color(%.3f, %.3f, %.3f, 1)\n"
-            "shader_parameter/peel = %.3f\n" % (v["weather"], wc[0], wc[1], wc[2], v.get("peel", 0.0)))
+            "shader_parameter/peel = %.3f\n%s" % (v["weather"], wc[0], wc[1], wc[2], v.get("peel", 0.0),
+                                                  "shader_parameter/weather_clean_side = Vector4(%.3f, %.3f, %.3f, %.3f)\n" % tuple(cs)
+                                                  if cs else ""))
 
 
 def leaf_tops(me):
@@ -695,7 +699,7 @@ def palette_key(info):
     Leuchten, Streifen, Wind)."""
     # own = bleibt eigenes Material (z. B. Autolack: Godot färbt es je Fahrzeug um)
     if not info or info.get("image") or info.get("glass") or info.get("emit", 0) > 0 or info.get("stripes") or info.get("wind") \
-            or info.get("own"):
+            or info.get("own") or info.get("board"):
         return None
     grain = info.get("grain", "plaster")
     if info.get("plant"):
@@ -766,6 +770,8 @@ def export_objects(objs, cols, path, simplify=None, palette=False, extra=None):
             c = bpy.data.objects.new(name, me)
             c.matrix_world = o.matrix_world
             tmp.objects.link(c)
+            if (GAME_MATERIALS.get(o.data.materials[0].name) or {}).get("board"):
+                board_uv(me, o.name)
             if pal:
                 info = GAME_MATERIALS[o.data.materials[0].name]
                 bake_palette(c, info)
@@ -805,6 +811,49 @@ def export_objects(objs, cols, path, simplify=None, palette=False, extra=None):
         bpy.data.meshes.remove(me)
     bpy.data.collections.remove(tmp)
     return tris, len(merged)
+
+
+def board_uv(me, seed):
+    """Holzmaserung je Brett (seit dem Feinschliff am Holzhäuschen, Wunsch der Entwicklerin: „mehr Holzmaserung, auch da, wo
+    Farbe ist“): Jede Insel (Brett, Balken, Leiste) bekommt Texturkoordinaten „UVMap“ in Metern – x entlang ihrer längsten
+    Seite (die Faser), y quer über die breite Seite (Mitte = 0) –, x je Brett zufällig verschoben, damit kein Brett wie das
+    andere aussieht. Der Shader (storybook.gdshaderinc, board_grain) malt daraus Jahresringe, Poren und ab und zu einen Ast."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    uv = bm.loops.layers.uv.get("UVMap") or bm.loops.layers.uv.new("UVMap")
+    rnd = random.Random(str(seed))
+    seen = set()
+    for start in bm.verts:
+        if start.index in seen:
+            continue
+        island, stack = [], [start]
+        seen.add(start.index)
+        while stack:
+            v = stack.pop()
+            island.append(v)
+            for e in v.link_edges:
+                w = e.other_vert(v)
+                if w.index not in seen:
+                    seen.add(w.index)
+                    stack.append(w)
+        pts = np.array([tuple(v.co) for v in island])
+        c = pts.mean(axis=0)
+        if len(island) < 4:
+            continue
+        _, vecs = np.linalg.eigh(np.cov((pts - c).T))
+        e_long, e_mid, e_thin = vecs[:, 2], vecs[:, 1], vecs[:, 0]
+        off = rnd.uniform(0.0, 40.0)
+        flip = rnd.choice((-1.0, 1.0))
+        coords = {}
+        for v in island:
+            d = np.array(tuple(v.co)) - c
+            coords[v.index] = (float(np.dot(d, e_long)) * flip + off, float(np.dot(d, e_mid) + 0.5 * np.dot(d, e_thin)))
+        for v in island:
+            for loop in v.link_loops:
+                loop[uv].uv = coords[v.index]
+    bm.to_mesh(me)
+    bm.free()
 
 
 def write_import_settings(mapping, path):

@@ -121,6 +121,11 @@ Schilder sind weiter Bilder der Entwicklerin.
 - **Oberflächen ruhig:** Putz mit sanften Kellenwellen, Stein weich unregelmäßig (keine Risslinien),
   gestrichenes Holz matt ohne Maserung, nur echtes Holz mit feinen Linien; nichts darf aus der
   Entfernung sandig flimmern. Markisen: Arme seitlich neben dem Stoff, nie darunter.
+  Ausnahme seit dem Feinschliff am Holzhäuschen (Wunsch der Entwicklerin): Bretter mit `board=…` im
+  Material haben je Brett eine eigene Maserung wie echt gesägtes Holz (Jahresringe, Poren, ab und zu
+  ein Ast) – auch unter der Farbe, die längs der Faser abgerieben ist; aus der Ferne blendet sie aus.
+- **Rasen:** im Garten ein einziger Körper (keine Platten aneinander – das gibt Schnitte), Material
+  mit `grain="lawn"` (Flecken, Büschel, Halme, Klee, Gänseblümchen); dazu ab und zu kleine Grasbüschel.
 - **Nichts steht in der Wand:** Töpfe, Kübel, Kästen und Tafeln stehen frei vor Brüstung,
   Pilastern und Türpfosten (auch nicht im Nachbarhaus); Prüfung `storybook_overlap_check.py`.
 - **Fahrräder und Gestelle logisch:** Räder stehen auf dem Boden, Ständer berühren den Boden,

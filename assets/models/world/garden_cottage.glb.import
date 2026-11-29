@@ -185,6 +185,11 @@ _subresources={
 "use_external/enabled": true,
 "use_external/path": "res://assets/materials/storybook/chrom_matt.tres"
 },
+"Dachbretter Häuschen innen": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/storybook/dachbretter_haeuschen_innen.tres",
+"use_external/path": "res://assets/materials/storybook/dachbretter_haeuschen_innen.tres"
+},
 "Dachrinne Bronze": {
 "use_external/enabled": true,
 "use_external/path": "res://assets/materials/storybook/dachrinne_bronze.tres"
@@ -431,6 +436,10 @@ _subresources={
 "use_external/enabled": true,
 "use_external/path": "res://assets/materials/storybook/markisenstoff_rot.tres"
 },
+"Messing Türknauf": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/storybook/messing_tuerknauf.tres"
+},
 "Messing innen": {
 "use_external/enabled": true,
 "use_external/path": "res://assets/materials/storybook/messing_innen.tres"
@@ -546,9 +555,12 @@ _subresources={
 "use_external/enabled": true,
 "use_external/path": "res://assets/materials/storybook/terrakotta_topf_hell.tres"
 },
+"Tür Häuschen Petrol": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/storybook/tuer_haeuschen_petrol.tres"
+},
 "Vorhang Leinen": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://assets/materials/storybook/vorhang_leinen.tres",
 "use_external/path": "res://assets/materials/storybook/vorhang_leinen.tres"
 },
 "Wandkern Häuschen": {

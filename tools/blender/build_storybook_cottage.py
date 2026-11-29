@@ -15,6 +15,13 @@ an seinen Platz (GameConfig.backyard_cottage_*, scripts/world/alley.gd); Breite 
 (über assets/models/source/layout.json). Die Tür baut das Spiel (scenes/objects/cottage_door.tscn) an den Punkt
 „GameSpot_cottage_door“ (Mitte der Öffnung unten auf der Außenfläche; Extras: Maße, Wanddicke, Veranda).
 Kollision: Wände als Kästen „…-colonly“; Boden und Rampe vor der Tür setzt das Spiel (Boden FLOOR über dem Rasen).
+
+Feinschliff (Wünsche der Entwicklerin nach dem Test): Jedes Brett hat seine eigene Holzmaserung – auch unter der Farbe, die
+längs der Faser abgerieben ist und in Streifen abblättert (storybook_common.board_uv, Shader board_grain). Keine Vorhänge.
+Innen senkrechte Bretter an den Wänden, unter dem Dach helle Bretter parallel zum First, darunter Sparren (an den Gauben
+Wechsel wie beim Zimmermann), Firstpfette, Zangen; die Gauben-Nischen sind rundum mit Brettern ausgekleidet. Die Tür ist eine
+Rahmentür mit Brettern und Fenster (eigene Datei assets/models/world/garden_cottage_door.glb, das Spiel hängt sie unter das
+Scharnier von scenes/objects/cottage_door.tscn).
 """
 
 import json
@@ -33,6 +40,7 @@ import storybook_town as T  # noqa: E402
 from storybook_lib import Body  # noqa: E402
 
 GLB = os.path.join(SC.ROOT, "assets", "models", "world", "garden_cottage.glb")
+DOOR_GLB = os.path.join(SC.ROOT, "assets", "models", "world", "garden_cottage_door.glb")
 BLEND = os.path.join(SC.ROOT, "assets", "models", "source", "garden_cottage_storybook.blend")
 STAMP = BLEND.replace(".blend", ".stamp")
 L = json.load(open(os.path.join(SC.ROOT, "assets", "models", "source", "layout.json")))
@@ -62,7 +70,7 @@ PORCH_X = 0.95
 PORCH_EAVES = 2.3
 PORCH_PITCH = 40.0
 ## Bretter: Arten (Material, Anteil); jede Reihe ist aus 1–3 Brettern zusammengesetzt, jedes Brett bekommt eine Art
-BOARD_KINDS = (("b_turq", 24), ("b_sky", 18), ("b_honey", 17), ("b_red", 12), ("b_grey", 11), ("b_dark", 8), ("b_moss", 10))
+BOARD_KINDS = (("b_turq", 24), ("b_sky", 19), ("b_honey", 17), ("b_red", 12), ("b_grey", 11), ("b_dark", 6), ("b_moss", 10))
 ## Gauben vorn: Mitte x, Vorderwand bei y = DY0, äußere halbe Breite, Fenster (Breite, Höhe)
 DORMER_X = (-(W / 2 - 1.55), W / 2 - 1.55)
 DY0 = -1.55
@@ -88,32 +96,39 @@ DY1 = -(ROOF_EAVES + SPAN * TAN - DORMER_EAVES) / TAN
 
 
 def mats(M):
+    """Alle Holzteile mit Maserung je Brett (board = Stärke, storybook_common.board_uv); gestrichene Bretter mit verwitterter
+    Farbe, die längs der Faser abgerieben ist und in Streifen abblättert (helles, ergrautes Holz schaut durch)."""
     mk = SC.make_material
     wood = (0.76, 0.6, 0.42)       # helles Holz unter der Farbe
     # gestrichene Bretter: Farbe blättert ab (eigene Materialien – nur die tragen die Verwitterung ins Spiel)
     M["b_turq"] = mk("Bretter Türkis abgeblättert", (0.36, 0.64, 0.68), grain="paint", rough=0.8, vary=0.08, own=True,
-                     weather=0.85, weather_color=wood, peel=0.7)
+                     weather=0.85, weather_color=wood, peel=0.62, board=1.0, bump=0.35)
     M["b_sky"] = mk("Bretter Himmelblau verblichen", (0.55, 0.7, 0.78), grain="paint", rough=0.82, vary=0.08, own=True,
-                    weather=0.9, weather_color=(0.7, 0.53, 0.36), peel=0.9)
+                    weather=0.9, weather_color=(0.72, 0.56, 0.38), peel=0.78, board=1.0, bump=0.35)
     M["b_moss"] = mk("Bretter Moosgrün abgeblättert", (0.38, 0.5, 0.36), grain="paint", rough=0.85, vary=0.1, own=True,
-                     weather=0.8, weather_color=(0.62, 0.48, 0.33), peel=0.6)
+                     weather=0.8, weather_color=(0.66, 0.51, 0.35), peel=0.55, board=1.0, bump=0.35)
     # nacktes Holz
-    M["b_honey"] = mk("Bretter Holz Honig", (0.7, 0.5, 0.31), grain="wood", rough=0.85, vary=0.1, bump=0.35)
-    M["b_red"] = mk("Bretter Holz Rotbraun", (0.58, 0.34, 0.21), grain="wood", rough=0.85, vary=0.1, bump=0.35)
-    M["b_grey"] = mk("Bretter Holz Silbergrau", (0.64, 0.6, 0.53), grain="wood", rough=0.9, vary=0.1, bump=0.35)
-    M["b_dark"] = mk("Bretter Holz Dunkel", (0.27, 0.21, 0.17), grain="wood", rough=0.85, vary=0.1, bump=0.35)
-    M["core"] = mk("Wandkern Häuschen", (0.42, 0.33, 0.26), grain="wood", rough=0.9, vary=0.06)
+    M["b_honey"] = mk("Bretter Holz Honig", (0.7, 0.5, 0.31), grain="wood", rough=0.85, vary=0.1, bump=0.35, board=1.0)
+    M["b_red"] = mk("Bretter Holz Rotbraun", (0.58, 0.34, 0.21), grain="wood", rough=0.85, vary=0.1, bump=0.35, board=1.0)
+    M["b_grey"] = mk("Bretter Holz Silbergrau", (0.64, 0.6, 0.53), grain="wood", rough=0.9, vary=0.1, bump=0.35, board=1.0)
+    M["b_dark"] = mk("Bretter Holz Dunkel", (0.42, 0.31, 0.22), grain="wood", rough=0.85, vary=0.1, bump=0.35, board=1.0)
+    M["core"] = mk("Wandkern Häuschen", (0.3, 0.23, 0.18), grain="wood", rough=0.9, vary=0.06)
     M["h_join"] = mk("Lack Rahmen Häuschen", (0.93, 0.89, 0.8), grain="paint", rough=0.75, vary=0.04, own=True, weather=0.45,
-                     weather_color=wood, peel=0.2)
+                     weather_color=wood, peel=0.2, board=0.8, bump=0.4)
     M["shutter"] = mk("Lack Läden Häuschen", (0.24, 0.45, 0.48), grain="paint", rough=0.78, vary=0.06, own=True, weather=0.75,
-                      weather_color=wood, peel=0.55)
-    M["in_wood"] = mk("Holz Häuschen innen", (0.8, 0.63, 0.43), grain="wood", rough=0.85, vary=0.06, bump=0.3)
-    M["in_floor"] = mk("Dielen Häuschen", (0.6, 0.42, 0.27), grain="wood", rough=0.8, vary=0.08, bump=0.35)
-    M["beam"] = mk("Balken Häuschen", (0.46, 0.31, 0.19), grain="wood", rough=0.85, vary=0.08, bump=0.4)
+                      weather_color=wood, peel=0.4, board=0.8, bump=0.4)
+    M["in_wood"] = mk("Holz Häuschen innen", (0.8, 0.63, 0.43), grain="wood", rough=0.85, vary=0.07, bump=0.4, board=0.7)
+    M["ceiling"] = mk("Dachbretter Häuschen innen", (0.86, 0.72, 0.52), grain="wood", rough=0.85, vary=0.07, bump=0.4, board=0.75)
+    M["in_floor"] = mk("Dielen Häuschen", (0.6, 0.42, 0.27), grain="wood", rough=0.8, vary=0.08, bump=0.45, board=0.9)
+    M["beam"] = mk("Balken Häuschen", (0.5, 0.34, 0.21), grain="wood", rough=0.85, vary=0.08, bump=0.45, board=0.8)
     M["shingle"] = mk("Holzschindeln Häuschen", (0.42, 0.34, 0.29), grain="wood", rough=0.9, vary=0.1, bump=0.4)
     M["shingle_cap"] = mk("Holzschindeln First", (0.33, 0.26, 0.22), grain="wood", rough=0.9, vary=0.08)
-    M["deck"] = mk("Holz Veranda", (0.56, 0.42, 0.3), grain="wood", rough=0.85, vary=0.1, bump=0.35)
+    M["deck"] = mk("Holz Veranda", (0.56, 0.42, 0.3), grain="wood", rough=0.85, vary=0.1, bump=0.45, board=0.9)
     M["pipe"] = mk("Ofenrohr Eisen", (0.22, 0.21, 0.2), grain="smooth", rough=0.55, metal=0.5, vary=0.04)
+    # Tür: Lack wie die Bretter, innen blättert nichts ab (im Türblatt-Modell ist innen Spiel +z)
+    M["door_paint"] = mk("Tür Häuschen Petrol", (0.27, 0.5, 0.53), grain="paint", rough=0.75, vary=0.05, own=True, weather=0.6,
+                         weather_color=wood, peel=0.3, board=1.0, bump=0.35, clean_side=(0.0, 0.0, 1.0, 0.0))
+    M["door_brass"] = mk("Messing Türknauf", (0.8, 0.62, 0.32), grain="smooth", rough=0.32, metal=0.85, vary=0.03)
 
 
 def board_kind(rnd, avoid=None):
@@ -125,6 +140,52 @@ def board_kind(rnd, avoid=None):
         if r <= 0:
             return k
     return kinds[-1][0]
+
+
+def clip_band(poly, axis, lo, hi):
+    """Konvexes Vieleck poly [(x, y), …] auf das Band lo <= Koordinate[axis] <= hi beschneiden."""
+    def clip(pts, inside):
+        out = []
+        for i in range(len(pts)):
+            a, b = pts[i], pts[(i + 1) % len(pts)]
+            fa, fb = inside(a), inside(b)
+            if fa >= 0:
+                out.append(a)
+            if (fa >= 0) != (fb >= 0):
+                t = fa / (fa - fb)
+                out.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))
+        return out
+    pts = clip(poly, lambda q: q[axis] - lo)
+    pts = clip(pts, lambda q: hi - q[axis]) if pts else []
+    clean = []
+    for q in pts:
+        if not clean or (abs(q[0] - clean[-1][0]) > 1e-5 or abs(q[1] - clean[-1][1]) > 1e-5):
+            clean.append(q)
+    if len(clean) > 1 and abs(clean[0][0] - clean[-1][0]) < 1e-5 and abs(clean[0][1] - clean[-1][1]) < 1e-5:
+        clean.pop()
+    return clean
+
+
+def poly_area(pts):
+    return 0.5 * sum(pts[i][0] * pts[(i + 1) % len(pts)][1] - pts[(i + 1) % len(pts)][0] * pts[i][1] for i in range(len(pts)))
+
+
+def plank_outlines(outline, axis, width, gap=0.004, phase=0.0):
+    """Ein Feld (konvexer Umriss) in Bretter teilen: Streifen quer zur Achse axis (0 = senkrechte Bretter nebeneinander, 1 =
+    waagerechte Bretter übereinander), je width breit, mit schmaler Fuge. Liefert die Umrisse (gegen den Uhrzeigersinn)."""
+    if poly_area(outline) < 0:
+        outline = list(reversed(outline))
+    lo = min(q[axis] for q in outline)
+    hi = max(q[axis] for q in outline)
+    out = []
+    a = lo - phase
+    while a < hi - 0.012:
+        b = a + width
+        pts = clip_band(outline, axis, max(a, lo) + gap / 2, min(b, hi) - gap / 2 if b < hi else hi)
+        if len(pts) >= 3 and poly_area(pts) > 2e-4:
+            out.append(pts)
+        a = b
+    return out
 
 
 def walls_list():
@@ -157,6 +218,17 @@ def wall_outline(key, length):
     if key in ("front", "back"):
         return [(0.0, PLINTH), (length, PLINTH), (length, EAVES), (0.0, EAVES)]
     return [(0.0, PLINTH), (length, PLINTH), (length, EAVES), (length / 2, roof_under(0.0) + 0.03), (0.0, EAVES)]
+
+
+def lining_outline(key, length):
+    """Umriss der Innenverkleidung einer Wand (in ihrer Ebene): unten am Fußboden, oben 3 mm in die Dachbretter hinein."""
+    a0, a1 = WALL_T, length - WALL_T
+    yin = D / 2 - WALL_T - 0.02
+    if key in ("front", "back"):
+        top = roof_under(yin) - 0.017
+        return [(a0, FLOOR - 0.01), (a1, FLOOR - 0.01), (a1, top), (a0, top)]
+    top = lambda a: roof_under(a - length / 2) - 0.017  # noqa: E731   (entlang der Seitenwand: Abstand zur Mitte = |y|)
+    return [(a0, FLOOR - 0.01), (a1, FLOOR - 0.01), (a1, top(a1)), (length / 2, top(length / 2)), (a0, top(a0))]
 
 
 def walls(M, C):
@@ -208,11 +280,11 @@ def walls(M, C):
                     last = board_kind(rnd, last)
                     boards[last].box((x, EAVES + h / 2 + 0.01, 0.014), (0.2, h, 0.028), step=0.7, dent=0.003, matrix=m)
                 x += 0.21
-        lining = Body("Verkleidung %s" % key, M["in_wood"], C["inside"], seed=520 + len(key), vary=0.05)
-        lo = [(max(WALL_T, min(length - WALL_T, x)), max(y, FLOOR - 0.01)) for x, y in wall_outline(key, length)]
-        if key in ("left", "right"):
-            lo[3] = (lo[3][0], roof_under(0.0) - 0.06)
-        lining.slab(lo, 0.02, m @ Matrix.Translation((0, 0, -WALL_T - 0.02)), dent=0.0)
+        # innen senkrechte Bretter: an den Längswänden bis unter die Dachbretter (ein Fries über den Wandfarben des Raums),
+        # an den Giebeln bis unter die Dachschräge
+        lining = Body("Verkleidung %s" % key, M["in_wood"], C["inside"], seed=520 + len(key), vary=0.07, bevel=0.003)
+        for pts in plank_outlines(lining_outline(key, length), 0, 0.125, gap=0.004, phase=rnd.uniform(0.0, 0.1)):
+            lining.slab(pts, 0.02, m @ Matrix.Translation((0, 0, -WALL_T - 0.02)), dent=0.0008)
         cuts = [(p0, p1, x, z0, w, h, 0.0, 0.0) for x, z0, w, h in ops.get(key, [])]
         for body in [core, lining] + [b for b in boards.values() if len(b.bm.verts)]:
             obj = body.build()
@@ -234,7 +306,7 @@ def trims_and_windows(M, C):
             if key == "front" and abs(x - W / 2) < 0.01:
                 continue  # Tür
             fm = T.wall_matrix(p0, p1, x, z0, 0.03)
-            SH.window(M, C, "Fenster %d" % k, fm, w, h, 0.0, panes=(2, 2) if h > 0.5 else (1, 1), curtains=h > 0.5, seed=540 + k,
+            SH.window(M, C, "Fenster %d" % k, fm, w, h, 0.0, panes=(2, 2) if h > 0.5 else (1, 1), curtains=False, seed=540 + k,
                       frame="h_join")
             sill = Body("Fensterbank %d" % k, M["h_join"], C["windows"], seed=560 + k, vary=0.04, bevel=0.006)
             sill.box((0.0, -0.03, 0.05), (w + 0.16, 0.06, 0.12), step=0.5, dent=0.002, matrix=fm)
@@ -363,57 +435,143 @@ def roof(M, C):
     p.build()
 
 
+def dormer_under(x_rel):
+    """Unterseite des Gaubendach-Kerns (Abstand x_rel von der Gaubenmitte): Dachfläche minus 17 cm senkrecht zur Fläche
+    (storybook_town.cozy_roof)."""
+    a = math.radians(DORMER_PITCH)
+    return DORMER_EAVES + (DORMER_HW + 0.08 - abs(x_rel)) * math.tan(a) - 0.17 / math.cos(a)
+
+
+## Gauben-Nische innen: halbe lichte Breite (Innenfläche der Wangen-Verkleidung), Vorderkante (Innenfläche der Verkleidung
+## vorn), Rückwand (Oberkante des Lochs im Dach)
+NICHE_HW = DORMER_HW - 0.085
+NICHE_Y0 = DY0 + 0.095
+NICHE_Y1 = DY1 + 0.1
+## Unterkante der Sparren (14 cm senkrecht zur Dachfläche unter der Dachunterseite: 2 cm Bretter + 12 cm Sparren)
+RAFTER_DOWN = 0.14 / math.cos(math.radians(PITCH))
+
+
+def niche_ceiling(x_rel):
+    """Unterkante der Bretter unter dem Gaubendach (in der Nische)."""
+    return dormer_under(x_rel) - 0.016
+
+
+def board_bodies(M, coll, name, seed):
+    """Je Brettart ein Körper (gemischte Bretter wie an den Wänden)."""
+    return {k: Body("%s %s" % (name, k), M[k], coll, seed=seed + n, vary=0.07) for n, (k, _) in enumerate(BOARD_KINDS)}
+
+
 def dormer(M, C, cx, i):
-    """Gaube bei x = cx: Vorderwand (Bretter, mit Fenster) von der Dachfläche bis unter ihr Dach, zwei Seitenwangen, die auf der
-    Dachfläche stehen (unten bis zur Unterseite des Dachkerns – innen schließen sie das Loch), eigenes kleines Satteldach,
-    Ortgangbretter. Innen sieht man in die Nische hinauf (Wangen, Fenster, Unterseite des Gaubendachs)."""
+    """Gaube bei x = cx: Vorderwand (Kern, außen waagerechte Bretter in gemischten Arten, mit Fenster) von der Dachfläche bis
+    unter ihr Dach, zwei Seitenwangen (Kern, außen waagerechte Bretter bis auf die Dachfläche), eigenes kleines Satteldach,
+    Ortgangbretter. Innen eine saubere Nische: Wechsel (Balken) unter der Vorderwand, Wangen, Vorderwand mit Fenster, Rückwand
+    und Decke unter dem Gaubendach – alles mit Brettern verkleidet."""
+    rnd = random.Random(640 + i)
     hw = DORMER_HW
     z_lo = roof_under(DY0) - 0.02
     span = hw + 0.08
     a = math.radians(DORMER_PITCH)
     ridge = DORMER_EAVES + span * math.tan(a)
     under = lambda x: DORMER_EAVES + (span - abs(x)) * math.tan(a) - 0.12 / math.cos(a)  # noqa: E731
-    front = Body("Gaube %d Vorderwand" % i, M["b_sky"], C["roof"], seed=650 + i, vary=0.04)
-    outline = [(cx - hw, z_lo), (cx + hw, z_lo), (cx + hw, DORMER_EAVES), (cx, under(0.0) + 0.02), (cx - hw, DORMER_EAVES)]
-    to_xz = Matrix(((1, 0, 0, 0), (0, 0, 1, DY0), (0, 1, 0, 0), (0, 0, 0, 1)))   # Umriss (x, z) in der Ebene y = DY0, Dicke nach +y
-    front.slab(outline, 0.08, to_xz, dent=0.0)
-    fo = front.build()
     win_z = roof_top(DY0) + 0.12
     fm = Matrix.Translation((cx, DY0, win_z)) @ Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
-    SB.boolean_cut(fo, [SB.cutter((0, DORMER_WIN[1] / 2, 0), (DORMER_WIN[0], DORMER_WIN[1], 0.6), matrix=fm)])
+    win_cut = lambda: SB.cutter((0, DORMER_WIN[1] / 2, 0), (DORMER_WIN[0], DORMER_WIN[1], 0.8), matrix=fm)  # noqa: E731
+    # Vorderwand: Kern (Umriss x, z in der Ebene y = DY0, Dicke nach +y), davor Bretter
+    front = Body("Gaube %d Vorderwand" % i, M["core"], C["roof"], seed=650 + i, vary=0.04)
+    outline = [(cx - hw, z_lo), (cx + hw, z_lo), (cx + hw, DORMER_EAVES), (cx, under(0.0) + 0.02), (cx - hw, DORMER_EAVES)]
+    to_xz = lambda y: Matrix(((1, 0, 0, 0), (0, 0, 1, y), (0, 1, 0, 0), (0, 0, 0, 1)))  # noqa: E731
+    front.slab(outline, 0.08, to_xz(DY0), dent=0.0)
+    SB.boolean_cut(front.build(), [win_cut()])
+    boards = board_bodies(M, C["roof"], "Gaube %d Bretter vorn" % i, 652 + 10 * i)
+    # (die Bretter der Wangen decken die Ecken: vorn enden die Bretter an der Außenkante des Kerns)
+    face = [(cx - hw, roof_top(DY0) - 0.05), (cx + hw, roof_top(DY0) - 0.05), (cx + hw, DORMER_EAVES), (cx, under(0.0) + 0.02),
+            (cx - hw, DORMER_EAVES)]
+    last = None
+    for pts in plank_outlines(face, 1, 0.16, gap=0.005, phase=0.02):
+        last = board_kind(rnd, last)
+        boards[last].slab(pts, 0.024, to_xz(DY0 - 0.024), dent=0.0008)
+    for body in boards.values():
+        if len(body.bm.verts):
+            SB.boolean_cut(body.build(), [win_cut()])
     SH.window(M, C, "Gaubenfenster %d" % i, fm @ Matrix.Translation((0, 0, 0.02)), DORMER_WIN[0], DORMER_WIN[1], 0.0, panes=(2, 2),
               curtains=False, seed=660 + i, frame="h_join")
-    # Seitenwangen: Umriss (y, z) in der Ebene x = cx ± hw, Dicke nach innen
-    cheeks = Body("Gaube %d Wangen" % i, M["b_turq"], C["roof"], seed=670 + i, vary=0.04)
+    # Seitenwangen: Kern (Umriss y, z in der Ebene x = cx ± hw, Dicke nach innen), außen waagerechte Bretter bis auf die Dachfläche
+    cheeks = Body("Gaube %d Wangen" % i, M["core"], C["roof"], seed=670 + i, vary=0.04)
+    cheek_boards = board_bodies(M, C["roof"], "Gaube %d Bretter Wangen" % i, 672 + 10 * i)
     for side in (-1, 1):
         x = cx + side * hw
+        to_yz = lambda xx: Matrix(((0, 0, -side, xx), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1)))  # noqa: E731
         pts = [(DY0, roof_under(DY0) - 0.02), (DY1, roof_under(DY1) - 0.02), (DY1, DORMER_EAVES), (DY0, DORMER_EAVES)]
-        to_yz = Matrix(((0, 0, -side, x), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
-        cheeks.slab(pts, 0.07, to_yz, dent=0.0)
+        cheeks.slab(pts, 0.07, to_yz(x), dent=0.0)
+        # Bretter: von der Vorderkante (vor den Brettern der Vorderwand) bis dahin, wo die Dachfläche sie verdeckt
+        y_back = DY1 + 0.04
+        skin = [(DY0 - 0.024, roof_top(DY0 - 0.024) - 0.05), (y_back, roof_top(y_back) - 0.05), (y_back, DORMER_EAVES),
+                (DY0 - 0.024, DORMER_EAVES)]
+        last = None
+        for pts in plank_outlines(skin, 1, 0.16, gap=0.005, phase=0.02):
+            last = board_kind(rnd, last)
+            cheek_boards[last].slab(pts, 0.024, to_yz(x + side * 0.024), dent=0.0008)
     cheeks.build()
-    inside = Body("Gaube %d innen" % i, M["in_wood"], C["inside"], seed=675 + i, vary=0.04)
+    for body in cheek_boards.values():
+        if len(body.bm.verts):
+            body.build()
+    # --- Nische innen ---
+    lining = Body("Gaube %d Nische" % i, M["in_wood"], C["inside"], seed=675 + i, vary=0.07)
+    ceil_side = niche_ceiling(NICHE_HW) + 0.004
+    # Wangen innen: waagerechte Bretter von der Unterkante der Sparren bis unter die Decke der Nische
     for side in (-1, 1):
         x = cx + side * (hw - 0.07)
-        pts = [(DY0 + 0.08, roof_under(DY0 + 0.08) - 0.01), (DY1, roof_under(DY1) - 0.01), (DY1, DORMER_EAVES - 0.01),
-               (DY0 + 0.08, DORMER_EAVES - 0.01)]
         to_yz = Matrix(((0, 0, -side, x), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
-        inside.slab(pts, 0.015, to_yz, dent=0.0)
-    inside.build()
-    # innen vor der Vorderwand der Gaube ebenfalls helles Holz (mit Fensterloch) – sonst sähe man von innen die Farbe von außen
-    front_in = Body("Gaube %d innen vorn" % i, M["in_wood"], C["inside"], seed=677 + i, vary=0.04)
-    inner_outline = [(cx - hw + 0.07, roof_under(DY0 + 0.08) - 0.01), (cx + hw - 0.07, roof_under(DY0 + 0.08) - 0.01),
-                     (cx + hw - 0.07, DORMER_EAVES - 0.01), (cx - hw + 0.07, DORMER_EAVES - 0.01)]
-    front_in.slab(inner_outline, 0.015, Matrix(((1, 0, 0, 0), (0, 0, 1, DY0 + 0.08), (0, 1, 0, 0), (0, 0, 0, 1))), dent=0.0)
-    fio = front_in.build()
-    SB.boolean_cut(fio, [SB.cutter((0, DORMER_WIN[1] / 2, 0), (DORMER_WIN[0], DORMER_WIN[1], 0.6), matrix=fm)])
-    # Wechsel: Balken unter der Vorderwand der Gaube (trägt sie, wo das Dach ausgeschnitten ist – von innen sieht man ihn statt
-    # der Unterkante der Wand)
+        pts = [(NICHE_Y0 - 0.01, roof_under(NICHE_Y0) - RAFTER_DOWN), (NICHE_Y1 + 0.01, roof_under(NICHE_Y1) - RAFTER_DOWN),
+               (NICHE_Y1 + 0.01, ceil_side), (NICHE_Y0 - 0.01, ceil_side)]
+        for q in plank_outlines(pts, 1, 0.12, gap=0.003, phase=0.01):
+            lining.slab(q, 0.015, to_yz, dent=0.0006)
+    # Wechsel unter der Vorderwand (trägt sie, wo das Dach ausgeschnitten ist): Innenseite bündig mit der Verkleidung vorn
+    beam_top = roof_under(DY0) + 0.1
+    beam_bottom = roof_under(NICHE_Y0) - RAFTER_DOWN
     tr = Body("Gaube %d Wechsel" % i, M["beam"], C["inside"], seed=679 + i, vary=0.05, bevel=0.005)
-    tr.box((cx, DY0 + 0.05, z_lo - 0.03), (2 * hw + 0.04, 0.16, 0.12), step=0.5, dent=0.002)
+    tr.box((cx, (DY0 - 0.03 + NICHE_Y0) / 2, (beam_top + beam_bottom) / 2), (2 * hw + 0.06, NICHE_Y0 + 0.03 - DY0, beam_top - beam_bottom),
+           step=0.5, dent=0.0015)
     tr.build()
-    frame = Matrix.Translation((cx, (DY0 - 0.12 + DY1 + 0.45) / 2, 0)) @ Matrix.Rotation(math.pi / 2, 4, "Z")
-    T.cozy_roof(M, C, "Gaubendach %d" % i, frame, DY1 + 0.45 - DY0 + 0.12, span, DORMER_EAVES, DORMER_PITCH, "shingle",
+    # Vorderwand innen: senkrechte Bretter vom Wechsel bis unter die Decke (Giebelform), mit Fensterloch
+    gable = lambda xr: niche_ceiling(xr) + 0.004  # noqa: E731
+    pts = [(cx - NICHE_HW, beam_top - 0.004), (cx + NICHE_HW, beam_top - 0.004), (cx + NICHE_HW, gable(NICHE_HW)),
+           (cx, gable(0.0)), (cx - NICHE_HW, gable(NICHE_HW))]
+    front_in = Body("Gaube %d Nische vorn" % i, M["in_wood"], C["inside"], seed=677 + i, vary=0.07)
+    for q in plank_outlines(pts, 0, 0.11, gap=0.003, phase=0.02):
+        front_in.slab(q, 0.015, to_xz(NICHE_Y0 - 0.015), dent=0.0006)
+    SB.boolean_cut(front_in.build(), [win_cut()])
+    # Rückwand der Nische (oberer Rand des Lochs im Dach): von der Unterkante der Sparren bis unter die Decke
+    pts = [(cx - NICHE_HW, roof_under(NICHE_Y1) - RAFTER_DOWN), (cx + NICHE_HW, roof_under(NICHE_Y1) - RAFTER_DOWN),
+           (cx + NICHE_HW, gable(NICHE_HW)), (cx, gable(0.0)), (cx - NICHE_HW, gable(NICHE_HW))]
+    for q in plank_outlines(pts, 0, 0.11, gap=0.003, phase=0.04):
+        lining.slab(q, 0.015, to_xz(NICHE_Y1), dent=0.0006)
+    # Decke der Nische: Bretter längs (in y) unter beiden Flächen des Gaubendachs
+    for side in (-1, 1):
+        lo = Vector((cx + side * (NICHE_HW + 0.01), 0.0, niche_ceiling(NICHE_HW + 0.01) + 0.015))
+        hi = Vector((cx, 0.0, niche_ceiling(0.0) + 0.015))
+        u = (hi - lo).normalized()
+        n = Vector((0, 1, 0)).cross(u)
+        if n.z > 0:
+            n = -n
+        m = Matrix(((u.x, 0, n.x, lo.x), (u.y, 1, n.y, 0), (u.z, 0, n.z, lo.z), (0, 0, 0, 1)))
+        width = (hi - lo).length + 0.01
+        rect = [(0.0, NICHE_Y0 - 0.01), (width, NICHE_Y0 - 0.01), (width, NICHE_Y1 + 0.01), (0.0, NICHE_Y1 + 0.01)]
+        for q in plank_outlines(rect, 0, 0.1, gap=0.003, phase=0.0):
+            lining.slab(q, 0.015, m, dent=0.0006)
+    lining.build()
+    # Gaubendach: hinten läuft es ganz in die Dachfläche (der First trifft sie erst bei DY1 + 0,5) – alles, was hinter der
+    # Nische unter der großen Dachfläche läge, schneidet der Kasten weg (sonst stachen Ecken innen durch die Dachbretter)
+    y_end = DY1 + 0.6
+    frame = Matrix.Translation((cx, (DY0 - 0.12 + y_end) / 2, 0)) @ Matrix.Rotation(math.pi / 2, 4, "Z")
+    before = set(C["roof"].objects)
+    T.cozy_roof(M, C, "Gaubendach %d" % i, frame, y_end - DY0 + 0.12, span, DORMER_EAVES, DORMER_PITCH, "shingle",
                 cap_mat="shingle_cap", ends=(0.0, 0.0), seed=680 + i, tile_w=0.24, row=0.2, verge=False)
+    pa = math.radians(PITCH)
+    mf = Matrix(((1, 0, 0, cx), (0, math.cos(pa), -math.sin(pa), NICHE_Y1), (0, math.sin(pa), math.cos(pa), roof_top(NICHE_Y1)),
+                 (0, 0, 0, 1)))
+    for obj in [o for o in C["roof"].objects if o not in before and o.type == "MESH"]:
+        SB.boolean_cut(obj, [SB.cutter((0.0, 0.9, -0.52), (2.0, 1.8, 1.0), matrix=mf)])
     ob = Body("Gaube %d Ortgang" % i, M["h_join"], C["roof"], seed=690 + i, vary=0.04, bevel=0.005)
     for side in (-1, 1):
         ob.span(Vector((cx + side * (span + 0.03), DY0 - 0.14, DORMER_EAVES - 0.06)), Vector((cx, DY0 - 0.14, ridge + 0.06)), 0.035,
@@ -421,39 +579,78 @@ def dormer(M, C, cx, i):
     ob.build()
 
 
+def slope_frame(side, y_from):
+    """Ebene unter einer Dachfläche (side -1 vorn, +1 hinten): Ursprung bei x = 0 unter der Dachunterseite über |y| = y_from,
+    lokal x = Firstrichtung, y = hangaufwärts, z = senkrecht zur Fläche nach unten in den Raum. Liefert (Matrix, Länge bis zum
+    First)."""
+    lo = Vector((0, side * y_from, roof_under(y_from)))
+    hi = Vector((0, 0.0, roof_under(0.0)))
+    u = (hi - lo).normalized()
+    n = Vector((1, 0, 0)).cross(u)
+    if n.z > 0:
+        n = -n
+    return Matrix(((1, u.x, n.x, 0), (0, u.y, n.y, lo.y), (0, u.z, n.z, lo.z), (0, 0, 0, 1))), (hi - lo).length
+
+
+def along_slope(y_from, y):
+    """Abstand hangaufwärts von |y| = y_from bis |y| (entlang der Dachfläche)."""
+    return (y_from - abs(y)) / math.cos(math.radians(PITCH))
+
+
+## Sparren: Mitte x; an den Gauben Wechselsparren am Rand des Lochs, in der Mitte des Lochs ein kurzer Sparren unten und oben
+def rafter_xs():
+    xs = [-(W / 2 - WALL_T - 0.2), W / 2 - WALL_T - 0.2, -0.29, 0.29]
+    for cx in DORMER_X:
+        xs += [cx - DORMER_HW - 0.035 + 0.06, cx + DORMER_HW + 0.035 - 0.06, cx]
+    return sorted(xs)
+
+
 def interior(M, C):
-    """Offener Raum bis unters Dach: helle Verkleidung unter den Dachflächen (mit Löchern zu den Gauben), Sparren, Zangen quer
-    durch den Raum, Firstbalken."""
-    a = math.radians(PITCH)
-    lin = Body("Dach innen", M["in_wood"], C["inside"], seed=700, vary=0.05)
+    """Offener Raum bis unters Dach (Wunsch der Entwicklerin: von innen schön): helle Dachbretter parallel zum First mit feinen
+    Schattenfugen, darunter Sparren (an den Gauben Wechselsparren, unten der Wechsel unter der Gaubenwand), Firstpfette unter
+    dem First, drei Zangen quer durch den Raum auf Höhe der Traufe."""
+    rnd = random.Random(707)
+    x0, x1 = -W / 2 + WALL_T + 0.02, W / 2 - WALL_T - 0.02     # Innenflächen der Giebel-Verkleidung
+    y_in = D / 2 - WALL_T - 0.02                                 # Innenfläche der Längswand-Verkleidung (|y|)
+    boards = Body("Dachbretter", M["ceiling"], C["inside"], seed=700, vary=0.08)
     beams = Body("Balken", M["beam"], C["inside"], seed=701, vary=0.06, bevel=0.006)
-    x0, x1 = -W / 2 + WALL_T, W / 2 - WALL_T
+    holes = [(cx - DORMER_HW + 0.06, cx + DORMER_HW - 0.06) for cx in DORMER_X]
+    hole_y = (DY0 + 0.06, DY1 + 0.1)
     for side in (-1, 1):
-        y_wall = side * (D / 2 - WALL_T)
-        lo = Vector((0, y_wall, roof_under(y_wall) - 0.005))
-        hi = Vector((0, 0.0, roof_under(0.0) - 0.005))
-        u = (hi - lo).normalized()
-        nn = Vector((1, 0, 0)).cross(u) * (1 if side < 0 else -1)
-        if nn.z > 0:
-            nn = -nn
-        length = (hi - lo).length
-        m = Matrix(((1, u.x, nn.x, 0), (0, u.y, nn.y, lo.y), (0, u.z, nn.z, lo.z), (0, 0, 0, 1)))
-        lin.box(((x0 + x1) / 2, length / 2, 0.01), (x1 - x0, length, 0.02), step=0.8, dent=0.0, matrix=m)
-        # Sparren unter der Verkleidung (nicht vor den Gauben)
-        x = x0 + 0.25
-        while x < x1 - 0.2:
-            if side > 0 or all(abs(x - cx) > DORMER_HW + 0.06 for cx in DORMER_X):
-                beams.box((x, length / 2, 0.08), (0.07, length, 0.12), step=0.8, dent=0.002, matrix=m)
-            x += 0.62
-    lo_obj = lin.build()
-    cutters = [SB.cutter((cx, (DY0 + 0.06 + DY1 + 0.1) / 2, 3.5), (2 * DORMER_HW - 0.12, DY1 + 0.1 - DY0 - 0.06, 3.0))
-               for cx in DORMER_X]
-    SB.boolean_cut(lo_obj, cutters)
-    # Zangen quer durch den Raum (über Kopfhöhe) und Firstbalken
-    for x in (-(W / 2 - 1.0), 0.0, W / 2 - 1.0):
-        beams.box((x, 0.0, EAVES - 0.07), (0.1, D - 2 * WALL_T, 0.14), step=0.8, dent=0.002)
-    beams.box((0.0, 0.0, roof_under(0.0) - 0.1), (W - 2 * WALL_T, 0.12, 0.16), step=0.8, dent=0.002)
+        m, length = slope_frame(side, y_in)
+        # Bretter (14 cm breit) vom Wandfries bis zum First, 3 mm Fuge; die Bahn am First ist schmaler
+        s = 0.0
+        while s < length - 0.01:
+            bw = min(0.14, length - s)
+            boards.box(((x0 + x1) / 2, s + bw / 2, 0.01), (x1 - x0, bw - 0.003, 0.02), step=1.2, dent=0.0008, matrix=m)
+            s += 0.14
+        # Sparren 7 × 12 cm unter den Brettern, vom Wandfries bis an die Firstpfette
+        s_ridge = length - 0.06 / math.cos(math.radians(PITCH))
+        for x in rafter_xs():
+            spans = [(0.0, s_ridge)]
+            if side < 0 and any(a - 0.01 < x < b + 0.01 for a, b in holes):
+                # mitten im Loch der Gaube: unten bis an den Wechsel, oben ab der Rückwand der Nische
+                spans = [(0.0, along_slope(y_in, DY0 - 0.03)), (along_slope(y_in, NICHE_Y1), s_ridge)]
+            for s0, s1 in spans:
+                # unten 15 cm in die Wand hinein (liegen auf der Wand, das Ende ist hinter der Verkleidung)
+                s0 = -0.15 if s0 == 0.0 else s0
+                beams.box((x, (s0 + s1) / 2, 0.02 + 0.06), (0.07, s1 - s0, 0.12), step=0.8, dent=0.0015, matrix=m)
+        # an den Rand des Lochs: oben ein Wechsel zwischen den Wechselsparren
+        if side < 0:
+            for (a, b) in holes:
+                s1 = along_slope(y_in, NICHE_Y1)
+                beams.box(((a + b) / 2, s1 + 0.04, 0.02 + 0.06), (b - a + 0.05, 0.08, 0.12), step=0.6, dent=0.0015, matrix=m)
+    bo = boards.build()
+    SB.boolean_cut(bo, [SB.cutter((cx, (hole_y[0] + hole_y[1]) / 2, 3.5), (2 * DORMER_HW - 0.12, hole_y[1] - hole_y[0], 3.0))
+                        for cx in DORMER_X])
+    # Firstpfette unter dem First (die Sparren stoßen seitlich an), Zangen quer durch den Raum
+    top = roof_under(0.0) - 0.02
+    beams.box((0.0, 0.0, top - 0.11), (x1 - x0 + 0.01, 0.12, 0.22), step=0.8, dent=0.0015)
+    # Zangen: seitlich an den äußeren Wechselsparren, eine in der Mitte
+    for x in (DORMER_X[0] - DORMER_HW - 0.025 - 0.05, 0.0, DORMER_X[1] + DORMER_HW + 0.025 + 0.05):
+        beams.box((x, 0.0, EAVES - 0.05), (0.1, 2 * y_in + 0.01, 0.14), step=0.8, dent=0.0015)
     beams.build()
+    rnd.random()
 
 
 def colliders(C):
@@ -471,6 +668,79 @@ def colliders(C):
     })
 
 
+def door_leaf_model(M):
+    """Türblatt als eigene .glb (DOOR_GLB): Rahmentür wie bei alten Cottages – zwei Höhenfriese und vier Querfriese (unten
+    breit, Schlossfries in der Mitte, Fries unter dem Fenster, oben), dazwischen senkrechte Bretter mit Fugen (in Nuten der
+    Friese) und oben ein Fenster mit Sprossenkreuz; Messingknauf mit Rosette auf beiden Seiten, Schlüsselschild außen,
+    Wetterschenkel unten außen, drei Scharnierrollen innen. Koordinaten wie im Spiel unter dem Scharnier der Tür: Blatt von
+    x = -0,88 bis 0 (Scharnier bei x = 0), Unterkante z = 0,01, Mitte der Dicke y = 0, außen = Blender +y (Spiel -z)."""
+    coll = SB.collection("Türblatt")
+    L_, H_, T2 = 0.88, 1.93, 0.025
+    z0 = 0.01
+    xl, xr = -L_, 0.0
+    stile = 0.1
+    frame = Body("Tür Rahmen", M["door_paint"], coll, seed=900, vary=0.06, bevel=0.004)
+    for xa in (xl, xr - stile):
+        frame.box((xa + stile / 2, 0.0, z0 + H_ / 2), (stile, 2 * T2, H_), step=0.5, dent=0.0006)
+    rails = [(0.0, 0.2), (0.84, 0.98), (1.26, 1.33), (1.83, 1.93)]
+    for a, b in rails:
+        frame.box(((xl + xr) / 2, 0.0, z0 + (a + b) / 2), (L_ - 2 * stile + 0.006, 2 * T2, b - a), step=0.5, dent=0.0006)
+    frame.build()
+    # Bretter in den Feldern (unten und über dem Schlossfries), je 1 cm in den Nuten
+    planks = Body("Tür Bretter", M["door_paint"], coll, seed=901, vary=0.07, bevel=0.003)
+    inner = L_ - 2 * stile
+    for (a, b) in ((0.2, 0.84), (0.98, 1.26)):
+        n = 4
+        for k in range(n):
+            x = xl + stile + (k + 0.5) * inner / n
+            planks.box((x, 0.0, z0 + (a + b) / 2), (inner / n - 0.005, 0.024, b - a + 0.02), step=0.5, dent=0.0005)
+    planks.build()
+    # Fenster: Glas in der Mitte der Dicke, Sprossenkreuz und Glasleisten (Creme) auf beiden Seiten
+    wa, wb = 1.33, 1.83
+    glass = Body("Tür Glas", M["glass"], coll, seed=902, vary=0.0)
+    glass.box(((xl + xr) / 2, 0.0, z0 + (wa + wb) / 2), (inner + 0.01, 0.006, wb - wa + 0.01), step=1.0, dent=0.0)
+    glass.build()
+    bead = Body("Tür Sprossen", M["h_join"], coll, seed=903, vary=0.04, bevel=0.003)
+    cx_, cz_ = (xl + xr) / 2, z0 + (wa + wb) / 2
+    for sy in (-1, 1):
+        y = sy * 0.012
+        bead.box((cx_, y, cz_), (0.024, 0.02, wb - wa + 0.004), step=0.5, dent=0.0004)
+        bead.box((cx_, y, cz_), (inner + 0.004, 0.02, 0.024), step=0.5, dent=0.0004)
+        for zz in (z0 + wa + 0.008, z0 + wb - 0.008):
+            bead.box((cx_, y, zz), (inner + 0.004, 0.02, 0.016), step=0.5, dent=0.0004)
+        for xx in (xl + stile + 0.008, xr - stile - 0.008):
+            bead.box((xx, y, cz_), (0.016, 0.02, wb - wa - 0.02), step=0.5, dent=0.0004)
+    bead.build()
+    # Wetterschenkel außen unten (Regen tropft vorn ab)
+    wb_ = Body("Tür Wetterschenkel", M["door_paint"], coll, seed=904, vary=0.05, bevel=0.008)
+    wb_.box(((xl + xr) / 2, T2 + 0.018, z0 + 0.09), (L_ - 0.03, 0.036, 0.055), step=0.5, dent=0.0006)
+    wb_.build()
+    # Messing: Knauf mit Rosette auf beiden Seiten (Schlossfries), Schlüsselschild außen
+    br = Body("Tür Messing", M["door_brass"], coll, seed=905, vary=0.03)
+    kx, kz = xl + 0.06, z0 + 0.91
+    for sy in (-1, 1):
+        base = Vector((kx, sy * T2, kz))
+        # Rosette (flacher Teller) und Knauf (Hals + Kugel) entlang ±y
+        d = Vector((0, sy, 0))
+        br.tube([base, base + d * 0.008], 0.03, segs=16)
+        br.tube([base + d * 0.007, base + d * 0.035], 0.009, segs=10)
+        br.blob(tuple(base + d * 0.052), 0.024, subdiv=2, lump=0.0, scale=(1.0, 0.8, 1.0))
+    br.box((kx, T2 + 0.002, kz - 0.09), (0.03, 0.006, 0.07), step=0.5, dent=0.0)
+    br.build()
+    hk = Body("Tür Scharniere", M["iron"], coll, seed=906, vary=0.03)
+    for zz in (0.22, 1.0, 1.72):
+        hk.tube([(0.004, -T2 - 0.006, z0 + zz - 0.045), (0.004, -T2 - 0.006, z0 + zz + 0.045)], 0.009, segs=10)
+        hk.box((-0.02, -T2 - 0.002, z0 + zz), (0.04, 0.004, 0.08), step=0.5, dent=0.0)
+    hk.build()
+    objs = [o for o in coll.objects if o.type == "MESH"]
+    bad = [(o.name, k) for o in objs for k in [SB.non_manifold(o)] if k]
+    print("Türblatt – offene Kanten: %s" % (bad if bad else "keine"))
+    mapping = SC.write_game_materials()
+    tris, n = SC.export_objects(objs, [], DOOR_GLB, extra=[])
+    SC.write_import_settings({k: v for k, v in mapping.items() if k in SC.LAST_EXPORT_MATERIALS}, DOOR_GLB)
+    print("Türblatt: %s (%d Dreiecke, %d Netze)" % (DOOR_GLB, tris, n))
+
+
 def build_scene():
     M, C = T.house_scene("Holzhäuschen", inside="Innenraum")
     mats(M)
@@ -481,6 +751,7 @@ def build_scene():
     porch_roof(M, C)
     roof(M, C)
     interior(M, C)
+    door_leaf_model(M)
     cols = colliders(C)
     # Leere Knoten fürs Spiel: Mitte der Türöffnung (unten, außen); der Innenraum (Maße und Öffnungen, room_info)
     SC.game_spot("GameSpot_cottage_door", (0.0, -D / 2, FLOOR), width=DOOR_W, height=DOOR_H, wall=WALL_T, porch=PORCH_DEPTH,

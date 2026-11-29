@@ -9,7 +9,8 @@ uniform vec4 base_color : source_color = vec4(0.9, 0.85, 0.75, 1.0);
 // Zweite Farbe: Streifen (Markise) bzw. Fugen der Ziegel
 uniform vec4 second_color : source_color = vec4(0.75, 0.35, 0.27, 1.0);
 // 0 Putz, 1 Stein, 2 Holz, 3 Ziegel, 4 Gewebe, 5 Blatt, 6 glatt, 7 Lack (gestrichenes Holz),
-// 8 Quader (große, runde Steinblöcke), 9 Bretter (waagerechte Holzverschalung, seit Etappe 6b)
+// 8 Quader (große, runde Steinblöcke), 9 Bretter (waagerechte Holzverschalung, seit Etappe 6b), 10 Rasen (seit dem Feinschliff
+// am Garten: Flecken, Büschel, feine Halme, ab und zu Gänseblümchen – nach der Lage im Modell, ohne Nähte zwischen Teilen)
 uniform int grain = 0;
 // Breite der Streifen in m (0 = keine)
 uniform float stripe_width = 0.0;
@@ -42,6 +43,11 @@ uniform vec4 weather_color : source_color = vec4(0.84, 0.78, 0.68, 1.0);
 // Wie viel Farbe abgeblättert ist (seit Etappe 8d, Holzhäuschen im Garten: „abgekratztes Blau, helles Holz schaut durch“):
 // 0 = wie bei der Bücherei-Fassade (nur einzelne Stellen) … 1 = gut die Hälfte; nur Anstrich (grain 7) mit weather > 0.
 uniform float peel = 0.0;
+// Holzmaserung je Brett (seit dem Feinschliff am Holzhäuschen, Wunsch der Entwicklerin: „mehr Holzmaserung sehen, auch da, wo
+// Farbe ist“): 0 = aus, 1 = kräftig. Das Bau-Script legt jedem Brett Koordinaten in UV (x entlang der Faser, y quer, in m;
+// storybook_common.board_uv). Holz (grain 2): Jahresringe, feine Poren, ab und zu ein Ast. Anstrich (grain 7): die Maserung
+// drückt sich durch die Farbe, die Farbe ist längs der Faser abgerieben und blättert in Streifen ab, darunter graues altes Holz.
+uniform float board_grain = 0.0;
 
 // Die Häuser bekommen von HouseFacade immer diese Werte – hier ohne Wirkung
 #ifndef REST_POSITION
@@ -322,6 +328,61 @@ vec4 weathering(vec3 p, vec2 brick_id, float px) {
 	return vec4(plaster, crack, missing, dirt);
 }
 
+// Feine Halme: gestrecktes Rauschen, dessen Richtung sich über die Fläche langsam dreht (wie Gras, das in Wirbeln liegt – kein
+// gleichmäßiges Gewebe-Muster); zwei Schichten mit verschiedenen Richtungsfeldern
+float lawn_blades(vec2 q) {
+	float b = 0.0;
+	for (int k = 0; k < 2; k++) {
+		float fk = float(k);
+		float ang = value_noise(vec3(q * 0.9 + fk * 7.3, fk)) * 6.2832 * 1.5;
+		vec2 d = vec2(cos(ang), sin(ang));
+		vec2 a = vec2(dot(q, d), dot(q, vec2(-d.y, d.x)));
+		b += value_noise(vec3(a.x * 16.0, a.y * 85.0, 0.5 + fk * 3.0)) * 0.5;
+	}
+	return b;
+}
+
+// Höhe des Rasens fürs Relief (Büschel und Halme; billig, wird dreimal gerechnet)
+float lawn_height(vec2 q, float px) {
+	return lawn_blades(q) * detail_fade(px, 40.0) * 0.8 + value_noise(vec3(q * 4.0, 2.2)) * 0.4;
+}
+
+// Rasen (grain 10) an der Stelle q (Boden, m): Farbe aus der Grundfarbe col. Große Flecken (satter, heller, etwas trockener),
+// Büschel, feine Halme in wechselnden Richtungen, dunklere Kleeflecken und kleine Gänseblümchen in Gruppen; Feines blendet in
+// der Ferne aus. height = Höhe fürs Relief (Halme).
+vec3 lawn_color(vec3 col, vec2 q, float px, out float height) {
+	float big = fbm(vec3(q * 0.22, 1.3), 3);
+	float mid = fbm(vec3(q * 0.9, 4.7), 3);
+	vec3 lush = col * vec3(0.8, 0.92, 0.8);
+	vec3 dry = col * vec3(1.22, 1.12, 0.78);
+	vec3 c = mix(lush, col, smoothstep(0.3, 0.52, big));
+	c = mix(c, dry, smoothstep(0.52, 0.74, big) * 0.75);
+	// Klee: dunkler, etwas blaugrün
+	float clover = smoothstep(0.6, 0.7, fbm(vec3(q * 0.8 + vec2(7.0, 3.0), 9.1), 3));
+	c = mix(c, col * vec3(0.68, 0.84, 0.8), clover * 0.5);
+	// Büschel: kleine dunkle Lücken dazwischen
+	float tuft = fbm(vec3(q * 4.5, 2.2), 3);
+	c *= mix(0.8, 1.1, smoothstep(0.25, 0.7, tuft)) * mix(0.94, 1.06, mid);
+	float fade = detail_fade(px, 40.0);
+	float blades = lawn_blades(q);
+	c *= mix(1.0, mix(0.84, 1.12, blades), fade);
+	// Gänseblümchen: in Gruppen, je Zelle (0,3 m) eines – weiß mit gelber Mitte
+	float group = smoothstep(0.55, 0.7, fbm(vec3(q * 0.45 + vec2(2.0, 11.0), 6.6), 2));
+	vec2 cell = floor(q / 0.3);
+	vec2 f = q - (cell + 0.2 + 0.6 * vec2(hash(vec3(cell, 1.0)), hash(vec3(cell, 2.0)))) * 0.3;
+	float has = step(hash(vec3(cell, 3.0)), 0.5 * group);
+	float r = length(f);
+	float petal = 0.012 + 0.003 * cos(atan(f.y, f.x) * 8.0 + hash(vec3(cell, 4.0)) * 6.28);
+	float aa = max(px, 0.0015);
+	float df = detail_fade(px, 25.0);
+	float daisy = has * (1.0 - smoothstep(petal - aa, petal + aa, r)) * df;
+	float heart = has * (1.0 - smoothstep(0.0045 - aa * 0.5, 0.0045 + aa * 0.5, r)) * df;
+	c = mix(c, vec3(0.95, 0.93, 0.88), daisy);
+	c = mix(c, vec3(0.98, 0.76, 0.2), heart);
+	height = blades * fade * 0.8 + tuft * 0.4 + daisy * 0.5;
+	return c;
+}
+
 float surface_height(vec3 p, float px) {
 	if (grain == 3 || grain == 8) {
 		bool ashlar = grain == 8;
@@ -357,6 +418,8 @@ float surface_height(vec3 p, float px) {
 			h7 -= wt.z * 0.8 + wt.y * 0.4;
 		}
 		return h7;
+	} else if (grain == 10) {
+		return lawn_height(p.xz, px);
 	} else if (grain == 9) {
 		// jedes Brett unten dicker (liegt über dem nächsten), die Kante weich gerundet
 		vec2 id;
@@ -365,6 +428,81 @@ float surface_height(vec3 p, float px) {
 	}
 	return 0.0;
 }
+
+
+#ifndef REST_POSITION
+// Maserung eines Bretts an der Stelle g (m; x entlang der Faser, y quer, Mitte 0), id = Zufall je Brett (0 … 1), px = Größe
+// eines Bildpunkts (m). Liefert x = Jahresring (1 = dunkle Linie), y = Farbton (0 … 1), z = Ast (1 = mitten drin),
+// w = Höhe fürs Relief (Ringe und Poren leicht vertieft).
+vec4 wood_figure(vec2 g, float id, float px) {
+	// Wie echt gesägtes Holz: Die Jahresringe sind Kreise um das Mark des Stamms. Das Mark läuft längs des Bretts, seitlich bei
+	// y0 und in der Tiefe dd unter der Fläche – dd wechselt langsam entlang des Bretts, so entstehen die Bögen (Fladern) in der
+	// Mitte und fast gerade Linien am Rand.
+	float h1 = hash(vec3(id, 2.3, 7.1));
+	float h2 = hash(vec3(id, 5.9, 1.3));
+	float warp = fbm(vec3(g.x * 0.7, g.y * 8.0, id * 17.0), 3) - 0.5;
+	float y0 = (h1 - 0.5) * 0.12;
+	float dd = 0.05 + 0.1 * h2 + 0.07 * sin(g.x * 0.45 + id * 6.28) + 0.025 * sin(g.x * 1.3 + id * 17.0);
+	float r = length(vec2(g.y - y0 + 0.012 * warp, max(dd, 0.008)));
+	float rings = 30.0 + 18.0 * hash(vec3(id, 9.1, 4.4));
+	float s = r * rings + warp * 0.8;
+	// Ast: je 1,4 m vielleicht einer, nahe der Brettmitte – die Ringe laufen im Kreis darum herum
+	float cell = floor(g.x / 1.4);
+	float has = step(0.66, hash(vec3(cell, id * 31.0, 3.3)));
+	vec2 kc = vec2((cell + 0.2 + 0.6 * hash(vec3(cell, id * 31.0, 5.1))) * 1.4, (hash(vec3(cell, id * 31.0, 8.7)) - 0.5) * 0.04);
+	float kr = length((g - kc) * vec2(0.42, 1.0));
+	s = mix(s, kr * 70.0 + id * 3.0, has * smoothstep(0.07, 0.02, kr));
+	float fade = detail_fade(px, rings * 0.7);
+	// Spätholz: ein dunkles Band je Ring, zur Rinde hin scharf; jeder Ring etwas anders kräftig
+	float t = fract(s);
+	float late = smoothstep(0.6, 0.9, t) * (1.0 - smoothstep(0.93, 1.0, t));
+	late *= 0.45 + 0.55 * hash(vec3(floor(s), id, 3.0));
+	late = mix(0.22, late, fade);
+	// feine Poren längs der Faser (nur von nah)
+	float pores = mix(0.5, fbm(vec3(g.x * 3.0, g.y * 230.0, id * 7.0), 2), detail_fade(px, 230.0));
+	float tone = fbm(vec3(g.x * 0.3, g.y * 8.0, id * 3.0 + 1.7), 2) * 0.6 + hash(vec3(id, 1.0, 2.0)) * 0.4;
+	tone = clamp(tone + (pores - 0.5) * 0.4, 0.0, 1.0);
+	float knot = has * (1.0 - smoothstep(0.006, 0.015, kr)) + has * smoothstep(0.03, 0.014, kr) * 0.3;
+	float h = 1.0 - late * 0.35 * fade - (pores - 0.5) * 0.4 - knot * 0.3;
+	return vec4(late, tone, clamp(knot, 0.0, 1.0), h);
+}
+
+// Gestrichenes Brett (grain 7) über der Maserung wf: Farbe paint, darunter weather_color als altes Holz. height = Höhe fürs
+// Relief (Farbe liegt höher als das Holz, wo sie abgeblättert ist).
+vec3 board_paint(vec3 paint, vec2 g, float id, float px, vec4 wf, out float height) {
+	vec3 wood = weather_color.rgb * mix(0.94, 1.12, wf.y) * mix(1.0, 0.76, wf.x);
+	wood = mix(wood, vec3(dot(wood, vec3(0.33))) * 1.04, 0.12);
+	wood = mix(wood, wood * 0.5, wf.z);
+	// die Maserung drückt sich durch die Farbe, in den Jahresringen ist sie dünn (das Holz schimmert durch)
+	vec3 col = paint * mix(1.0, 0.85, wf.x * board_grain) * mix(0.96, 1.04, wf.y);
+	col = mix(col, wood, wf.x * 0.3 * weather * board_grain);
+	// abgeriebene Stellen: die Farbe ist längs der Faser dünn, das Holz schimmert durch
+	float rub = smoothstep(0.5, 0.78, fbm(vec3(g.x * 0.7, g.y * 22.0, id * 5.0 + 2.0), 3)) * weather;
+	col = mix(col, wood, rub * 0.5 * (0.55 + 0.45 * wf.x));
+	// abgeblätterte Farbe: Streifen längs der Faser
+	float fade = detail_fade(px, 60.0);
+	float flake = fbm(vec3(g.x * 1.4, g.y * 12.0, id * 9.0), 3) + (fbm(vec3(g.x * 7.0, g.y * 60.0, id * 4.0), 2) - 0.5) * 0.16 * fade
+		+ 0.03 * weather;
+	float edge0 = 0.66 - 0.17 * peel;
+	float missing = smoothstep(edge0, edge0 + 0.012, flake) * weather;
+	// Rand der Farbe etwas heller (abgehobene Kante)
+	float rim = smoothstep(edge0 - 0.03, edge0, flake) * (1.0 - missing) * weather * fade;
+	col *= 1.0 + 0.1 * rim;
+	height = wf.w * 0.5 + (1.0 - missing) * 0.9 + rim * 0.15;
+	return mix(col, wood, missing);
+}
+
+// Höhe fürs Relief an der Stelle g (wie oben, ohne Farbe)
+float board_height(vec2 g, float id, float px, vec3 paint) {
+	vec4 wf = wood_figure(g, id, px);
+	if (grain == 7) {
+		float h;
+		board_paint(paint, g, id, px, wf, h);
+		return h;
+	}
+	return wf.w;
+}
+#endif
 
 #ifdef CAT_FACE
 // Weiche Kante: 1 innen, 0 außen (aa = Breite des Übergangs)
@@ -642,6 +780,23 @@ void fragment() {
 	if (!masonry) {
 		col *= COLOR.rgb;
 	}
+#ifndef REST_POSITION
+	bool boards = board_grain > 0.0 && (grain == 2 || grain == 7);
+	float board_id = fract(sin(dot(COLOR.rgb, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+	vec3 board_paint_col = col;
+	if (boards) {
+		vec4 wf = wood_figure(UV, board_id, px);
+		if (grain == 2) {
+			col *= mix(1.0, 0.64, wf.x * board_grain) * mix(0.86, 1.12, wf.y);
+			col = mix(col, col * vec3(0.45, 0.38, 0.33), wf.z);
+		} else {
+			float h_unused;
+			col = board_paint(col, UV, board_id, px, wf, h_unused);
+		}
+	}
+#else
+	bool boards = false;
+#endif
 	if (weather > 0.0) {
 		vec2 wid = vec2(0.0);
 		vec2 wedges;
@@ -657,10 +812,10 @@ void fragment() {
 			// Schattenkante, wo der alte Putz abgebrochen ist
 			col *= 1.0 - 0.28 * (1.0 - abs(wt.x * 2.0 - 1.0)) * step(0.02, wt.x);
 			col = mix(col, col * 0.35 + vec3(0.06, 0.05, 0.04), wt.z);
-		} else if (grain == 7) {
+		} else if (grain == 7 && !boards) {
 			col = mix(col, weather_color.rgb * (0.85 + 0.2 * fbm(p * 9.0, 2)), wt.z);
 		}
-		col *= 1.0 - wt.y * 0.55;
+		col *= 1.0 - wt.y * (boards ? 0.0 : 0.55);
 		col *= 1.0 - wt.w * 0.22;
 		// Moos unten an der Mauer, in den Fugen und an den Kanten (weich, sattgrün – liebenswert alt)
 		float moss_n = fbm(p * 3.0 + vec3(9.0), 3);
@@ -670,9 +825,17 @@ void fragment() {
 		}
 		col = mix(col, vec3(0.3, 0.4, 0.17) * (0.85 + 0.3 * fbm(p * 11.0, 2)), clamp(moss, 0.0, 1.0) * 0.6);
 	}
+	float lawn_h = 0.0;
+	if (grain == 10) {
+		col = lawn_color(col, p.xz, px, lawn_h);
+#ifndef REST_POSITION
+		// Herbst: der Rasen wird etwas gelblicher
+		col = mix(col, col * vec3(1.12, 1.02, 0.66), season_autumn * 0.3);
+#endif
+	}
 	float blot = fbm(p * blot_scale, 3);
 	col *= mix(1.0 - vary, 1.0 + vary, smoothstep(0.3, 0.7, blot));
-	if (grain == 2) {
+	if (grain == 2 && !boards) {
 		// Holz im Bilderbuch-Stil: ruhige, weiche Maserung – breite, sanft geschwungene Streifen in
 		// leicht verschiedenen Brauntönen, ohne harte Linien, Astlöcher oder Fugen. Bewusst
 		// niedrige Frequenz und kein Relief (feine Muster ergaben Treppchen-Pixel).
@@ -698,10 +861,34 @@ void fragment() {
 	// Bildpunkt – so ist das Relief an jedem Bildpunkt genau und weich (die frühere Rechnung über
 	// Bildschirm-Ableitungen arbeitete in 2x2-Blöcken und machte Treppchen und Pixel an Fugen und Kanten).
 	// Holz (Maserung nur in der Farbe) und Blätter (glatt) ohne Relief.
-#ifdef REST_POSITION
-	if (false) {
+#ifndef REST_POSITION
+	if (boards && bump_strength > 0.0) {
+		// Bretter: Relief in den Brett-Koordinaten (UV) gerechnet. Wie UV über die Fläche läuft (∇u, ∇v), kommt aus den
+		// Ableitungen von Lage und UV – beide ändern sich innerhalb eines Dreiecks gleichmäßig, das ist also genau (keine
+		// Treppchen; die Höhe selbst wird an drei Stellen gerechnet wie unten).
+		vec3 dpx = dFdx(p);
+		vec3 dpy = dFdy(p);
+		vec2 dgx = dFdx(UV);
+		vec2 dgy = dFdy(UV);
+		vec3 nm = normalize(model_normal);
+		vec3 c1 = cross(dpy, nm);
+		vec3 c2 = cross(nm, dpx);
+		float det = dot(dpx, c1);
+		if (abs(det) > 1e-14) {
+			vec3 gu = (c1 * dgx.x + c2 * dgy.x) / det;
+			vec3 gv = (c1 * dgx.y + c2 * dgy.y) / det;
+			float e = max(px, 0.0012);
+			float h0 = board_height(UV, board_id, px, board_paint_col);
+			float hu = board_height(UV + vec2(e, 0.0), board_id, px, board_paint_col);
+			float hv = board_height(UV + vec2(0.0, e), board_id, px, board_paint_col);
+			vec3 grad = ((hu - h0) * gu + (hv - h0) * gv) / e;
+			vec3 gview = (VIEW_MATRIX * (MODEL_MATRIX * vec4(grad, 0.0))).xyz;
+			NORMAL = normalize(NORMAL - gview * bump_strength * 0.012);
+		}
+	}
+	if (!boards && bump_strength > 0.0 && grain != 2 && grain != 5) {
 #else
-	if (bump_strength > 0.0 && grain != 2 && grain != 5) {
+	if (false) {
 #endif
 		vec3 n = normalize(model_normal);
 		vec3 t = normalize(cross(abs(n.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0), n));
