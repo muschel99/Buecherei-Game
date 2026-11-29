@@ -108,17 +108,18 @@ void sky() {
 		// Sonnenscheibe (weich)
 		float disc = smoothstep(sun_size - 0.00025, sun_size + 0.00015, sun_cos);
 		col = mix(col, sun_color * 1.25, disc * sun_visible);
-		// Mond: Scheibe mit sanftem Schein und ein paar weichen Flecken
+		// Mond: Scheibe mit sanftem Schein und ein paar weichen Flecken (seit dem Feinschliff am Garten etwas dunkler, Wunsch der
+		// Entwicklerin)
 		vec3 md = normalize(moon_dir);
 		float moon_cos = dot(dir, md);
-		col += moon_color * pow(max(moon_cos, 0.0), 300.0) * 0.25 * moon_visible;
+		col += moon_color * pow(max(moon_cos, 0.0), 300.0) * 0.14 * moon_visible;
 		float mdisc = smoothstep(moon_size - 0.00012, moon_size + 0.00008, moon_cos);
 		if (mdisc > 0.0) {
 			vec3 side = normalize(cross(md, vec3(0.0, 1.0, 0.0)));
 			vec3 upv = cross(side, md);
 			vec2 mp = vec2(dot(dir, side), dot(dir, upv)) * 1800.0;
 			float spots = noise2(mp * 0.12 + 3.0) * 0.6 + noise2(mp * 0.3) * 0.4;
-			col = mix(col, moon_color * (0.85 + 0.25 * smoothstep(0.35, 0.75, spots)) * 1.3, mdisc * moon_visible);
+			col = mix(col, moon_color * (0.85 + 0.25 * smoothstep(0.35, 0.75, spots)) * 0.85, mdisc * moon_visible);
 		}
 	}
 	// Gemalte Wolken: auf eine Ebene über der Stadt projiziert, weiche Ränder, unten etwas dunkler

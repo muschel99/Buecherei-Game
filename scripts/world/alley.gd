@@ -73,6 +73,7 @@ func _ready() -> void:
 		_build_backyard_walls()
 		_build_bench()
 		_build_cottage()
+		_build_garden_life()
 	else:
 		_build_yard_walls(library_x, far_x, end)
 	if end_scene and model_scene == null:
@@ -215,6 +216,21 @@ func _add_turned_collider(body: StaticBody3D, center: Vector3, size: Vector3, ya
 	collision.shape = shape
 	collision.transform = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -pitch), center)
 	body.add_child(collision)
+
+
+## Kleines Leben im Garten (seit dem Feinschliff, Wünsche der Entwicklerin): Fische im Bach (StreamFish) und nachts
+## Glühwürmchen-Schwärme (Fireflies).
+func _build_garden_life() -> void:
+	var colors: Array[Color] = [Color(0.95, 0.56, 0.22), Color(0.64, 0.66, 0.62), Color(0.86, 0.4, 0.2)]
+	for i in GameConfig.stream_fish_count:
+		var fish := StreamFish.new()
+		fish.name = "Fish%d" % (i + 1)
+		fish.body_color = colors[i % colors.size()]
+		fish.random_seed = 31 + i * 17
+		add_child(fish)
+	var fireflies := Fireflies.new()
+	fireflies.name = "Fireflies"
+	add_child(fireflies)
 
 
 ## Holzhäuschen an seinen Platz (Vorderseite mit Tür zum Garten): Modell, Boden innen und Veranda als Kollision auf Höhe des

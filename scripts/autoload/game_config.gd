@@ -239,6 +239,27 @@ var backyard_stream: PackedVector2Array = PackedVector2Array([Vector2(12.6, 7.6)
 	Vector2(7.6, 10.6), Vector2(7.0, 13.0), Vector2(6.3, 15.2), Vector2(5.2, 16.74), Vector2(4.07, 17.87), Vector2(2.95, 19.0),
 	Vector2(1.2, 20.2), Vector2(-1.5, 21.1), Vector2(-4.5, 21.7), Vector2(-8.0, 22.3), Vector2(-11.6, 22.6), Vector2(-14.0, 22.7)])
 var backyard_stream_width: float = 1.3
+## Bachbett (seit dem Feinschliff am Garten, Wunsch der Entwicklerin: durchsichtiges Wasser, Steine am Grund): Wasserspiegel (m über
+## dem Gehweg, knapp unter dem Rasen) und tiefste Stelle des Betts in der Mitte (m unter dem Rasen). Das Modell baut die Mulde mit
+## Kies und Kieseln (tools/blender/build_storybook_backyard.py über export_layout).
+var backyard_water_level: float = -0.03
+var backyard_stream_depth: float = 0.26
+## Wasser (assets/materials/stream_water.tres, Shader stream_water.gdshader): Farben und Wellen stehen im Material.
+## Fische im Bach (StreamFish): so viele, so tief unter dem Wasserspiegel (m), Geschwindigkeit beim Schwimmen (m/s, von … bis),
+## Pause dazwischen (s, von … bis); ab und zu schwimmt einer in einen Tunnel und bleibt eine Weile weg (Chance je Strecke, s weg).
+var stream_fish_count: int = 2
+var stream_fish_depth: float = 0.1
+var stream_fish_speed: Vector2 = Vector2(0.18, 0.5)
+var stream_fish_pause: Vector2 = Vector2(1.5, 6.0)
+var stream_fish_tunnel_chance: float = 0.12
+var stream_fish_away: Vector2 = Vector2(25.0, 70.0)
+## Glühwürmchen nachts im Garten (Fireflies): Schwärme (Mitte x/z unter „Outside“, Halbmesser m), Glühwürmchen je Schwarm, Höhe über
+## dem Boden (m, von … bis); sie leuchten ab DayCycle.night > fireflies_from (0 = Tag … 1 = Nacht).
+var fireflies_swarms: Array[Vector3] = [Vector3(3.2, 15.4, 1.6), Vector3(-3.5, 20.0, 1.8), Vector3(-9.0, 12.0, 1.5),
+	Vector3(8.2, 11.0, 1.4), Vector3(-0.5, 10.5, 1.4)]
+var fireflies_per_swarm: int = 22
+var fireflies_height: Vector2 = Vector2(0.3, 1.6)
+var fireflies_from: float = 0.55
 ## Großer Gartenbaum mit der Rundbank (x/z unter „Outside“; seit dem Lageplan der Entwicklerin nahe an der Rückseite des Pubs –
 ## vorher in der Mitte des alten Hofs am Ende der Gasse)
 var backyard_tree: Vector2 = Vector2(-9.4, 9.4)
@@ -1505,42 +1526,43 @@ var shooting_star_chance: float = 0.35
 ## Sterne: Farbe (warm) und Helligkeit (seit Testrunde 7b etwas dunkler)
 var star_color: Color = Color(1.0, 0.86, 0.66)
 var star_brightness: float = 0.6
-## Stützpunkte des Lichts (Stunde → Farben/Stärken; dazwischen weich gemischt, über Mitternacht weiter). window_light =
+## Stützpunkte des Lichts (Stunde → Farben/Stärken; dazwischen weich gemischt, über Mitternacht weiter). Mondlicht seit dem
+## Feinschliff am Garten halb so hell und kühler (Wunsch der Entwicklerin: „der scheint fast so hell wie die Sonne“). window_light =
 ## Tageslicht durch die Fenster der Bücherei (Anteil von window_daylight_energy).
 var day_light_keys: Array[Dictionary] = [
-	{"hour": 0.0, "sun_color": Color(1.0, 0.6, 0.4), "sun_energy": 0.0, "moon_color": Color(0.86, 0.8, 0.66), "moon_energy": 0.4,
+	{"hour": 0.0, "sun_color": Color(1.0, 0.6, 0.4), "sun_energy": 0.0, "moon_color": Color(0.74, 0.8, 0.95), "moon_energy": 0.16,
 		"ambient_color": Color(0.24, 0.24, 0.36), "ambient_energy": 0.5, "sky_top": Color(0.03, 0.05, 0.13),
 		"sky_horizon": Color(0.1, 0.13, 0.25), "fill_color": Color(0.5, 0.6, 0.95), "fill_energy": 0.22, "exposure": 1.3,
 		"cloud_lit": Color(0.3, 0.33, 0.46), "cloud_shade": Color(0.11, 0.13, 0.22), "stars": 0.85, "window_light": 0.0},
-	{"hour": 4.8, "sun_color": Color(1.0, 0.6, 0.4), "sun_energy": 0.0, "moon_color": Color(0.86, 0.8, 0.66), "moon_energy": 0.4,
+	{"hour": 4.8, "sun_color": Color(1.0, 0.6, 0.4), "sun_energy": 0.0, "moon_color": Color(0.74, 0.8, 0.95), "moon_energy": 0.16,
 		"ambient_color": Color(0.24, 0.24, 0.36), "ambient_energy": 0.5, "sky_top": Color(0.03, 0.05, 0.13),
 		"sky_horizon": Color(0.12, 0.15, 0.27), "fill_color": Color(0.5, 0.6, 0.95), "fill_energy": 0.22, "exposure": 1.3,
 		"cloud_lit": Color(0.3, 0.33, 0.46), "cloud_shade": Color(0.11, 0.13, 0.22), "stars": 0.35, "window_light": 0.0},
-	{"hour": 6.0, "sun_color": Color(1.0, 0.62, 0.42), "sun_energy": 0.85, "moon_color": Color(0.86, 0.8, 0.66), "moon_energy": 0.2,
+	{"hour": 6.0, "sun_color": Color(1.0, 0.62, 0.42), "sun_energy": 0.85, "moon_color": Color(0.74, 0.8, 0.95), "moon_energy": 0.1,
 		"ambient_color": Color(0.5, 0.44, 0.5), "ambient_energy": 0.55, "sky_top": Color(0.34, 0.44, 0.7),
 		"sky_horizon": Color(1.0, 0.7, 0.55), "fill_color": Color(0.75, 0.75, 0.95), "fill_energy": 0.38, "exposure": 1.12,
 		"cloud_lit": Color(1.0, 0.76, 0.66), "cloud_shade": Color(0.55, 0.5, 0.62), "stars": 0.0, "window_light": 0.45},
-	{"hour": 8.0, "sun_color": Color(1.0, 0.87, 0.72), "sun_energy": 1.5, "moon_color": Color(0.86, 0.8, 0.66), "moon_energy": 0.0,
+	{"hour": 8.0, "sun_color": Color(1.0, 0.87, 0.72), "sun_energy": 1.5, "moon_color": Color(0.74, 0.8, 0.95), "moon_energy": 0.0,
 		"ambient_color": Color(0.55, 0.56, 0.58), "ambient_energy": 0.66, "sky_top": Color(0.32, 0.54, 0.86),
 		"sky_horizon": Color(0.86, 0.86, 0.85), "fill_color": Color(0.8, 0.86, 1.0), "fill_energy": 0.52, "exposure": 1.0,
 		"cloud_lit": Color(1.0, 0.98, 0.95), "cloud_shade": Color(0.72, 0.76, 0.86), "stars": 0.0, "window_light": 0.9},
-	{"hour": 13.0, "sun_color": Color(1.0, 0.93, 0.83), "sun_energy": 1.65, "moon_color": Color(0.86, 0.8, 0.66), "moon_energy": 0.0,
+	{"hour": 13.0, "sun_color": Color(1.0, 0.93, 0.83), "sun_energy": 1.65, "moon_color": Color(0.74, 0.8, 0.95), "moon_energy": 0.0,
 		"ambient_color": Color(0.56, 0.56, 0.56), "ambient_energy": 0.7, "sky_top": Color(0.28, 0.52, 0.88),
 		"sky_horizon": Color(0.86, 0.88, 0.9), "fill_color": Color(0.8, 0.86, 1.0), "fill_energy": 0.55, "exposure": 1.0,
 		"cloud_lit": Color(1.0, 1.0, 0.98), "cloud_shade": Color(0.74, 0.78, 0.88), "stars": 0.0, "window_light": 1.0},
-	{"hour": 16.5, "sun_color": Color(1.0, 0.82, 0.6), "sun_energy": 1.6, "moon_color": Color(0.86, 0.8, 0.66), "moon_energy": 0.0,
+	{"hour": 16.5, "sun_color": Color(1.0, 0.82, 0.6), "sun_energy": 1.6, "moon_color": Color(0.74, 0.8, 0.95), "moon_energy": 0.0,
 		"ambient_color": Color(0.56, 0.54, 0.52), "ambient_energy": 0.7, "sky_top": Color(0.3, 0.52, 0.84),
 		"sky_horizon": Color(0.96, 0.84, 0.68), "fill_color": Color(0.8, 0.86, 1.0), "fill_energy": 0.55, "exposure": 1.0,
 		"cloud_lit": Color(1.0, 0.95, 0.88), "cloud_shade": Color(0.72, 0.72, 0.82), "stars": 0.0, "window_light": 1.0},
-	{"hour": 19.0, "sun_color": Color(1.0, 0.62, 0.38), "sun_energy": 1.3, "moon_color": Color(0.86, 0.8, 0.66), "moon_energy": 0.0,
+	{"hour": 19.0, "sun_color": Color(1.0, 0.62, 0.38), "sun_energy": 1.3, "moon_color": Color(0.74, 0.8, 0.95), "moon_energy": 0.0,
 		"ambient_color": Color(0.6, 0.48, 0.44), "ambient_energy": 0.6, "sky_top": Color(0.32, 0.42, 0.7),
 		"sky_horizon": Color(1.0, 0.62, 0.42), "fill_color": Color(0.85, 0.75, 0.85), "fill_energy": 0.45, "exposure": 1.05,
 		"cloud_lit": Color(1.0, 0.68, 0.5), "cloud_shade": Color(0.5, 0.42, 0.56), "stars": 0.0, "window_light": 0.75},
-	{"hour": 20.5, "sun_color": Color(1.0, 0.5, 0.35), "sun_energy": 0.5, "moon_color": Color(0.86, 0.8, 0.66), "moon_energy": 0.15,
+	{"hour": 20.5, "sun_color": Color(1.0, 0.5, 0.35), "sun_energy": 0.5, "moon_color": Color(0.74, 0.8, 0.95), "moon_energy": 0.08,
 		"ambient_color": Color(0.32, 0.3, 0.44), "ambient_energy": 0.52, "sky_top": Color(0.12, 0.16, 0.36),
 		"sky_horizon": Color(0.66, 0.44, 0.44), "fill_color": Color(0.6, 0.62, 0.95), "fill_energy": 0.3, "exposure": 1.18,
 		"cloud_lit": Color(0.78, 0.52, 0.52), "cloud_shade": Color(0.25, 0.24, 0.35), "stars": 0.0, "window_light": 0.2},
-	{"hour": 21.7, "sun_color": Color(1.0, 0.6, 0.4), "sun_energy": 0.0, "moon_color": Color(0.86, 0.8, 0.66), "moon_energy": 0.4,
+	{"hour": 21.7, "sun_color": Color(1.0, 0.6, 0.4), "sun_energy": 0.0, "moon_color": Color(0.74, 0.8, 0.95), "moon_energy": 0.16,
 		"ambient_color": Color(0.24, 0.24, 0.36), "ambient_energy": 0.5, "sky_top": Color(0.03, 0.05, 0.13),
 		"sky_horizon": Color(0.1, 0.13, 0.25), "fill_color": Color(0.5, 0.6, 0.95), "fill_energy": 0.22, "exposure": 1.3,
 		"cloud_lit": Color(0.3, 0.33, 0.46), "cloud_shade": Color(0.11, 0.13, 0.22), "stars": 0.4, "window_light": 0.0},

@@ -63,4 +63,7 @@ diesem Plan aufgegangen.
   (Baum mit Bank nahe am Pub, Katzen und Vögel auf der großen Wiese).
 - 26.11.2026: Häuser und Bäume rund um den Garten (Testrunde 02, Teil 1), Sockel an den Tunneln unterbrochen.
 - 26.11.2026: Park hinter dem Torhaus (Testrunde 02 erledigt) – alle Wünsche der Testrunde 8d sind umgesetzt.
+- 29.11.2026: Feinschliff nach Wünschen der Entwicklerin (`.scratch/garden-polish/`): Holzhäuschen mit Holzmaserung je Brett
+  (auch unter der Farbe), neue Tür, keine Vorhänge, Dach innen verkleidet, keine Mauer mehr im Raum; Rasen als ein Stück (keine
+  Schnitte) mit Grasbüscheln; Bach mit Kieselbett, durchsichtigem fließendem Wasser und Fischen; Glühwürmchen nachts, Mond dunkler.
 - **Nächster Schritt:** Glasanbau (Zettel 03).

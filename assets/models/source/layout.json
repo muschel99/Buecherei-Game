@@ -105,12 +105,14 @@
 			22.7000007629395
 		]
 	],
+	"backyard_stream_depth": 0.26,
 	"backyard_stream_width": 1.3,
 	"backyard_wall_ends": [
 		20.1487808227539,
 		6.34878015518188
 	],
 	"backyard_wall_height": 2.6,
+	"backyard_water_level": -0.03,
 	"far_x": -6.0,
 	"garden_depth": 6.0,
 	"garden_extra_width": 3.2,

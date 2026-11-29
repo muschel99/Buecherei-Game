@@ -2097,6 +2097,16 @@ Bäume rund um den Garten).
     als Grundeinstellung), Boden belegen, an den Wänden aufhängen; auf der Veranda Draußen-Deko (gedrehte Fläche des
     Draußen-Raums); der Gestaltungsmodus wechselt in den Raum, in dem man steht
   - [x] Schritt 3 – dort schlafen: Bett (wie im Hinterzimmer, frei aufstellbar) steht zu Beginn an der Rückwand; E = schlafen bis zum Morgen
+- [x] Feinschliff Garten und Holzhäuschen (Wünsche der Entwicklerin vom 29.11.2026, `.scratch/garden-polish/`):
+  - [x] Holzhäuschen: jedes Brett mit eigener Holzmaserung (Jahresringe, Poren, ab und zu ein Ast – neuer Shader-Regler
+    `board_grain`), auch unter der Farbe (die Maserung drückt sich durch, die Farbe blättert längs der Faser ab); neue Rahmentür
+    mit Brettern und Fenster statt der Z-Strebe; keine Vorhänge; innen Bretter an Wänden und Dach, Sparren mit Wechseln an den
+    Gauben, Firstpfette, verkleidete Gauben-Nischen; die Gartenmauern enden schräg in der Wand (nichts mehr im Raum)
+  - [x] Rasen als ein Stück (keine Schnitte mehr hinter der Bücherei) mit Flecken, Büscheln, Halmen, Klee und Gänseblümchen;
+    etwa 150 kleine Grasbüschel, die sich im Wind wiegen
+  - [x] Bach: Mulde mit Sand, Kieseln und Steinen, Wasser durchsichtig und leicht blau (je tiefer, desto blauer), fließt in den
+    Kurven mit, Lichtkringel am Grund; zwei kleine Fische, die ab und zu im Tunnel verschwinden
+  - [x] Nachts Glühwürmchen-Schwärme im Garten; Mondlicht halb so hell und kühler, Mond am Himmel dunkler
 - [ ] Projekt Glasanbau (Story): reparieren lassen → Tür hinten im Laden, Gäste lesen dort, gestalten
 - [ ] Projekt Gasse und Torbogen (Story): aufräumen lassen → der Garten gehört zur Bücherei, gestalten, Gäste kommen hinein
   (Reihenfolge mit dem Glasanbau frei wählbar)

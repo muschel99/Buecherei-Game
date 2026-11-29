@@ -40,6 +40,8 @@ from storybook_lib import Body  # noqa: E402
 
 L = A.LAYOUT
 BLEND = os.path.join(SC.ROOT, "assets", "models", "source", "backyard_storybook.blend")
+## Fisch im Bach (eigene Datei, das Spiel lässt ihn schwimmen: scripts/world/stream_fish.gd)
+FISH_GLB = os.path.join(SC.ROOT, "assets", "models", "world", "stream_fish.glb")
 STAMP = os.path.join(os.path.dirname(BLEND), "backyard_storybook.stamp")
 G = A.G
 
@@ -58,7 +60,11 @@ LIB_BACK, PUB_BACK = L["library_back_z"], L["neighbor_back_z"]
 BR_X0, BR_Z0, BR_W, BR_D = L["back_room"]
 BR_X1, BR_BACK = BR_X0 + BR_W + 0.2, BR_Z0 + BR_D + 0.2   # Außenseite des Hinterzimmers (Wände 0,2)
 ROW_BACK = min(h[2] for h in L["house_backs"])              # Rückseite Modeladen und Nachbar (z)
-WATER_TOP = 0.045        # Wasser knapp über dem Boden (der Boden ist überall flach), Steinrand ringsum höher
+## Rasen: Oberkante (m); Bach (seit dem Feinschliff, Wunsch der Entwicklerin): Wasserspiegel knapp unter dem Rasen, Bett als Mulde
+## mit Kies und Kieseln darunter (GameConfig.backyard_water_level / backyard_stream_depth)
+LAWN_TOP = 0.024
+WATER_Y = L["backyard_water_level"]
+BED_DEPTH = L["backyard_stream_depth"]
 
 
 def stream_line(step=0.35):
@@ -107,6 +113,18 @@ def mats(M):
     M["tunnel_end"] = mk("Bachtunnel Ende", (0.015, 0.015, 0.015), grain="stone", rough=1.0, vary=0.0)
     # das Wasser bekommt im Spiel den bewegten Bach-Shader: eigenes Material (nicht zusammengefasst)
     M["stream"] = mk("Wasser Bach", (0.26, 0.38, 0.38), grain="smooth", rough=0.08, vary=0.03, own=True)
+    # Rasen (seit dem Feinschliff): ein eigenes Material mit Flecken, Büscheln, Halmen und Gänseblümchen (storybook grain 10)
+    M["lawn_garden"] = mk("Rasen Garten", (0.37, 0.48, 0.24), grain="lawn", rough=0.92, vary=0.05, bump=0.3, scale=1.5, own=True)
+    # Grasbüschel auf dem Rasen: dieselben Grüntöne, färben sich im Herbst nicht (wie der Rasen)
+    M["lawn_blade"] = mk("Grashalm Rasen", (0.36, 0.5, 0.22), grain="leaf", rough=0.8, vary=0.1, plant=True, evergreen=True)
+    M["lawn_blade_light"] = mk("Grashalm Rasen hell", (0.46, 0.56, 0.26), grain="leaf", rough=0.8, vary=0.1, plant=True, evergreen=True)
+    # Bachbett: Sand und feiner Kies, in den Tunneln dunkel; Kiesel in drei Tönen
+    # (nass: dunkler und satter als trockener Stein)
+    M["bed"] = mk("Bachbett Sand", (0.46, 0.4, 0.31), grain="stone", rough=0.95, vary=0.12, bump=0.5, scale=7.0)
+    M["bed_dark"] = mk("Bachbett Tunnel", (0.1, 0.1, 0.09), grain="stone", rough=0.95, vary=0.05)
+    M["pebble_a"] = mk("Kiesel Grau", (0.5, 0.48, 0.44), grain="stone", rough=0.6, vary=0.18, bump=0.2)
+    M["pebble_b"] = mk("Kiesel Ocker", (0.62, 0.45, 0.28), grain="stone", rough=0.6, vary=0.18, bump=0.2)
+    M["pebble_c"] = mk("Kiesel Schiefer", (0.27, 0.28, 0.3), grain="stone", rough=0.55, vary=0.14, bump=0.2)
     M["cattail"] = mk("Rohrkolben", (0.36, 0.22, 0.12), grain="fabric", rough=0.9, vary=0.08, plant=True)
     M["shutter_a"] = mk("Fensterladen Salbei", (0.48, 0.6, 0.5), grain="paint", rough=0.7, vary=0.06)
     M["shutter_b"] = mk("Fensterladen Taubenblau", (0.42, 0.54, 0.64), grain="paint", rough=0.7, vary=0.06)
@@ -124,21 +142,47 @@ def facing(p0, p1, inside):
 
 # --- Boden ---
 
-def lawn(M, C):
-    """Rasen über das ganze Grundstück (flache Körper aneinander); unter dem Bach liegt er auch (das Wasser liegt darauf)."""
-    rects = [
+def lawn_rects():
+    """Rasen im Garten (Godot x0, z0, x1, z1)."""
+    return [
         (RIGHT_X, PUB_BACK, LEFT_X, BACK_Z),                     # Hauptteil
         (LIB_X, LIB_BACK, BR_X0, PUB_BACK),                      # hinter der Bücherei (später Glasanbau)
         (BR_X0, BR_BACK, BR_X1, PUB_BACK),                       # hinter dem Hinterzimmer
         (BR_X1, ROW_BACK, LEFT_X, PUB_BACK),                     # hinter Modeladen und Nachbar
     ]
-    for i, (x0, z0, x1, z1) in enumerate(rects):
-        if x1 - x0 < 0.05 or z1 - z0 < 0.05:
-            continue
-        (ax, ay), (bx, by) = G(x0, z0), G(x1, z1)
-        lw = Body("Rasen %d" % i, M["lawn"], C["deco"], seed=400 + i, vary=0.1)
-        lw.box(((ax + bx) / 2, (ay + by) / 2, 0.012), (abs(bx - ax) - 0.004, abs(by - ay) - 0.004, 0.024), step=1.0, dent=0.004)
-        lw.build()
+
+
+def lawn(M, C, rects):
+    """Ein einziger Rasenkörper über alle Flächen (Vereinigung der Rechtecke, Wunsch der Entwicklerin: vorher lagen einzelne Platten
+    aneinander – das sah man als Schnitte im Boden). Oben die Rasenfläche, unten der Boden, ringsum Ränder; im Bach ein Loch
+    (dort liegt das Bachbett tiefer)."""
+    rects = [r for r in rects if r[2] - r[0] > 0.05 and r[3] - r[1] > 0.05]
+    xs = sorted({round(v, 4) for r in rects for v in (r[0], r[2])})
+    zs = sorted({round(v, 4) for r in rects for v in (r[1], r[3])})
+    cells = {(i, j) for i in range(len(xs) - 1) for j in range(len(zs) - 1)
+             if any(r[0] <= (xs[i] + xs[i + 1]) / 2 <= r[2] and r[1] <= (zs[j] + zs[j + 1]) / 2 <= r[3] for r in rects)}
+    body = Body("Rasen", M["lawn_garden"], C["deco"], seed=400, vary=0.0)
+    bm = body.bm
+    top, bot = {}, {}
+    for (i, j) in cells:
+        for k in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)):
+            if k not in top:
+                x, y = G(xs[k[0]], zs[k[1]])
+                top[k] = bm.verts.new((x, y, LAWN_TOP))
+                bot[k] = bm.verts.new((x, y, 0.0))
+    faces = []
+    for (i, j) in cells:
+        a, b, c, d = (i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)
+        faces.append(bm.faces.new([top[a], top[b], top[c], top[d]]))
+        faces.append(bm.faces.new([bot[d], bot[c], bot[b], bot[a]]))
+        for (n, e0, e1) in (((i, j - 1), a, b), ((i + 1, j), b, c), ((i, j + 1), c, d), ((i - 1, j), d, a)):
+            if n not in cells:
+                faces.append(bm.faces.new([top[e1], top[e0], bot[e0], bot[e1]]))
+    body._finish_island(list(top.values()) + list(bot.values()), faces)
+    obj = body.build()
+    line = stream_line()
+    SB.boolean_cut(obj, [SB.slab_cutter(ribbon(line, [STREAM_W - 0.02] * len(line)), Matrix.Identity(4), z0=-0.5, depth=1.0)])
+    return obj
 
 
 def ribbon(points, widths):
@@ -175,6 +219,10 @@ def bridge_ends():
     return c - d * BRIDGE[3] / 2, c + d * BRIDGE[3] / 2, d
 
 
+## Kieswege (Punkte, Breiten) – die Grasbüschel halten Abstand
+PATHS = []
+
+
 def gravel_path(M, C, rnd):
     """Kiesweg aus der Gasse in den Garten bis an die Brücke (sie führt direkt auf die Veranda des Häuschens)."""
     mid = (LIB_X + FAR_X) / 2
@@ -186,6 +234,7 @@ def gravel_path(M, C, rnd):
     for k, raw in enumerate(parts):
         pts = smooth(raw)
         widths = [1.22 + 0.1 * math.sin(i * 0.9) + rnd.uniform(-0.03, 0.03) for i in range(len(pts))]
+        PATHS.append((pts, widths))
         gb = Body("Kiesweg %d" % k, M["gravel"], C["deco"], seed=410 + k, vary=0.06)
         gb.slab(ribbon(pts, widths), 0.012, Matrix.Translation((0, 0, 0.02)), dent=0.003)
         gb.build()
@@ -273,15 +322,32 @@ def garden_wall(M, C, name, p0, p1, rnd, kind="brick_c", gap=None):
         A.plinth_run(M, C, "%s Sockel %d" % (name, i), q0, q1, rnd, z_top=0.32)
 
 
+## So weit laufen die Mauern links und hinten über das Ende (StreetLayout.backyard_wall_ends) hinaus ins Häuschen – dann schneidet
+## sie die Wand des Häuschens schräg ab (cut_at_cottage), überall gleich tief in der Wand und nie bis in den Raum
+WALL_RUN_ON = 0.5
+## So tief stecken die Mauern in der Wand des Häuschens (m, senkrecht zur Wand; die Wand ist 14 cm + Bretter)
+WALL_INTO_COTTAGE = 0.05
+
+
+def cut_at_cottage(objects):
+    """Mauerteile an der Wand des Häuschens abschneiden (Wunsch der Entwicklerin: von innen sah man Teile der Mauer durch die
+    Wände – das Häuschen steht schräg, die Mauern endeten gerade und stachen an einer Ecke in den Raum)."""
+    cx, cz, w, d, turn = COTTAGE
+    m = Matrix.Translation((*G(cx, cz), 0.0)) @ Matrix.Rotation(math.radians(turn + 180.0), 4, "Z")
+    for obj in objects:
+        SB.boolean_cut(obj, [SB.cutter((0.0, 0.0, 0.0), (w - 2 * WALL_INTO_COTTAGE, d - 2 * WALL_INTO_COTTAGE, 12.0), matrix=m)])
+
+
 def walls(M, C, rnd):
     """Gartenmauern ringsum: rechts (hinter dem Pub-Nachbarn, mit dem Tunnel, in dem der Bach verschwindet), links (vorn der
-    Tunnel, aus dem er kommt) und hinten; links und hinten enden sie am Holzhäuschen in der Ecke."""
+    Tunnel, aus dem er kommt) und hinten; links und hinten enden sie am Holzhäuschen in der Ecke (schräg abgeschnitten)."""
     inside = G((RIGHT_X + LEFT_X) / 2, (PUB_BACK + BACK_Z) / 2)
     walls_out = []
+    before = set(C["walls"].objects)
     for name, (x0, z0), (x1, z1), cross in (
             ("Gartenmauer rechts", (RIGHT_X, PUB_BACK), (RIGHT_X, BACK_Z), RIGHT_X),
-            ("Gartenmauer links", (LEFT_X, ROW_BACK), (LEFT_X, LEFT_END_Z), LEFT_X),
-            ("Gartenmauer hinten", (RIGHT_X - 0.3, BACK_Z), (BACK_END_X, BACK_Z), None)):
+            ("Gartenmauer links", (LEFT_X, ROW_BACK), (LEFT_X, LEFT_END_Z + WALL_RUN_ON), LEFT_X),
+            ("Gartenmauer hinten", (RIGHT_X - 0.3, BACK_Z), (BACK_END_X + WALL_RUN_ON, BACK_Z), None)):
         p0, p1 = facing(G(x0, z0), G(x1, z1), inside)
         gap = None
         if cross is not None:
@@ -290,6 +356,8 @@ def walls(M, C, rnd):
             gap = (min(along), max(along))
         garden_wall(M, C, name, p0, p1, rnd, gap=gap)
         walls_out.append((p0, p1, gap))
+    cut_at_cottage([o for o in C["walls"].objects if o not in before and o.type == "MESH"
+                    and o.name.startswith(("Gartenmauer links", "Gartenmauer hinten"))])
     return walls_out
 
 
@@ -551,9 +619,10 @@ def town_around(M, C, rnd):
     return spots
 
 
-def outside_ground(M, C):
+def outside_ground():
     """Wiese hinter den Mauern unter den Häusern und Bäumen ringsum (vom Garten sieht man sie nicht, aus den Fenstern des
-    Häuschens schon). Lässt die Mauern (0,34 m dick mit Krone), die Tunnel des Bachs und die Wiese hinter dem Häuschen frei."""
+    Häuschens schon). Lässt die Mauern (0,34 m dick mit Krone), die Tunnel des Bachs und die Wiese hinter dem Häuschen frei.
+    Liefert die Rechtecke (Godot x0, z0, x1, z1) – der Rasen wird mit dem Garten ein Körper (lawn)."""
     m = 0.36
     zl = stream_z_at(LEFT_X)
     # (weit hinaus, damit man aus den Fenstern des Häuschens kein Ende sieht; links vorn nur bis x = 29: dahinter liegt die
@@ -578,29 +647,113 @@ def outside_ground(M, C):
             pieces += [(x0, z0, x1, tunnel_r[1]), (x0, tunnel_r[1], tunnel_r[0], tunnel_r[3]), (x0, tunnel_r[3], x1, z1)]
         else:
             pieces.append((x0, z0, x1, z1))
-    for i, (x0, z0, x1, z1) in enumerate(pieces):
-        if x1 - x0 < 0.05 or z1 - z0 < 0.05:
-            continue
-        (ax, ay), (bx, by) = G(x0, z0), G(x1, z1)
-        lw = Body("Wiese ringsum %d" % i, M["lawn"], C["deco"], seed=490 + i, vary=0.12)
-        lw.box(((ax + bx) / 2, (ay + by) / 2, 0.011), (abs(bx - ax) - 0.004, abs(by - ay) - 0.004, 0.022), step=4.0, dent=0.004)
-        lw.build()
+    return pieces
 
 
 # --- Bach ---
 
+def stream_profile(a, hw):
+    """Höhe des Bachbetts quer zum Bach (a = Abstand von der Mitte, hw = halbe Breite bis unter den Rasen): flache Mulde."""
+    return LAWN_TOP - 0.004 - BED_DEPTH * (1.0 - min(1.0, abs(a) / hw) ** 2.4)
+
+
+def line_frame(line, i):
+    """Punkt i der Bachlinie und die Richtung quer (links, Godot x/z)."""
+    a = line[max(0, i - 1)]
+    b = line[min(len(line) - 1, i + 1)]
+    d = (b - a).normalized()
+    return line[i], Vector((-d.y, d.x))
+
+
+def stream_uv(obj, line):
+    """Texturkoordinaten fürs Wasser: x = Weg entlang des Bachs (m, in Fließrichtung), y = quer (m) – so fließen die Wellen im
+    Spiel überall den Bach hinab, auch in den Kurven (stream_water.gdshader)."""
+    import bmesh
+    cum = [0.0]
+    for a, b in zip(line, line[1:]):
+        cum.append(cum[-1] + (b - a).length)
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    uv = bm.loops.layers.uv.get("UVMap") or bm.loops.layers.uv.new("UVMap")
+    for v in bm.verts:
+        p = Vector((v.co.x, -v.co.y))
+        best = None
+        for k, (a, b) in enumerate(zip(line, line[1:])):
+            seg = b - a
+            t = max(0.0, min(1.0, (p - a).dot(seg) / max(seg.length_squared, 1e-9)))
+            q = a + seg * t
+            dist = (p - q).length
+            if best is None or dist < best[0]:
+                side = 1.0 if seg.x * (p - a).y - seg.y * (p - a).x > 0 else -1.0
+                best = (dist, cum[k] + seg.length * t, side * dist)
+        for loop in v.link_loops:
+            loop[uv].uv = (best[1], best[2])
+    bm.to_mesh(obj.data)
+    bm.free()
+
+
 def stream(M, C, rnd):
-    """Bach: Wasser in einem Band entlang der Mittellinie (bis in die Tunnel), beide Ufer mit unregelmäßigen, teils bemoosten
-    Steinen gesäumt (nicht unter der Brücke), ein paar Steine im Wasser."""
+    """Bach: eine Mulde im Rasen (Bett aus Sand, in den Tunneln dunkel), darauf Kiesel und ein paar große Steine, darüber das
+    Wasser (durchsichtig, fließt im Spiel den Bach hinab). Beide Ufer mit unregelmäßigen, teils bemoosten Steinen gesäumt (nicht
+    unter der Brücke)."""
+    import bmesh  # noqa: F401
     line = stream_line()
+    hw = (STREAM_W - 0.02) / 2 + 0.03
+    # quer: die Mulde bis hw, dann flach weiter bis unter den Rasen bzw. unter die Wände der Tunnel
+    across = [-0.84, -hw, -0.6, -0.5, -0.36, -0.18, 0.0, 0.18, 0.36, 0.5, 0.6, hw, 0.84]
+    n_across = len(across)
+    # Bett in drei Stücken: Tunnel links, Garten, Tunnel rechts (in den Tunneln dunkel)
+    inside = [RIGHT_X - 0.1 < p.x < LEFT_X + 0.1 for p in line]
+    first = inside.index(True)
+    last = len(inside) - 1 - inside[::-1].index(True)
+    for name, mat, i0, i1 in (("Bachbett Tunnel links", "bed_dark", 0, first), ("Bachbett", "bed", first, last),
+                              ("Bachbett Tunnel rechts", "bed_dark", last, len(line) - 1)):
+        if i1 - i0 < 1:
+            continue
+        body = Body(name, M[mat], C["deco"], seed=430 + i0, vary=0.0)
+        bm = body.bm
+        tops, bots, faces = [], [], []
+        for i in range(i0, i1 + 1):
+            p, n = line_frame(line, i)
+            row = []
+            for k, a in enumerate(across):
+                q = p + n * a
+                wob = 0.012 * math.sin(i * 0.7 + k * 1.9) * max(0.0, 1.0 - abs(a) / hw)
+                row.append(bm.verts.new((*G(q.x, q.y), stream_profile(a, hw) + wob)))
+            tops.append(row)
+            bots.append([bm.verts.new((*G((p + n * a).x, (p + n * a).y), -BED_DEPTH - 0.15)) for a in (across[0], across[-1])])
+        for r in range(len(tops) - 1):
+            for k in range(n_across - 1):
+                faces.append(bm.faces.new([tops[r][k], tops[r][k + 1], tops[r + 1][k + 1], tops[r + 1][k]]))
+            faces.append(bm.faces.new([bots[r][0], bots[r + 1][0], bots[r + 1][1], bots[r][1]]))
+            faces.append(bm.faces.new([tops[r][0], tops[r + 1][0], bots[r + 1][0], bots[r][0]]))
+            faces.append(bm.faces.new([tops[r][-1], bots[r][1], bots[r + 1][1], tops[r + 1][-1]]))
+        for r in (0, len(tops) - 1):
+            faces.append(bm.faces.new(tops[r] + [bots[r][1], bots[r][0]]))
+        body._finish_island([v for row in tops for v in row] + [v for row in bots for v in row], faces)
+        body.build()
+    # Wasser: ein Band (etwas breiter als die Mulde – am Rand liegt es unter dem Ufer) mit Weg-Koordinaten
     w = Body("Bach Wasser", M["stream"], C["deco"], seed=420, vary=0.0)
-    w.slab(ribbon(line, [STREAM_W - 0.04] * len(line)), WATER_TOP, Matrix.Translation((0, 0, 0.0)), dent=0.0)
-    w.build()
+    w.slab(ribbon(line, [STREAM_W + 0.06] * len(line)), 0.01, Matrix.Translation((0, 0, WATER_Y - 0.01)), dent=0.0)
+    stream_uv(w.build(), line)
+    # Kiesel auf dem Grund (nur im Garten, nicht im Tunnel)
+    pebbles = {k: Body("Kiesel %s" % k, M[k], C["deco"], seed=460 + j, vary=0.16) for j, k in enumerate(("pebble_a", "pebble_b", "pebble_c"))}
+    for i in range(first, last):
+        p, n = line_frame(line, i)
+        d = Vector((n.y, -n.x))
+        for _ in range(rnd.randint(3, 6)):
+            a = rnd.uniform(-hw + 0.16, hw - 0.16)
+            q = p + n * a + d * rnd.uniform(-0.17, 0.17)
+            r = rnd.uniform(0.018, 0.05) if rnd.random() < 0.85 else rnd.uniform(0.05, 0.075)
+            z = stream_profile(a, hw) + r * 0.25
+            kind = rnd.choices(("pebble_a", "pebble_b", "pebble_c"), (5, 3, 2))[0]
+            pebbles[kind].blob((*G(q.x, q.y), z), r, subdiv=2 if r > 0.03 else 1, lump=0.12,
+                               scale=(rnd.uniform(1.0, 1.4), rnd.uniform(0.8, 1.1), rnd.uniform(0.55, 0.75)))
+    for body in pebbles.values():
+        body.build()
     stones = Body("Ufersteine", M["river_stone"], C["deco"], seed=421, vary=0.12)
     moss = Body("Ufersteine bemoost", M["moss_stone"], C["deco"], seed=423, vary=0.12)
-    inside = []
     for side in (-1, 1):
-        acc = 0.0
         for i in range(1, len(line)):
             a, b = line[i - 1], line[i]
             seg = (b - a).length
@@ -615,21 +768,19 @@ def stream(M, C, rnd):
                 r = rnd.uniform(0.11, 0.19)
                 q = p + n * (STREAM_W / 2 + rnd.uniform(-0.04, 0.03))
                 px, py = G(q.x, q.y)
-                (moss if rnd.random() < 0.35 else stones).blob((px, py, r * 0.35), r, subdiv=2, lump=0.18, scale=(1.0, 0.85, 0.62))
-            acc += seg
-        inside.append(acc)
+                (moss if rnd.random() < 0.35 else stones).blob((px, py, r * 0.3), r, subdiv=2, lump=0.18, scale=(1.0, 0.85, 0.62))
     stones.build()
     moss.build()
+    # große Steine im Bach: liegen auf dem Grund, manche schauen aus dem Wasser
     inw = Body("Steine im Bach", M["moss_stone"], C["deco"], seed=425, vary=0.12)
-    for i in range(4, len(line) - 4, 7):
-        p = line[i]
+    for i in range(4, len(line) - 4, 6):
+        p, n = line_frame(line, i)
         if not (RIGHT_X + 1.0 < p.x < LEFT_X - 1.0) or near_bridge(p, 0.4):
             continue
-        d = (line[i + 1] - line[i - 1]).normalized()
-        q = p + Vector((-d.y, d.x)) * rnd.uniform(-0.3, 0.3)
-        r = rnd.uniform(0.1, 0.16)
-        px, py = G(q.x, q.y)
-        inw.blob((px, py, r * 0.3), r, subdiv=2, lump=0.2, scale=(1.1, 0.9, 0.7))
+        a = rnd.uniform(-0.3, 0.3)
+        q = p + n * a
+        r = rnd.uniform(0.11, 0.2)
+        inw.blob((*G(q.x, q.y), stream_profile(a, hw) + r * 0.45), r, subdiv=2, lump=0.2, scale=(1.15, 0.9, 0.75))
     inw.build()
 
 
@@ -728,12 +879,7 @@ def beyond_cottage(M, C, rnd):
     """Hinter dem Häuschen (außerhalb der Mauern – dort kommt man nicht hin, man sieht es aus seinen Fenstern): eine kleine
     wilde Wiese mit Blumenbeeten, ein paar Bäume und Hecken, ein alter Holzzaun am Rand. Liefert Pflanzplätze."""
     spots = []
-    for i, (x0, z0, x1, z1) in enumerate(((LEFT_X, LEFT_END_Z - 5.0, LEFT_X + 6.6, BACK_Z + 3.6),
-                                          (BACK_END_X - 4.0, BACK_Z, LEFT_X, BACK_Z + 3.6))):
-        (ax, ay), (bx, by) = G(x0, z0), G(x1, z1)
-        lw = Body("Wiese hinter dem Häuschen %d" % i, M["lawn"], C["deco"], seed=470 + i, vary=0.12)
-        lw.box(((ax + bx) / 2, (ay + by) / 2, 0.011), (abs(bx - ax) - 0.004, abs(by - ay) - 0.004, 0.022), step=1.0, dent=0.004)
-        lw.build()
+    rects = [(LEFT_X, LEFT_END_Z - 5.0, LEFT_X + 6.6, BACK_Z + 3.6), (BACK_END_X - 4.0, BACK_Z, LEFT_X, BACK_Z + 3.6)]
     # Wildblumen (Beete ohne Rand), Bäume, Hecken am Zaun
     for (x, z, w, d, face) in ((LEFT_X + 1.6, BACK_Z - 1.2, 2.6, 1.3, 225.0), (BACK_END_X + 1.6, BACK_Z + 1.7, 2.4, 1.2, 180.0),
                                (LEFT_X + 2.6, LEFT_END_Z - 3.0, 2.2, 1.2, 270.0)):
@@ -759,20 +905,76 @@ def beyond_cottage(M, C, rnd):
         a, b = G(x_f, LEFT_END_Z - 5.0), G(x_f, BACK_Z + 3.5)
         fz.box(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, h), (0.05, abs(b[1] - a[1]), 0.08), step=0.8, dent=0.003)
     fz.build()
-    return spots
+    return spots, rects
+
+
+def dist_to_line(p, pts):
+    """Abstand eines Punkts (Godot x/z) zu einer Linie aus Punkten."""
+    best = 1e9
+    for a, b in zip(pts, pts[1:]):
+        seg = b - a
+        t = max(0.0, min(1.0, (p - a).dot(seg) / max(seg.length_squared, 1e-9)))
+        best = min(best, (p - (a + seg * t)).length)
+    return best
+
+
+def grass_tufts(M, C, rnd):
+    """Kleine Grasbüschel ab und zu auf dem Rasen (Wunsch der Entwicklerin: „gern mit kleinen Grashalmen ab und zu“) – nicht auf
+    dem Kiesweg, am Bach, an der Brücke, an Bank und Vogeltränke, vor dem Häuschen und dicht an den Mauern (dort sind Beete). Sechs
+    Formen, jede oft gedreht, verschieden groß verteilt; im Spiel wiegen sie sich im Wind."""
+    GR.plant_palette(M)
+    templates = []
+    for k in range(6):
+        plant = GR.Plant(M, C["deco"], 900 + k)
+        GR.grass_tuft(plant, blades=rnd.randint(8, 14), height=rnd.uniform(0.11, 0.2), mats=("lawn_blade", "lawn_blade_light", "lawn_blade"),
+                      flowers=["cream_flower"] if k >= 4 else None)
+        templates.append(plant.build(sway_height=0.16))
+    line = stream_line()
+    tx, tz = L["garden_tree"]
+    keep_out = [(Vector((tx, tz)), 1.7), (Vector((tx + 1.8, tz + 3.2)), 0.7), (Vector((COTTAGE[0], COTTAGE[1])), 4.3)]
+    keep_out += [(Vector((FAR_X + 0.2 - k * 0.55, tz + 0.9 + math.sin(k) * 0.25)), 0.45) for k in range(5)]
+    n = 0
+    step = 0.85
+    z = PUB_BACK + 0.9
+    while z < BACK_Z - 0.9:
+        x = RIGHT_X + 1.0
+        while x < LEFT_X - 1.0:
+            p = Vector((x + rnd.uniform(-0.38, 0.38), z + rnd.uniform(-0.38, 0.38)))
+            x += step
+            if rnd.random() > 0.5:
+                continue
+            if dist_to_line(p, line) < STREAM_W / 2 + 0.35 or near_bridge(p, 0.5):
+                continue
+            if any(dist_to_line(p, pts) < max(ws) / 2 + 0.2 for pts, ws in PATHS):
+                continue
+            if any((p - c).length < r for c, r in keep_out):
+                continue
+            px, py = G(p.x, p.y)
+            m = Matrix.Translation((px, py, LAWN_TOP - 0.006)) @ Matrix.Rotation(rnd.uniform(0, 6.28), 4, "Z") @ \
+                Matrix.Scale(rnd.uniform(0.75, 1.3), 4)
+            for o in templates[rnd.randrange(len(templates))]:
+                c = o.copy()
+                c.matrix_world = m
+                C["deco"].objects.link(c)
+            n += 1
+        z += step
+    for objs in templates:
+        for o in objs:
+            bpy.data.objects.remove(o)
+    print("Grasbüschel:", n)
 
 
 def backyard(M, C, rnd):
-    lawn(M, C)
     gravel_path(M, C, rnd)
     stepping_stones(M, C, rnd)
     garden_walls = walls(M, C, rnd)
     house_backs(M, C, rnd)
     spots_town = town_around(M, C, rnd)
-    outside_ground(M, C)
+    ground = lawn_rects() + outside_ground()
     stream(M, C, rnd)
     reeds(M, C, rnd)
     bridge(M, C, rnd)
+    grass_tufts(M, C, rnd)
     tx, tz = L["garden_tree"]
     # Vogeltränke schräg hinter der Bank (seit dem Lageplan: Baum näher am Pub) – weg von den Wegen der Spaziergänger, die aus der
     # Gasse quer zu den Sitzplätzen gehen
@@ -795,8 +997,10 @@ def backyard(M, C, rnd):
         (ax, ay), (bx, by) = G(x0, z0), G(x1, z1)
         spots.append(("bed", ((ax + bx) / 2, (ay + by) / 2, 0.02), (max(abs(bx - ax), abs(by - ay)), min(abs(bx - ax), abs(by - ay)), 1.0),
                       face))
-    spots += beyond_cottage(M, C, rnd)
+    spots_beyond, ground_beyond = beyond_cottage(M, C, rnd)
+    spots += spots_beyond
     spots += spots_town
+    lawn(M, C, ground + ground_beyond)
     # Efeu wächst an den Gartenmauern (nicht über den Tunnelbögen)
     for (p0, p1, gap) in garden_walls:
         length = T.seg_len(p0, p1)
@@ -809,6 +1013,46 @@ def backyard(M, C, rnd):
     T.placed(C["deco"], T.canon(G(FAR_X - 1.7, PUB_BACK + 0.02), G(FAR_X - 0.9, PUB_BACK + 0.02), 0.4, 0.0, 0.0), T.wall_lantern, M, C,
              "Wandlaterne Garten", 0.0, 2.6, seed=440)
     return obstacles, spots
+
+
+def fish_model():
+    """Kleiner Fisch (15 cm) als eigene .glb: Körper (rundlich, zum Schwanz schmal), gegabelte Schwanzflosse (eigenes Material –
+    das Spiel lässt sie um ihren Ansatz wedeln), Rücken- und Brustflossen, Augen. Nase vorn = Blender +y (Spiel -z), Mitte im
+    Ursprung, Schwanzansatz bei y = -0,06. Farbe stellt das Spiel je Fisch ein (Grundfarbe des Körpers)."""
+    mk = SC.make_material
+    F = {"body": mk("Fisch Körper", (0.95, 0.56, 0.22), grain="smooth", rough=0.4, vary=0.0, own=True),
+         "tail": mk("Fisch Schwanzflosse", (0.98, 0.68, 0.36), grain="smooth", rough=0.5, vary=0.0, own=True),
+         "fin": mk("Fisch Flossen", (0.98, 0.68, 0.36), grain="smooth", rough=0.5, vary=0.0, own=True),
+         "eye": mk("Fisch Auge", (0.04, 0.04, 0.05), grain="smooth", rough=0.15, vary=0.0, own=True)}
+    coll = SB.collection("Fisch")
+    body = Body("Fisch Körper", F["body"], coll, seed=950, vary=0.0)
+    body.blob((0.0, 0.0, 0.0), 0.075, subdiv=3, lump=0.0, scale=(0.3, 1.0, 0.42))
+    for v in body.bm.verts:
+        t = (v.co.y + 0.075) / 0.15
+        k = 0.5 + 0.5 * SB.smooth(min(1.0, t / 0.6))
+        v.co.x *= k
+        v.co.z = v.co.z * k - 0.004 * (1.0 - t)
+    body.build()
+    side = Matrix(((0, 0, 1, -0.002), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1)))   # Umriss (y, z), Dicke in x
+    tail = Body("Fisch Schwanzflosse", F["tail"], coll, seed=951, vary=0.0)
+    tail.slab([(-0.05, 0.004), (-0.05, -0.004), (-0.112, -0.042), (-0.096, 0.0), (-0.112, 0.042)], 0.004, side, dent=0.0)
+    tail.build()
+    fins = Body("Fisch Flossen", F["fin"], coll, seed=952, vary=0.0)
+    fins.slab([(0.012, 0.022), (-0.034, 0.016), (-0.04, 0.036), (0.0, 0.036)], 0.003, side, dent=0.0)
+    for sx in (-1, 1):
+        m = Matrix.Translation((sx * 0.018, 0.022, -0.012)) @ Matrix.Rotation(sx * 0.9, 4, "Y") @ side
+        fins.slab([(0.0, 0.0), (-0.026, -0.006), (-0.022, -0.014)], 0.002, m, dent=0.0)
+    fins.build()
+    eyes = Body("Fisch Auge", F["eye"], coll, seed=953, vary=0.0)
+    for sx in (-1, 1):
+        eyes.blob((sx * 0.0135, 0.05, 0.007), 0.0055, subdiv=2, lump=0.0)
+    eyes.build()
+    objs = [o for o in coll.objects if o.type == "MESH"]
+    bad = [(o.name, SB.non_manifold(o)) for o in objs if SB.non_manifold(o)]
+    tris, n = SC.export_objects(objs, [], FISH_GLB, extra=[])
+    mapping = SC.write_game_materials(only=set(SC.LAST_EXPORT_MATERIALS))
+    SC.write_import_settings(mapping, FISH_GLB)
+    print("Fisch: %d Dreiecke, %d Netze, offene Kanten: %s" % (tris, n, bad if bad else "keine"))
 
 
 def main():
@@ -828,6 +1072,7 @@ def main():
     SC.SPOTS["coll"] = C["plants"]
     obstacles, spots = backyard(M, C, rnd)
     A.export(C, "backyard", {"Garten %d" % i: o for i, o in enumerate(obstacles)}, spots)
+    fish_model()
     os.makedirs(os.path.dirname(BLEND), exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=BLEND, compress=True)
     with open(STAMP, "w") as f:

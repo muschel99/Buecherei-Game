@@ -30,6 +30,7 @@ extends Node
 ##                      --cats = Katzen kommen gleich und oft (--enter=<0..1>), --door_open = Ladentür offen,
 ##                      --bird_area=ground|birdhouse|lamp|perch = Vögel nur dorthin, --no_animals = ohne Tiere
 ##   --focus_cross      dasselbe für einen Passanten, der gerade über die Straße geht
+##   --focus_fish       dasselbe für den nächsten Fisch im Bach (bleibt für die Bilder stehen)
 ##   --stats            je Bild die Zeichenaufrufe und Objekte ausgeben (Leistung)
 ##   --quality=<0|1|2>  Grafikstufe Niedrig/Mittel/Hoch (am Ende wird die alte Stufe zurückgestellt)
 ##   --no_street_life   ohne Straßenleben (zum Vergleich)
@@ -362,13 +363,19 @@ func _focus_views(views: Dictionary) -> Dictionary:
 		candidates = life.birds.get_birds().filter(func(b: StreetBird) -> bool: return b.state == StreetBird.State.PERCH)
 	if _args.has("focus_cross"):
 		candidates = life.get_walkers().filter(func(w: Passerby) -> bool: return w.on_road)
+	if _args.has("focus_fish"):
+		# Fische im Bach (seit dem Feinschliff am Garten): anhalten, damit sie im Bild bleiben
+		candidates = get_tree().get_nodes_in_group(StreamFish.GROUP).filter(func(f: Node3D) -> bool: return f.visible)
+		for fish: Node in candidates:
+			fish.set_process(false)
 	for who: Node3D in candidates:
 		if best == null or who.global_position.distance_to(target) < best.global_position.distance_to(target):
 			best = who
 	if best == null:
 		return views
 	var distance := float(_args.focus)
-	var chest := best.global_position + Vector3.UP * (0.2 if _args.has("focus_cat") else (0.05 if _args.has("focus_bird") else 1.2))
+	var chest := best.global_position + Vector3.UP * (0.2 if _args.has("focus_cat") else (0.05 if _args.has("focus_bird") or _args.has("focus_fish")
+		else 1.2))
 	var forward := best.global_basis.z.normalized()
 	var result := {}
 	for item in [["front", 0.0], ["half", 0.7], ["side", 1.57], ["back", 3.14]]:

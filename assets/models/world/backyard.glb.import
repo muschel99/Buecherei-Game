@@ -51,10 +51,10 @@ _subresources={
 "use_external/fallback_path": "res://assets/materials/storybook/laternenglas_leuchtend.tres",
 "use_external/path": "res://assets/materials/storybook/laternenglas_leuchtend.tres"
 },
-"Sammel Blatt": {
+"Rasen Garten": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://assets/materials/storybook/sammel_blatt.tres",
-"use_external/path": "res://assets/materials/storybook/sammel_blatt.tres"
+"use_external/fallback_path": "res://assets/materials/storybook/rasen_garten.tres",
+"use_external/path": "res://assets/materials/storybook/rasen_garten.tres"
 },
 "Sammel Glatt": {
 "use_external/enabled": true,

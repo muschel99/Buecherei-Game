@@ -30,6 +30,8 @@ func _ready() -> void:
 		"backyard_wall_height": GameConfig.backyard_wall_height,
 		"backyard_stream": _points(GameConfig.backyard_stream),
 		"backyard_stream_width": GameConfig.backyard_stream_width,
+		"backyard_water_level": GameConfig.backyard_water_level,
+		"backyard_stream_depth": GameConfig.backyard_stream_depth,
 		"backyard_bridge": [GameConfig.backyard_bridge_center.x, GameConfig.backyard_bridge_center.y, GameConfig.backyard_bridge_turn,
 			GameConfig.backyard_bridge_size.x, GameConfig.backyard_bridge_size.y, GameConfig.backyard_bridge_size.z],
 		"backyard_cottage": [GameConfig.backyard_cottage_center.x, GameConfig.backyard_cottage_center.y,
