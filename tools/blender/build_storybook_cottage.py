@@ -561,7 +561,9 @@ def dormer(M, C, cx, i):
             lining.slab(q, 0.015, m, dent=0.0006)
     lining.build()
     # Gaubendach: hinten läuft es ganz in die Dachfläche (der First trifft sie erst bei DY1 + 0,5) – alles, was hinter der
-    # Nische unter der großen Dachfläche läge, schneidet der Kasten weg (sonst stachen Ecken innen durch die Dachbretter)
+    # Nische unter der großen Dachfläche läge, schneidet der Kasten weg (sonst stachen Ecken innen durch die Dachbretter).
+    # self_intersect: Ziegelreihen und Dachkern bestehen aus sich durchdringenden Teilen – ohne leerte Blender sie ganz (die kleinen
+    # Dächer fehlten, Hinweis der Entwicklerin)
     y_end = DY1 + 0.6
     frame = Matrix.Translation((cx, (DY0 - 0.12 + y_end) / 2, 0)) @ Matrix.Rotation(math.pi / 2, 4, "Z")
     before = set(C["roof"].objects)
@@ -571,7 +573,7 @@ def dormer(M, C, cx, i):
     mf = Matrix(((1, 0, 0, cx), (0, math.cos(pa), -math.sin(pa), NICHE_Y1), (0, math.sin(pa), math.cos(pa), roof_top(NICHE_Y1)),
                  (0, 0, 0, 1)))
     for obj in [o for o in C["roof"].objects if o not in before and o.type == "MESH"]:
-        SB.boolean_cut(obj, [SB.cutter((0.0, 0.9, -0.52), (2.0, 1.8, 1.0), matrix=mf)])
+        SB.boolean_cut(obj, [SB.cutter((0.0, 0.9, -0.52), (2.0, 1.8, 1.0), matrix=mf)], self_intersect=True)
     ob = Body("Gaube %d Ortgang" % i, M["h_join"], C["roof"], seed=690 + i, vary=0.04, bevel=0.005)
     for side in (-1, 1):
         ob.span(Vector((cx + side * (span + 0.03), DY0 - 0.14, DORMER_EAVES - 0.06)), Vector((cx, DY0 - 0.14, ridge + 0.06)), 0.035,

@@ -722,8 +722,9 @@ def _leaf_outline(shape, rnd, segs=None):
     return [(0.0, 0.0)] + [(u, -w) for u, w in right] + [(1.0, 0.0)] + [(u, w) for u, w in reversed(right)]
 
 
-def boolean_cut(obj, cutters):
-    """Öffnungen (Fenster, Türen) aus einem Körper schneiden – das Ergebnis bleibt geschlossen."""
+def boolean_cut(obj, cutters, self_intersect=False):
+    """Öffnungen (Fenster, Türen) aus einem Körper schneiden – das Ergebnis bleibt geschlossen. self_intersect: für Körper aus
+    vielen sich durchdringenden Teilen (z. B. Ziegelreihen, Dachkern aus zwei Flächen) – ohne leert Blender sie manchmal ganz."""
     coll = bpy.data.collections.new("_cutters")
     bpy.context.scene.collection.children.link(coll)
     for c in cutters:
@@ -733,6 +734,7 @@ def boolean_cut(obj, cutters):
     mod.operand_type = "COLLECTION"
     mod.collection = coll
     mod.solver = "EXACT"
+    mod.use_self = self_intersect
     bpy.context.view_layer.objects.active = obj
     with bpy.context.temp_override(object=obj, active_object=obj):
         bpy.ops.object.modifier_apply(modifier=mod.name)
