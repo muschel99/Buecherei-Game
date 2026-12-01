@@ -43,10 +43,11 @@ LAST_EXPORT_MATERIALS = []   # Materialnamen der zuletzt geschriebenen .glb (exp
 def make_material(name, color, glow=0.0, plant=False, **kw):
     """Material in Blender anlegen und die Werte für Godot merken (glow = Leuchten im Spiel,
     z. B. Innenräume, die in Blender von Lampen beleuchtet werden; plant = Blätter/Blüten, im
-    Spiel beidseitig sichtbar). Gleicher Name = dasselbe Material."""
+    Spiel beidseitig sichtbar). Gleicher Name = dasselbe Material. Bei Glas (glass=True): alpha = wie sichtbar es ist (Standard
+    0,06; der Wintergarten nimmt etwas mehr, dann spiegelt es auch stärker)."""
     GAME_MATERIALS[name] = dict(kw, color=color, glow=glow, plant=plant)
     mat = SB.material(name, color, **{k: v for k, v in kw.items() if k not in ("wind", "own", "evergreen", "weather", "weather_color",
-                                                                             "peel", "board", "clean_side")})
+                                                                             "peel", "board", "clean_side", "alpha")})
     mat["spiel_pflanze"] = plant   # export_storybook.py vereinfacht diese Teile fürs Spiel
     # Werte fürs Spiel in der .blend merken (export_storybook.py braucht sie für Sammel-Materialien)
     mat["spiel_werte"] = json.dumps(GAME_MATERIALS[name])
@@ -607,8 +608,9 @@ def write_game_materials(only=None):
         head = "; Erzeugt von den Bilderbuch-Bau-Scripts (tools/blender/build_storybook_*.py, Blender-Material \"%s\") – wird beim Neubau\n; überschrieben. Werte gern ausprobieren, dauerhaft aber im Bau-Script ändern.\n" % name
         if v.get("glass"):
             text = ('[gd_resource type="StandardMaterial3D" format=3]\n\n%s\n[resource]\nresource_name = "%s"\n'
-                    'transparency = 1\nalbedo_color = Color(%.3f, %.3f, %.3f, 0.06)\nmetallic_specular = 0.12\nroughness = 0.15\n'
-                    % (head, name, c[0], c[1], c[2]))
+                    'transparency = 1\nalbedo_color = Color(%.3f, %.3f, %.3f, %s)\nmetallic_specular = %s\nroughness = 0.15\n'
+                    % (head, name, c[0], c[1], c[2], "%.3f" % v["alpha"] if "alpha" in v else "0.06",
+                       "0.300" if "alpha" in v else "0.12"))
         else:
             c2 = v.get("color2") or c
             ec = v.get("emit_color") or c

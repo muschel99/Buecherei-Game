@@ -263,8 +263,9 @@ var fireflies_from: float = 0.55
 ## Großer Gartenbaum mit der Rundbank (x/z unter „Outside“; seit dem Lageplan der Entwicklerin nahe an der Rückseite des Pubs –
 ## vorher in der Mitte des alten Hofs am Ende der Gasse)
 var backyard_tree: Vector2 = Vector2(-9.4, 9.4)
-## Große Wiese vor dem Bach (x/z): dort picken auch Vögel und streifen Katzen umher (Leben im ganzen Garten)
-var backyard_open_lawn: Rect2 = Rect2(-5.0, 8.0, 8.5, 4.6)
+## Große Wiese vor dem Bach (x/z): dort picken auch Vögel und streifen Katzen umher (Leben im ganzen Garten); seit dem Glasanbau
+## beginnt sie hinter seinen Stufen
+var backyard_open_lawn: Rect2 = Rect2(-5.0, 9.1, 8.5, 3.5)
 ## Holzbrücke über den Bach: Mitte (x/z), Richtung über den Bach (Grad um die Hochachse, 0 = nach +z), Länge, Breite, Höhe der
 ## Wölbung in der Mitte (m).
 ## Brücke: führt direkt auf die Veranda des Häuschens (ihr Ende liegt vor der Steinstufe)
@@ -279,6 +280,13 @@ var backyard_cottage_center: Vector2 = Vector2(7.8, 21.6)
 var backyard_cottage_size: Vector2 = Vector2(5.8, 4.4)
 var backyard_cottage_turn: float = 45.0
 var backyard_wall_into_cottage: float = 0.25
+## Glasanbau (Wintergarten) hinter der Bücherei (Etappe 8d, Zettel 03 der Oase): Breite außen (m, mittig hinter dem Laden) und
+## Tiefe (m ab der Rückwand der Bücherei bis zur Außenkante der Vorderwand). Das Modell baut
+## tools/blender/build_storybook_conservatory.py (Maße über export_layout); Raum, Türen und Kollision setzt
+## scripts/rooms/conservatory.gd. Der Boden liegt auf Höhe des Ladens, zum Garten führen drei Stufen hinunter.
+var conservatory_size: Vector2 = Vector2(5.7, 3.65)
+## Weiches Tageslicht für Möbel im Glasanbau (Anteil von window_daylight_energy; der Bau selbst hat das Himmelslicht wie draußen)
+var conservatory_daylight: float = 1.0
 ## Kleine Gasse in der Häuserreihe gegenüber (seit Etappe 4f), damit die lange Front nicht so
 ## einheitlich wirkt: Mitte (x, 0 = Mitte der Bücherei, + = Richtung gerades Straßenende),
 ## Breite und Tiefe (8 m = bis zur Rückseite der Häuser; dort Mauer mit Tor). Breite 0 = keine.

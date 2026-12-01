@@ -45,6 +45,7 @@ size = Vector3(1.4, 2, 1.2)
 [node name="GroundFloorRoom" type="Node3D"]
 script = ExtResource("15_room")
 with_back_room = true
+with_conservatory = true
 
 [node name="Structure" type="Node3D" parent="."]
 

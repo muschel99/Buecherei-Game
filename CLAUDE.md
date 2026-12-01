@@ -125,7 +125,8 @@ screenshots/         Testbilder (nicht in Git)
   Gestaltungsmodus nur Dinge der Kategorie `OUTDOOR` auf (Bau-Script
   `furniture_outdoor.py`, ids `out_…`); sie bekommen automatisch Ausweich-Kreise für Passanten. Das Holzhäuschen im Garten ist
   ein eigener Raum „Zuhause“ (`Room.home`, `scenes/rooms/cottage_room.tscn`, Wände/Boden baut `alley.gd` aus den Maßen des
-  Modells); seine Veranda gehört als gedrehte Fläche zum Draußen-Raum (`Room.OUTDOOR_AREA_GROUP`).
+  Modells); seine Veranda gehört als gedrehte Fläche zum Draußen-Raum (`Room.OUTDOOR_AREA_GROUP`). Der Glasanbau hinter dem
+  Laden gehört zum Laden (`Room.with_conservatory`, `scripts/rooms/conservatory.gd`: weitere Fläche, Besucher gehen hinein).
 - **Tablets/Apps:** gemeinsame Vorlage `TabletFrame`; neue App = Szene in `scenes/ui/tablet_apps/` (erbt `TabletApp`) +
   Datenblatt `data/tablet_apps/<id>.tres`; Apps nie mit festen Farben, sondern `style.…` und den Bausteinen von `TabletApp`.
 - **Menüs/Oberflächen** immer mit Anchors und Containern (Stretch `canvas_items` + `expand`, Basis 1600 x 900); was wachsen
@@ -158,6 +159,7 @@ screenshots/         Testbilder (nicht in Git)
   Figuren `build_chibi.py`, Hauptmenü-Garten `build_title_garden.py`, Hauptmenü-Buch `build_title_book.py`, Möbel
   `tools/build_furniture.sh [ids]`, Briefkasten/Telefonzelle/Straßenuhr/Mülleimer `build_storybook_street_furniture.py`,
   Lieferkartons `build_storybook_boxes.py`, Garten `build_storybook_backyard.py`, Holzhäuschen `build_storybook_cottage.py`,
+  Glasanbau `build_storybook_conservatory.py`,
   Park hinter dem Torhaus `build_storybook_park.py` (Plätze: `GameConfig.street_parks`).
 - **Neu gebaute .glb:** Die Scripts schreiben die `.glb.import` ohne die bisherige `uid=` – alte Zeile aus Git zurückholen
   (`git show HEAD:<datei>.import`), dann `godot --headless --path . --import`.

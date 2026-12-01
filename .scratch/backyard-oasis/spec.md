@@ -66,4 +66,7 @@ diesem Plan aufgegangen.
 - 29.11.2026: Feinschliff nach Wünschen der Entwicklerin (`.scratch/garden-polish/`): Holzhäuschen mit Holzmaserung je Brett
   (auch unter der Farbe), neue Tür, keine Vorhänge, Dach innen verkleidet, keine Mauer mehr im Raum; Rasen als ein Stück (keine
   Schnitte) mit Grasbüscheln; Bach mit Kieselbett, durchsichtigem fließendem Wasser und Fischen; Glühwürmchen nachts, Mond dunkler.
-- **Nächster Schritt:** Glasanbau (Zettel 03).
+- 01.12.2026: Holzhäuschen – die kleinen Dächer der Gauben sind wieder da (Hinweis der Entwicklerin). Glasanbau im fertigen
+  Zustand (Zettel 03): Wintergarten aus weißem Holz und Glas auf einer Backstein-Brüstung, Durchgang hinten im Laden, Doppeltür
+  mit Stufen in den Garten, gehört zum Laden (einrichten, Besucher lesen dort).
+- **Nächster Schritt:** Garten gehört zur Bücherei (Zettel 04) – oder neue Wünsche nach ihrem Test.

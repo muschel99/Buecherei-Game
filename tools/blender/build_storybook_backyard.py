@@ -60,6 +60,10 @@ LIB_BACK, PUB_BACK = L["library_back_z"], L["neighbor_back_z"]
 BR_X0, BR_Z0, BR_W, BR_D = L["back_room"]
 BR_X1, BR_BACK = BR_X0 + BR_W + 0.2, BR_Z0 + BR_D + 0.2   # Außenseite des Hinterzimmers (Wände 0,2)
 ROW_BACK = min(h[2] for h in L["house_backs"])              # Rückseite Modeladen und Nachbar (z)
+## Glasanbau hinter der Bücherei (Zettel 03, eigenes Modell build_storybook_conservatory.py): Breite, Tiefe ab der Rückwand; seine
+## Stufen enden so weit davor (m) – dorthin führt ein schmaler Kiesweg
+CONS_W, CONS_D = L.get("conservatory", (0.0, 0.0))
+CONS_STEPS_END = 0.03 + 3 * 0.32
 ## Rasen: Oberkante (m); Bach (seit dem Feinschliff, Wunsch der Entwicklerin): Wasserspiegel knapp unter dem Rasen, Bett als Mulde
 ## mit Kies und Kieseln darunter (GameConfig.backyard_water_level / backyard_stream_depth)
 LAWN_TOP = 0.024
@@ -231,12 +235,19 @@ def gravel_path(M, C, rnd):
         [Vector((mid, PUB_BACK - 0.2)), Vector((mid + 0.4, PUB_BACK + 1.6)), Vector((mid + 2.0, PUB_BACK + 3.2)),
          Vector((mid + 3.6, PUB_BACK + 6.2)), start - d * 1.4, start + d * 0.05],
     ]
+    if CONS_W > 0:
+        # schmaler Weg von den Stufen des Glasanbaus (unter der untersten Stufe) bis auf den Kiesweg
+        foot = LIB_BACK + CONS_D + CONS_STEPS_END
+        parts.append([Vector((0.0, foot - 0.25)), Vector((-0.15, foot + 0.6)), Vector((-0.75, foot + 1.35)),
+                      Vector((-1.45, foot + 1.85)), Vector((-1.95, foot + 2.2))])
     for k, raw in enumerate(parts):
         pts = smooth(raw)
-        widths = [1.22 + 0.1 * math.sin(i * 0.9) + rnd.uniform(-0.03, 0.03) for i in range(len(pts))]
+        base_w = 1.22 if k == 0 else 0.92
+        widths = [base_w + 0.1 * math.sin(i * 0.9) + rnd.uniform(-0.03, 0.03) for i in range(len(pts))]
         PATHS.append((pts, widths))
         gb = Body("Kiesweg %d" % k, M["gravel"], C["deco"], seed=410 + k, vary=0.06)
-        gb.slab(ribbon(pts, widths), 0.012, Matrix.Translation((0, 0, 0.02)), dent=0.003)
+        # Abzweig 2 mm tiefer (wo er auf den Kiesweg trifft, liegen sie übereinander)
+        gb.slab(ribbon(pts, widths), 0.012, Matrix.Translation((0, 0, 0.02 - 0.002 * k)), dent=0.003)
         gb.build()
 
 
@@ -948,6 +959,9 @@ def grass_tufts(M, C, rnd):
             if any(dist_to_line(p, pts) < max(ws) / 2 + 0.2 for pts, ws in PATHS):
                 continue
             if any((p - c).length < r for c, r in keep_out):
+                continue
+            # nicht unter dem Glasanbau und seinen Stufen
+            if CONS_W > 0 and abs(p.x) < CONS_W / 2 + 0.3 and p.y < LIB_BACK + CONS_D + CONS_STEPS_END + 0.3:
                 continue
             px, py = G(p.x, p.y)
             m = Matrix.Translation((px, py, LAWN_TOP - 0.006)) @ Matrix.Rotation(rnd.uniform(0, 6.28), 4, "Z") @ \

@@ -2039,7 +2039,8 @@ Seit dem 24.11.2026 „rückwärts“ (Wunsch der Entwicklerin): erst alles im f
 und Freischaltungen in der Story zum Schluss (Zettel 07).
 Wünsche aus der Testrunde: `.scratch/testrunde-8d/` (Garten-Umbau, Theke, Haltungen, Hauptmenü, Deko in der Gasse, Häuser und
 Bäume rund um den Garten).
-**Nächster Schritt:** Projekt Glasanbau (Zettel 03) – oder neue Wünsche aus der nächsten Testrunde.
+**Nächster Schritt:** Garten gehört zur Bücherei (Zettel 04: dort gestalten, Gäste lesen im Garten) – oder neue Wünsche aus
+der nächsten Testrunde.
 
 - [x] Mehr Draußen-Sachen (Zettel 01), in vier Runden – zusammen 41 neue Sachen:
   - [x] Runde 1 – Regale, Auslagen und Schilder: Bücherkisten (drei Obstkisten), Bücherkarren mit Speichenrädern,
@@ -2107,7 +2108,13 @@ Bäume rund um den Garten).
   - [x] Bach: Mulde mit Sand, Kieseln und Steinen, Wasser durchsichtig und leicht blau (je tiefer, desto blauer), fließt in den
     Kurven mit, Lichtkringel am Grund; zwei kleine Fische, die ab und zu im Tunnel verschwinden
   - [x] Nachts Glühwürmchen-Schwärme im Garten; Mondlicht halb so hell und kühler, Mond am Himmel dunkler
-- [ ] Projekt Glasanbau (Story): reparieren lassen → Tür hinten im Laden, Gäste lesen dort, gestalten
+- [x] Holzhäuschen: die kleinen Dächer der Gauben fehlten nach dem Feinschliff (Hinweis der Entwicklerin) – wieder da
+- [x] Glasanbau hinter der Bücherei im fertigen Zustand (Zettel 03, `build_storybook_conservatory.py`,
+  `scripts/rooms/conservatory.gd`): Wintergarten aus weiß gestrichenem Holz und viel Glas auf einer Backstein-Brüstung, Glasdach
+  mit grünem Zierkamm, Glasgiebel mit gedrechselten Spitzen, Terrakotta-Fliesen; breiter Durchgang hinten im Laden (die Glastüren
+  stehen offen), Doppeltür in den Garten (E) mit drei Stufen und einem Kiesweg; gehört zum Laden: im Gestaltungsmodus einrichten,
+  an der Hauswand aufhängen, Besucher stöbern und lesen dort
+- [ ] Projekt Glasanbau (Story): reparieren lassen (kaputter Zustand vorher, Zettel 07)
 - [ ] Projekt Gasse und Torbogen (Story): aufräumen lassen → der Garten gehört zur Bücherei, gestalten, Gäste kommen hinein
   (Reihenfolge mit dem Glasanbau frei wählbar)
 - [ ] Projekt Holzhäuschen (Story): reparieren lassen → ein richtiges Zuhause einrichten

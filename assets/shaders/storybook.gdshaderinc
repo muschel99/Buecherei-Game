@@ -623,9 +623,12 @@ vec3 cat_face(vec3 p, vec3 col, float px, inout float gloss) {
 #endif
 
 // Ausschnitt in der Welt, der nicht gezeichnet wird (seit Etappe 7): der Durchgang zum Hinterzimmer durch die Rückwand der
-// Fassade (BackRoom setzt die Ecken; min = max = kein Ausschnitt).
+// Fassade (BackRoom setzt die Ecken; min = max = kein Ausschnitt). Zweiter Ausschnitt (seit dem Glasanbau, Conservatory): der
+// Durchgang in der Rückwand des Ladens zum Wintergarten.
 global uniform vec3 library_cut_min;
 global uniform vec3 library_cut_max;
+global uniform vec3 library_cut2_min;
+global uniform vec3 library_cut2_max;
 // Licht in den Fenstern nachts (seit Testrunde 7b): night_glow 0 = Tag … 1 = Nacht (setzt DayCycle); dann leuchten nur
 // noch so viele Häuser/Stockwerke, wie window_lit_share sagt (zufällig, aber fest je Haus und Stockwerk), die anderen sind
 // dunkel; die leuchtenden etwas heller (night_glow_boost). Der Laden der Bücherei (library_area) bleibt, wie er ist.
@@ -662,6 +665,9 @@ global uniform float season_autumn;
 global uniform float season_ground_y;
 global uniform vec3 season_inside_min;
 global uniform vec3 season_inside_max;
+// zweiter Innenraum: der Glasanbau hinter dem Laden (Conservatory)
+global uniform vec3 season_inside2_min;
+global uniform vec3 season_inside2_max;
 
 vec3 autumn_leaf(vec3 col, vec3 wpos, vec3 tint) {
 	float mx = max(col.r, max(col.g, col.b));
@@ -673,6 +679,10 @@ vec3 autumn_leaf(vec3 col, vec3 wpos, vec3 tint) {
 	}
 	if (season_inside_max.x > season_inside_min.x && all(greaterThan(wpos, season_inside_min))
 			&& all(lessThan(wpos, season_inside_max))) {
+		return col;
+	}
+	if (season_inside2_max.x > season_inside2_min.x && all(greaterThan(wpos, season_inside2_min))
+			&& all(lessThan(wpos, season_inside2_max))) {
 		return col;
 	}
 	float leaf = fract(sin(dot(tint, vec3(127.1, 311.7, 74.7))) * 43758.5453);
@@ -693,9 +703,12 @@ vec3 autumn_leaf(vec3 col, vec3 wpos, vec3 tint) {
 }
 
 void fragment() {
-	if (library_cut_max.x > library_cut_min.x) {
+	if (library_cut_max.x > library_cut_min.x || library_cut2_max.x > library_cut2_min.x) {
 		vec3 wpos = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		if (all(greaterThan(wpos, library_cut_min)) && all(lessThan(wpos, library_cut_max))) {
+			discard;
+		}
+		if (all(greaterThan(wpos, library_cut2_min)) && all(lessThan(wpos, library_cut2_max))) {
 			discard;
 		}
 	}

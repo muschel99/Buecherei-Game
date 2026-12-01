@@ -13,7 +13,8 @@ extends Node
 ## der Tür zurück.
 ##
 ## Alle Wege im Laden plant ein Raster (AStarGrid2D) um Möbel und Wände herum; es wird neu vermessen, sobald sich die
-## Einrichtung ändert (Room.layout_changed). Das Hinterzimmer gehört nicht dazu – Besucher gehen nie hinein.
+## Einrichtung ändert (Room.layout_changed). Das Hinterzimmer gehört nicht dazu – Besucher gehen nie hinein. Der Glasanbau
+## (seit Etappe 8d) gehört dazu: Besucher gehen durch den Durchgang, stöbern an Regalen und lesen dort (Room.visitor_area).
 ## Alle Schritte im Laden werden erst geplant, wenn der Besucher wirklich dort ist (Schritt "call").
 
 ## Gruppe aller Besucher, solange sie in der Bücherei sind (das Bett prüft sie: mit Besuchern schläft man nicht)
@@ -876,7 +877,7 @@ func _ensure_grid() -> void:
 		return
 	_grid_dirty = false
 	var started := HitchLog.begin()
-	var area := room.build_area
+	var area := room.visitor_area()
 	var step := GameConfig.visitor_grid_step
 	var size := Vector2i(ceili(area.size.x / step), ceili(area.size.y / step))
 	if _grid == null:
@@ -899,7 +900,7 @@ func _ensure_grid() -> void:
 			var c := Vector2i(x, y)
 			var center2 := _cell_center(c)
 			var world := life.to_global(Vector3(center2.x, _floor + 0.15 + 0.75, center2.y))
-			var solid := not room.is_inside_build_area(world)
+			var solid := not room.is_walkable(world)
 			if not solid:
 				query.transform = Transform3D(Basis.IDENTITY, world)
 				for hit in space.intersect_shape(query, 6):

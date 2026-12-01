@@ -1,0 +1,75 @@
+class_name ConservatoryDoors
+extends Node3D
+## Doppeltür des Glasanbaus in den Garten (Etappe 8d, Zettel 03 der Oase): zwei Glasflügel, die zusammen mit E auf- und zugehen
+## und nach innen in den Wintergarten schwingen (draußen sind Stufen). Die Flügel kommen aus assets/models/world/conservatory_door.glb
+## (ein Flügel, Scharnier bei x = 0, Blatt nach -x; beide Seiten gleich – der linke ist um 180° gedreht). Baut sich selbst
+## (Conservatory.build): Ursprung in der Mitte der Türöffnung unten, +z = draußen (Garten), -z = drinnen.
+
+const LEAF := preload("res://assets/models/world/conservatory_door.glb")
+const OPEN_ANGLE := 95.0
+
+var is_open := false
+var _hinges: Array[Node3D] = []
+var _interactable: Interactable
+var _tween: Tween
+
+
+## half_width = halbe lichte Breite der Öffnung, height = lichte Höhe, thickness = Dicke der Flügel.
+func setup(half_width: float, height: float, thickness: float) -> void:
+	for side: float in [-1.0, 1.0]:
+		var hinge := Node3D.new()
+		hinge.name = "HingeLeft" if side < 0.0 else "HingeRight"
+		hinge.position = Vector3(side * (half_width - 0.002), 0.0, 0.0)
+		add_child(hinge)
+		var leaf := LEAF.instantiate() as Node3D
+		leaf.name = "Leaf"
+		# Der Flügel reicht im Modell nach -x: rechts passt er so, links um 180° gedreht (nach +x)
+		if side < 0.0:
+			leaf.rotation.y = PI
+		hinge.add_child(leaf)
+		# Kollision des Flügels
+		var body := StaticBody3D.new()
+		body.name = "Body"
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		var leaf_w := half_width - 0.004
+		box.size = Vector3(leaf_w, height, thickness)
+		shape.shape = box
+		shape.position = Vector3(-side * leaf_w / 2.0, height / 2.0, 0.0)
+		body.add_child(shape)
+		hinge.add_child(body)
+		_hinges.append(hinge)
+	_interactable = Interactable.new()
+	_interactable.name = "Interactable"
+	var area_shape := CollisionShape3D.new()
+	var area_box := BoxShape3D.new()
+	area_box.size = Vector3(half_width * 2.0, height, 0.25)
+	area_shape.shape = area_box
+	area_shape.position = Vector3(0.0, height / 2.0, 0.0)
+	_interactable.add_child(area_shape)
+	add_child(_interactable)
+	_interactable.interacted.connect(_on_interacted)
+	_update_prompt()
+
+
+func _on_interacted(_who: Node) -> void:
+	set_open(not is_open)
+
+
+func set_open(open: bool) -> void:
+	if open == is_open:
+		return
+	is_open = open
+	if _tween:
+		_tween.kill()
+	Audio.play_at("doors/door_open" if open else "doors/door_close", global_position + Vector3.UP, -4.0, Audio.vary(0.05))
+	_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT).set_parallel(true)
+	# nach innen (-z): der rechte Flügel dreht sich nach links herum, der linke nach rechts
+	for hinge in _hinges:
+		var side := signf(hinge.position.x)
+		_tween.tween_property(hinge, "rotation:y", side * -deg_to_rad(OPEN_ANGLE) if open else 0.0, GameConfig.door_open_time)
+	_update_prompt()
+
+
+func _update_prompt() -> void:
+	_interactable.prompt_text = "Schließen" if is_open else "Öffnen"

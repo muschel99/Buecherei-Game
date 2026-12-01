@@ -50,7 +50,7 @@ func _setup() -> void:
 	# (nur feste Teile – Passanten, Autos und Pflanzen nicht, sonst blieben Blätter in der Luft hängen)
 	var main := get_parent().get_parent()
 	for path in ["Outside/Houses", "Outside/Alley", "Outside/OppositeAlley", "Outside/Plaza", "UpperFloors", "EntranceSteps",
-			"GroundFloorRoom/Facade"]:
+			"GroundFloorRoom/Facade", "GroundFloorRoom/Conservatory/Model"]:
 		var node := main.get_node_or_null(path)
 		if node:
 			_mark_all(node)

@@ -19,6 +19,9 @@ signal layout_changed
 @export var build_area: Rect2 = Rect2(-3.0, -4.0, 6.0, 8.0)
 ## Hinterzimmer anbauen (seit Etappe 7, BackRoom): dann gehört seine Fläche auch zum Bauen.
 @export var with_back_room: bool = false
+## Glasanbau hinter dem Laden (seit Etappe 8d, Zettel 03 der Oase, Conservatory): seine Fläche gehört auch zum Bauen.
+@export var with_conservatory: bool = false
+var conservatory: Conservatory
 ## Weitere Flächen zum Bauen (x/z), z. B. das Hinterzimmer.
 var extra_build_areas: Array[Rect2] = []
 ## Höhe des Fußbodens.
@@ -99,6 +102,13 @@ func _ready() -> void:
 		back.build(self)
 		extra_build_areas.append(BackRoom.back_area())
 		add_to_group(Lending.ROOM_GROUP)  # der Laden (für Besucher und Ausleihe)
+	if with_conservatory:
+		conservatory = Conservatory.new()
+		conservatory.name = "Conservatory"
+		add_child(conservatory)
+		conservatory.build(self)
+		extra_build_areas.append(Conservatory.build_rect())
+	if with_back_room:
 		# Nachts gehen zufällig Fenster aus (storybook.gdshaderinc window_glow) – nie im Laden selbst
 		var lit := build_area.merge(BackRoom.back_area()).grow(0.5)
 		var corner_a := to_global(Vector3(lit.position.x, -0.2, lit.position.y))
@@ -478,6 +488,21 @@ func add_hang_walls(walls: Array[Node]) -> void:
 	_hang_walls.append_array(walls)
 
 
+## Fläche, auf der Besucher im Laden gehen (Raster der Wege): der Laden und der Glasanbau (ohne Hinterzimmer).
+func visitor_area() -> Rect2:
+	return build_area.merge(Conservatory.build_rect()) if conservatory else build_area
+
+
+## Dürfen Besucher hier gehen? Fläche zum Einrichten (ohne Hinterzimmer – das prüft LibraryVisits) oder ein Durchgang.
+func is_walkable(world_position: Vector3) -> bool:
+	if is_inside_build_area(world_position):
+		return true
+	if conservatory:
+		var local := to_local(world_position)
+		return conservatory.passage_rect().has_point(Vector2(local.x, local.z))
+	return false
+
+
 func is_inside_build_area(world_position: Vector3) -> bool:
 	var local := to_local(world_position)
 	for extra in extra_build_areas:
@@ -708,6 +733,8 @@ func load_save_data(save_data: Dictionary) -> void:
 	if back:
 		back.migrate_old_area()
 		back.clear_doorway()
+	if conservatory:
+		conservatory.clear_doorways()
 	layout_changed.emit()
 
 

@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+; Erzeugt von den Bilderbuch-Bau-Scripts (tools/blender/build_storybook_*.py, Blender-Material "Glas Wintergarten") – wird beim Neubau
+; überschrieben. Werte gern ausprobieren, dauerhaft aber im Bau-Script ändern.
+
+[resource]
+resource_name = "Glas Wintergarten"
+transparency = 1
+albedo_color = Color(0.840, 0.930, 0.900, 0.130)
+metallic_specular = 0.300
+roughness = 0.15

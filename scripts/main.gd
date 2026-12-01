@@ -75,6 +75,10 @@ func _ready() -> void:
 		add_child(title)
 
 
+## Gruppe: Teile im Raum, die das Himmelslicht wie draußen bekommen statt des Fenster-Tageslichts (Glasanbau)
+const OUTDOOR_LIT_GROUP := &"outdoor_lit"
+
+
 ## Himmelslicht (GameConfig.outdoor_fill_*): wirkt nur auf die Render-Ebene "draußen". Alles
 ## unter Outside, die Eingangstreppe, die Obergeschosse und die Fassade der Bücherei kommen auf
 ## diese Ebene – auch was später dazukommt (Lieferkartons, Passanten aus dem Vorrat).
@@ -96,6 +100,8 @@ func _outdoor_roots() -> Array[Node]:
 	var facade := get_node_or_null("GroundFloorRoom/Facade")
 	if facade:
 		roots.append(facade)
+	# Teile im Raum, die wie draußen beleuchtet werden (der Glasanbau, Conservatory)
+	roots.append_array(get_tree().get_nodes_in_group(OUTDOOR_LIT_GROUP))
 	return roots
 
 
@@ -121,6 +127,8 @@ func _on_node_added(node: Node) -> void:
 ## Alles im Raum (ohne die Fassade) bekommt die Innen-Ebene – nur das trifft das Tageslicht der Fenster.
 func _mark_indoor(node: Node) -> void:
 	if node.name == "Facade" and node.get_parent() == get_node_or_null("GroundFloorRoom"):
+		return
+	if node.is_in_group(OUTDOOR_LIT_GROUP):
 		return
 	if node is VisualInstance3D and not node is Light3D:
 		(node as VisualInstance3D).set_layer_mask_value(GameConfig.INDOOR_RENDER_LAYER, true)
