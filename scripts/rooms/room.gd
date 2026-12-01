@@ -107,7 +107,6 @@ func _ready() -> void:
 		conservatory.name = "Conservatory"
 		add_child(conservatory)
 		conservatory.build(self)
-		extra_build_areas.append(Conservatory.build_rect())
 	if with_back_room:
 		# Nachts gehen zufällig Fenster aus (storybook.gdshaderinc window_glow) – nie im Laden selbst
 		var lit := build_area.merge(BackRoom.back_area()).grow(0.5)
@@ -490,7 +489,7 @@ func add_hang_walls(walls: Array[Node]) -> void:
 
 ## Fläche, auf der Besucher im Laden gehen (Raster der Wege): der Laden und der Glasanbau (ohne Hinterzimmer).
 func visitor_area() -> Rect2:
-	return build_area.merge(Conservatory.build_rect()) if conservatory else build_area
+	return build_area.merge(conservatory.bounds()) if conservatory else build_area
 
 
 ## Dürfen Besucher hier gehen? Fläche zum Einrichten (ohne Hinterzimmer – das prüft LibraryVisits) oder ein Durchgang.
@@ -503,8 +502,15 @@ func is_walkable(world_position: Vector3) -> bool:
 	return false
 
 
+## Höhe des Bodens an dieser Stelle über floor_height (der Glasanbau liegt tiefer als der Laden, dazwischen Stufen); sonst 0.
+func floor_offset(world_position: Vector3) -> float:
+	return conservatory.floor_offset(to_local(world_position)) if conservatory else 0.0
+
+
 func is_inside_build_area(world_position: Vector3) -> bool:
 	var local := to_local(world_position)
+	if conservatory and conservatory.has_build_point(Vector2(local.x, local.z)):
+		return true
 	for extra in extra_build_areas:
 		if extra.has_point(Vector2(local.x, local.z)):
 			return true

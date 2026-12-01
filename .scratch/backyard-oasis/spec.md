@@ -38,7 +38,7 @@ Story kommen **ganz zum Schluss** (Zettel 07).
    morsches Holzhäuschen – und die Story-Projekte, die alles freischalten (Reihenfolge Glasanbau/Gasse frei wählbar).
 
 ## Zettel
-`issues/01` … `issues/07` (in dieser Reihenfolge). Die älteren Zettel `.scratch/outdoor-decor/issues/07`, `08`, `10` sind in
+`issues/01` … `issues/07` (in dieser Reihenfolge; dazu `issues/03b`). Die älteren Zettel `.scratch/outdoor-decor/issues/07`, `08`, `10` sind in
 diesem Plan aufgegangen.
 
 ## Stand (24.11.2026) – zum Weitermachen in einem neuen Chat
@@ -69,4 +69,7 @@ diesem Plan aufgegangen.
 - 01.12.2026: Holzhäuschen – die kleinen Dächer der Gauben sind wieder da (Hinweis der Entwicklerin). Glasanbau im fertigen
   Zustand (Zettel 03): Wintergarten aus weißem Holz und Glas auf einer Backstein-Brüstung, Durchgang hinten im Laden, Doppeltür
   mit Stufen in den Garten, gehört zum Laden (einrichten, Besucher lesen dort).
-- **Nächster Schritt:** Garten gehört zur Bücherei (Zettel 04) – oder neue Wünsche nach ihrem Test.
+- 01.12.2026: Glasanbau umgebaut nach ihrem Test (Zettel 03, Kommentar): ebenerdig mit halbrunden Stufen innen, breiter Bogen
+  als Durchgang, größer und zur Seite gerückt mit der Ecke des Hinterzimmers darin, zwei abgeschrägte Ecken, Walmdach, Tür auf
+  der Schräge zur Gasse. Neu: Zettel 03b (Farbe der Streben und Stufen in der App „Fassade“ wählen).
+- **Nächster Schritt:** Zettel 03b (Glasanbau anpassen) – oder Garten gehört zur Bücherei (Zettel 04), je nach ihrem Test.

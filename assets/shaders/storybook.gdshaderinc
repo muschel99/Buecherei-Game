@@ -624,11 +624,13 @@ vec3 cat_face(vec3 p, vec3 col, float px, inout float gloss) {
 
 // Ausschnitt in der Welt, der nicht gezeichnet wird (seit Etappe 7): der Durchgang zum Hinterzimmer durch die Rückwand der
 // Fassade (BackRoom setzt die Ecken; min = max = kein Ausschnitt). Zweiter Ausschnitt (seit dem Glasanbau, Conservatory): der
-// Durchgang in der Rückwand des Ladens zum Wintergarten.
+// Durchgang in der Rückwand des Ladens zum Wintergarten – oben ein flacher Bogen (library_cut2_arch: x = Höhe des Kämpfers,
+// y = Stich; darüber nur innerhalb der halben Ellipse über der Breite des Kastens; y = 0 = gerade).
 global uniform vec3 library_cut_min;
 global uniform vec3 library_cut_max;
 global uniform vec3 library_cut2_min;
 global uniform vec3 library_cut2_max;
+global uniform vec2 library_cut2_arch;
 // Licht in den Fenstern nachts (seit Testrunde 7b): night_glow 0 = Tag … 1 = Nacht (setzt DayCycle); dann leuchten nur
 // noch so viele Häuser/Stockwerke, wie window_lit_share sagt (zufällig, aber fest je Haus und Stockwerk), die anderen sind
 // dunkel; die leuchtenden etwas heller (night_glow_boost). Der Laden der Bücherei (library_area) bleibt, wie er ist.
@@ -709,7 +711,12 @@ void fragment() {
 			discard;
 		}
 		if (all(greaterThan(wpos, library_cut2_min)) && all(lessThan(wpos, library_cut2_max))) {
-			discard;
+			float half_w = (library_cut2_max.x - library_cut2_min.x) * 0.5;
+			float u = (wpos.x - library_cut2_min.x - half_w) / half_w;
+			float v = (wpos.y - library_cut2_arch.x) / max(library_cut2_arch.y, 1e-4);
+			if (library_cut2_arch.y <= 0.0 || v <= 0.0 || u * u + v * v < 1.0) {
+				discard;
+			}
 		}
 	}
 	vec3 p = model_pos;

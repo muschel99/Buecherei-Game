@@ -262,6 +262,10 @@ library_cut2_max={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
 }
+library_cut2_arch={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
 night_glow={
 "type": "float",
 "value": 0.0

@@ -114,8 +114,12 @@
 	"backyard_wall_height": 2.6,
 	"backyard_water_level": -0.03,
 	"conservatory": [
-		5.69999980926514,
-		3.65000009536743
+		-1.85000002384186,
+		4.5,
+		4.1,
+		1.2,
+		0.5,
+		2.4
 	],
 	"far_x": -6.0,
 	"garden_depth": 6.0,

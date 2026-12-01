@@ -60,10 +60,35 @@ LIB_BACK, PUB_BACK = L["library_back_z"], L["neighbor_back_z"]
 BR_X0, BR_Z0, BR_W, BR_D = L["back_room"]
 BR_X1, BR_BACK = BR_X0 + BR_W + 0.2, BR_Z0 + BR_D + 0.2   # Außenseite des Hinterzimmers (Wände 0,2)
 ROW_BACK = min(h[2] for h in L["house_backs"])              # Rückseite Modeladen und Nachbar (z)
-## Glasanbau hinter der Bücherei (Zettel 03, eigenes Modell build_storybook_conservatory.py): Breite, Tiefe ab der Rückwand; seine
-## Stufen enden so weit davor (m) – dorthin führt ein schmaler Kiesweg
-CONS_W, CONS_D = L.get("conservatory", (0.0, 0.0))
-CONS_STEPS_END = 0.03 + 3 * 0.32
+## Glasanbau hinter der Bücherei (Zettel 03, eigenes Modell build_storybook_conservatory.py): Außenkanten links/rechts (x), Tiefe ab
+## der Rückwand, Schenkel der abgeschrägten Ecken. Seine Tür sitzt auf der linken Schräge (zur Gasse) – dorthin führt ein schmaler
+## Kiesweg; unter dem Anbau wächst nichts.
+CONS = L.get("conservatory", [])
+HAS_CONS = len(CONS) >= 4
+if HAS_CONS:
+    CONS_X0, CONS_X1, CONS_D, CONS_CH = CONS[:4]
+    _cz = L["library_back_z"]
+    ## Mitte der Tür außen und Richtung nach draußen
+    CONS_DOOR = Vector((CONS_X0 + CONS_CH / 2, _cz + CONS_D - CONS_CH / 2))
+    CONS_OUT = Vector((-1.0, 1.0)).normalized()
+    ## Grundriss mit 30 cm Rand (konvex)
+    CONS_KEEP = [Vector(p) for p in ((CONS_X0 - 0.3, _cz), (CONS_X0 - 0.3, _cz + CONS_D - CONS_CH + 0.12),
+                                     (CONS_X0 + CONS_CH - 0.12, _cz + CONS_D + 0.3), (CONS_X1 - CONS_CH + 0.12, _cz + CONS_D + 0.3),
+                                     (CONS_X1 + 0.3, _cz + CONS_D - CONS_CH + 0.12), (CONS_X1 + 0.3, _cz))]
+
+
+def under_conservatory(p):
+    """Liegt der Punkt (Godot x/z) unter dem Glasanbau (mit Rand) oder auf dem Stein vor seiner Tür?"""
+    if not HAS_CONS:
+        return False
+    if (p - (CONS_DOOR + CONS_OUT * 0.3)).length < 0.95:
+        return True
+    n = len(CONS_KEEP)
+    for i in range(n):
+        a, b = CONS_KEEP[i], CONS_KEEP[(i + 1) % n]
+        if (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x) > 0:
+            return False
+    return True
 ## Rasen: Oberkante (m); Bach (seit dem Feinschliff, Wunsch der Entwicklerin): Wasserspiegel knapp unter dem Rasen, Bett als Mulde
 ## mit Kies und Kieseln darunter (GameConfig.backyard_water_level / backyard_stream_depth)
 LAWN_TOP = 0.024
@@ -235,11 +260,11 @@ def gravel_path(M, C, rnd):
         [Vector((mid, PUB_BACK - 0.2)), Vector((mid + 0.4, PUB_BACK + 1.6)), Vector((mid + 2.0, PUB_BACK + 3.2)),
          Vector((mid + 3.6, PUB_BACK + 6.2)), start - d * 1.4, start + d * 0.05],
     ]
-    if CONS_W > 0:
-        # schmaler Weg von den Stufen des Glasanbaus (unter der untersten Stufe) bis auf den Kiesweg
-        foot = LIB_BACK + CONS_D + CONS_STEPS_END
-        parts.append([Vector((0.0, foot - 0.25)), Vector((-0.15, foot + 0.6)), Vector((-0.75, foot + 1.35)),
-                      Vector((-1.45, foot + 1.85)), Vector((-1.95, foot + 2.2))])
+    if HAS_CONS:
+        # schmaler Weg von der Tür des Glasanbaus (unter dem Stein davor) hinüber auf den Kiesweg aus der Gasse
+        s0 = CONS_DOOR + CONS_OUT * 0.35
+        s1 = CONS_DOOR + CONS_OUT * 0.8
+        parts.append([s0, s1, Vector((s1.x - 0.55, s1.y + 0.2)), Vector((mid + 1.5, s1.y + 0.3))])
     for k, raw in enumerate(parts):
         pts = smooth(raw)
         base_w = 1.22 if k == 0 else 0.92
@@ -960,8 +985,8 @@ def grass_tufts(M, C, rnd):
                 continue
             if any((p - c).length < r for c, r in keep_out):
                 continue
-            # nicht unter dem Glasanbau und seinen Stufen
-            if CONS_W > 0 and abs(p.x) < CONS_W / 2 + 0.3 and p.y < LIB_BACK + CONS_D + CONS_STEPS_END + 0.3:
+            # nicht unter dem Glasanbau und dem Stein vor seiner Tür
+            if under_conservatory(p):
                 continue
             px, py = G(p.x, p.y)
             m = Matrix.Translation((px, py, LAWN_TOP - 0.006)) @ Matrix.Rotation(rnd.uniform(0, 6.28), 4, "Z") @ \

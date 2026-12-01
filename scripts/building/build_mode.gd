@@ -1018,15 +1018,20 @@ func _create_grid(room: Room) -> MeshInstance3D:
 		turned.transform = grid.transform.affine_inverse() * (frame.xform as Transform3D) * Transform3D(Basis(),
 			Vector3((frame.rect as Rect2).get_center().x, 0.03, (frame.rect as Rect2).get_center().y))
 		grid.add_child(turned)
-	# weitere Flächen (Hinterzimmer, Streifen in der Gasse) bekommen ihr eigenes Raster, es zeigt sich mit dem Hauptraster
-	for extra in room.extra_build_areas:
+	# weitere Flächen (Hinterzimmer, Streifen in der Gasse, Glasanbau auf seinem tieferen Boden) bekommen ihr eigenes Raster, es
+	# zeigt sich mit dem Hauptraster
+	var pieces: Array[Rect2] = room.extra_build_areas.duplicate()
+	if room.conservatory:
+		pieces.append_array(room.conservatory.build_rects())
+	for extra in pieces:
 		var piece := MeshInstance3D.new()
 		var extra_plane := PlaneMesh.new()
 		extra_plane.size = extra.size
 		piece.mesh = extra_plane
 		piece.material_override = _grid_material
 		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		piece.position = Vector3(extra.get_center().x - area.get_center().x, 0.0, extra.get_center().y - area.get_center().y)
+		var drop := room.floor_offset(room.to_global(Vector3(extra.get_center().x, 0.0, extra.get_center().y)))
+		piece.position = Vector3(extra.get_center().x - area.get_center().x, drop, extra.get_center().y - area.get_center().y)
 		grid.add_child(piece)
 	return grid
 

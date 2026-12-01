@@ -280,11 +280,18 @@ var backyard_cottage_center: Vector2 = Vector2(7.8, 21.6)
 var backyard_cottage_size: Vector2 = Vector2(5.8, 4.4)
 var backyard_cottage_turn: float = 45.0
 var backyard_wall_into_cottage: float = 0.25
-## Glasanbau (Wintergarten) hinter der Bücherei (Etappe 8d, Zettel 03 der Oase): Breite außen (m, mittig hinter dem Laden) und
-## Tiefe (m ab der Rückwand der Bücherei bis zur Außenkante der Vorderwand). Das Modell baut
-## tools/blender/build_storybook_conservatory.py (Maße über export_layout); Raum, Türen und Kollision setzt
-## scripts/rooms/conservatory.gd. Der Boden liegt auf Höhe des Ladens, zum Garten führen drei Stufen hinunter.
-var conservatory_size: Vector2 = Vector2(5.7, 3.65)
+## Glasanbau (Wintergarten) hinter der Bücherei (Etappe 8d, Zettel 03 der Oase; seit dem Umbau nach der Testrunde, Wunsch der
+## Entwicklerin: ebenerdig, größer, 1 m zur Seite, mit der Ecke des Hinterzimmers darin, zwei abgeschrägte Ecken, Walmdach, Tür
+## auf der schrägen Ecke zur Gasse). Maße im Raum des Ladens (m): Außenkanten links/rechts (x), Tiefe ab der Rückwand der
+## Bücherei bis zur Außenkante der Vorderwand, Schenkel der abgeschrägten Ecken; Durchgang in der Ladenrückwand: Mitte (x) und
+## lichte Breite (oben ein flacher Bogen). Das Modell baut tools/blender/build_storybook_conservatory.py (Maße über
+## export_layout); Raum, Türen, Stufen und Kollision setzt scripts/rooms/conservatory.gd. Der Boden liegt auf Höhe des Gartens,
+## vom Durchgang führen halbrunde Stufen hinunter.
+var conservatory_x: Vector2 = Vector2(-1.85, 4.5)
+var conservatory_depth: float = 4.1
+var conservatory_chamfer: float = 1.2
+var conservatory_passage_x: float = 0.5
+var conservatory_passage_width: float = 2.4
 ## Weiches Tageslicht für Möbel im Glasanbau (Anteil von window_daylight_energy; der Bau selbst hat das Himmelslicht wie draußen)
 var conservatory_daylight: float = 1.0
 ## Kleine Gasse in der Häuserreihe gegenüber (seit Etappe 4f), damit die lange Front nicht so

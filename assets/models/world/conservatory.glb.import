@@ -300,11 +300,6 @@ _subresources={
 "use_external/enabled": true,
 "use_external/path": "res://assets/materials/storybook/lack_blumenkasten_rot.tres"
 },
-"Lack Bücherei Grün dunkel": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://assets/materials/storybook/lack_buecherei_gruen_dunkel.tres",
-"use_external/path": "res://assets/materials/storybook/lack_buecherei_gruen_dunkel.tres"
-},
 "Lack Fahrrad Salbei": {
 "use_external/enabled": true,
 "use_external/path": "res://assets/materials/storybook/lack_fahrrad_salbei.tres"
@@ -441,6 +436,11 @@ _subresources={
 "Stuck Gebrochenweiß": {
 "use_external/enabled": true,
 "use_external/path": "res://assets/materials/storybook/stuck_gebrochenweiss.tres"
+},
+"Stufen Wintergarten": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/storybook/stufen_wintergarten.tres",
+"use_external/path": "res://assets/materials/storybook/stufen_wintergarten.tres"
 },
 "Tafel": {
 "use_external/enabled": true,

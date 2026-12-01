@@ -126,7 +126,8 @@ screenshots/         Testbilder (nicht in Git)
   `furniture_outdoor.py`, ids `out_…`); sie bekommen automatisch Ausweich-Kreise für Passanten. Das Holzhäuschen im Garten ist
   ein eigener Raum „Zuhause“ (`Room.home`, `scenes/rooms/cottage_room.tscn`, Wände/Boden baut `alley.gd` aus den Maßen des
   Modells); seine Veranda gehört als gedrehte Fläche zum Draußen-Raum (`Room.OUTDOOR_AREA_GROUP`). Der Glasanbau hinter dem
-  Laden gehört zum Laden (`Room.with_conservatory`, `scripts/rooms/conservatory.gd`: weitere Fläche, Besucher gehen hinein).
+  Laden gehört zum Laden (`Room.with_conservatory`, `scripts/rooms/conservatory.gd`: weitere Fläche, Besucher gehen hinein); sein
+  Boden liegt tiefer (Stufen) – Höhen über dem Boden immer mit `Room.floor_offset` rechnen.
 - **Tablets/Apps:** gemeinsame Vorlage `TabletFrame`; neue App = Szene in `scenes/ui/tablet_apps/` (erbt `TabletApp`) +
   Datenblatt `data/tablet_apps/<id>.tres`; Apps nie mit festen Farben, sondern `style.…` und den Bausteinen von `TabletApp`.
 - **Menüs/Oberflächen** immer mit Anchors und Containern (Stretch `canvas_items` + `expand`, Basis 1600 x 900); was wachsen

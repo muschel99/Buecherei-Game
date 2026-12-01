@@ -113,6 +113,7 @@ func offer_visit(walker: Passerby, rejoin: Vector2) -> Array:
 	if not regular.is_empty() and (not Lending.accepts_visitors() or visitors_full()):
 		return []
 	Lending.visitor_entered(walker)
+	walker.floor_offset = _visitor_floor_offset   # im Glasanbau liegt der Boden tiefer (Stufen)
 	if regular.is_empty():
 		# bekannter Gast (beim Losgehen ausgewählt, sieht aus wie damals) oder ein neuer Ausweis mit passendem Namen und dem
 		# Aussehen dieser Figur (seit dem Nachtest von Etappe 8 – vorher bekam eine fremde Figur einen alten Ausweis)
@@ -282,7 +283,7 @@ func _after_browsing(walker: Passerby) -> Array:
 			var spot := _to2(seat.global_position)
 			actions.append(_call(_go_to.bind(_seat_approach(seat).get("pos", seat.global_position + face3 * 0.5))))
 			var sit := {"type": "sit", "seat": seat, "spot": spot, "face": face, "floor": _floor, "read": true,
-				"height": seat.global_position.y - room.global_position.y,
+				"height": _above_floor(seat.global_position),
 				"time": _rng.randf_range(GameConfig.visitor_read_time.x, GameConfig.visitor_read_time.y) *
 					(1.5 if _style(walker) == "liest" else 1.0)}
 			var table: Variant = _table_in_front(seat)
@@ -368,6 +369,7 @@ func _leave_actions(walker: Passerby) -> Array:
 
 
 func _left_library(walker: Passerby) -> Array:
+	walker.floor_offset = Callable()
 	walker.remove_from_group(VISITOR_GROUP)
 	walker.remove_from_group(Door.KEEPOUT_GROUP)
 	walker.in_library = false
@@ -477,13 +479,23 @@ func _take_books(walker: Passerby, shelf: BookShelf) -> Array:
 	return []
 
 
+## Höhe eines Punkts (Welt) über dem Boden darunter (im Glasanbau liegt der Boden tiefer als im Laden).
+func _above_floor(world: Vector3) -> float:
+	return world.y - room.global_position.y - room.floor_offset(world)
+
+
+## Bodenhöhe für Besucher an der Stelle p (unter StreetLife) gegenüber dem Ladenboden (Passerby.floor_offset).
+func _visitor_floor_offset(p: Vector2) -> float:
+	return room.floor_offset(life.to_global(Vector3(p.x, _floor, p.y)))
+
+
 ## Höhe des Fachs, in dem ein Buch steht (über dem Boden des Raums).
 func _row_height(shelf: BookShelf, book: Book) -> float:
 	var row := shelf.get_book_row(book)
 	var rows := shelf.find_children("*", "BookRow", true, false)
 	if row < 0 or row >= rows.size():
 		return 0.8
-	return (rows[row] as Node3D).global_position.y - room.global_position.y
+	return _above_floor((rows[row] as Node3D).global_position)
 
 
 # --- Theke ---
@@ -895,11 +907,14 @@ func _ensure_grid() -> void:
 	cylinder.height = 1.5
 	query.shape = cylinder
 	query.collision_mask = FurnitureUtils.WORLD_LAYER_BIT | FurnitureUtils.FURNITURE_LAYER_BIT
+	if room.conservatory and room.conservatory.stairs_body:
+		query.exclude = [room.conservatory.stairs_body.get_rid()]   # über die Stufen darf man gehen
 	for x in size.x:
 		for y in size.y:
 			var c := Vector2i(x, y)
 			var center2 := _cell_center(c)
-			var world := life.to_global(Vector3(center2.x, _floor + 0.15 + 0.75, center2.y))
+			var world := life.to_global(Vector3(center2.x, _floor, center2.y))
+			world.y += room.floor_offset(world) + 0.15 + 0.75
 			var solid := not room.is_walkable(world)
 			if not solid:
 				query.transform = Transform3D(Basis.IDENTITY, world)
@@ -1080,7 +1095,7 @@ func _table_in_front(seat: SeatPoint) -> Variant:
 		if item.data == null or item.data.category != FurnitureData.Category.TABLE:
 			continue
 		for surface in FurnitureUtils.find_surfaces(item):
-			var top := surface.get_surface_height() - room.global_position.y
+			var top := surface.get_surface_height() - room.global_position.y - room.floor_offset(seat.global_position)
 			if top < 0.3 or top > 0.7:
 				continue
 			var to := surface.global_position - seat.global_position

@@ -1,9 +1,10 @@
 class_name ConservatoryDoors
 extends Node3D
-## Doppeltür des Glasanbaus in den Garten (Etappe 8d, Zettel 03 der Oase): zwei Glasflügel, die zusammen mit E auf- und zugehen
-## und nach innen in den Wintergarten schwingen (draußen sind Stufen). Die Flügel kommen aus assets/models/world/conservatory_door.glb
-## (ein Flügel, Scharnier bei x = 0, Blatt nach -x; beide Seiten gleich – der linke ist um 180° gedreht). Baut sich selbst
-## (Conservatory.build): Ursprung in der Mitte der Türöffnung unten, +z = draußen (Garten), -z = drinnen.
+## Doppeltür des Glasanbaus in den Garten (Etappe 8d, Zettel 03 der Oase; seit dem Umbau auf der linken schrägen Ecke zur Gasse):
+## zwei Glasflügel, die zusammen mit E auf- und zugehen und nach innen in den Wintergarten schwingen. Die Flügel kommen aus
+## assets/models/world/conservatory_door.glb (ein Flügel, Scharnier bei x = 0, Blatt nach -x; beide Seiten gleich – der linke ist
+## um 180° gedreht). Baut sich selbst (Conservatory.build setzt Lage und Drehung): Ursprung in der Mitte der Türöffnung auf der
+## Schwelle, +z = draußen (Garten), -z = drinnen.
 
 const LEAF := preload("res://assets/models/world/conservatory_door.glb")
 const OPEN_ANGLE := 95.0

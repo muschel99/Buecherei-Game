@@ -180,6 +180,8 @@ const PAIR_GAP := 0.62
 const PAIR_LAG := 0.9
 ## Anwohner und Ladenbesucher (seit Etappe 6i): Höhe des Bodens, auf dem man gerade geht (Laden, Zimmer)
 var floor_y := 0.0
+## Bodenhöhe an der Stelle gegenüber floor_y (Bücherei-Besucher: im Glasanbau tiefer, LibraryVisits setzt sie; leer = keine)
+var floor_offset := Callable()
 ## Gehört dieser Passant zu einem Haus (StreetHomes)? Dann kehrt er nicht in den allgemeinen Vorrat zurück.
 var resident: Dictionary = {}
 var _turn_left := 0.0
@@ -1808,6 +1810,8 @@ func _avoid(want: float, band: Vector2) -> float:
 
 func _place() -> void:
 	var y := floor_y
+	if floor_offset.is_valid():
+		y += float(floor_offset.call(pos))
 	if _route and _route.parts.size() > 0 and life and life.is_centerline(_route):
 		if absf(_lat) < GameConfig.street_width / 2.0:
 			y = -GameConfig.curb_height

@@ -2039,8 +2039,8 @@ Seit dem 24.11.2026 „rückwärts“ (Wunsch der Entwicklerin): erst alles im f
 und Freischaltungen in der Story zum Schluss (Zettel 07).
 Wünsche aus der Testrunde: `.scratch/testrunde-8d/` (Garten-Umbau, Theke, Haltungen, Hauptmenü, Deko in der Gasse, Häuser und
 Bäume rund um den Garten).
-**Nächster Schritt:** Garten gehört zur Bücherei (Zettel 04: dort gestalten, Gäste lesen im Garten) – oder neue Wünsche aus
-der nächsten Testrunde.
+**Nächster Schritt:** Glasanbau anpassen (Zettel 03b: Farbe der Streben und Stufen in der App „Fassade“) – oder Garten gehört
+zur Bücherei (Zettel 04: dort gestalten, Gäste lesen im Garten), je nach ihrem Test.
 
 - [x] Mehr Draußen-Sachen (Zettel 01), in vier Runden – zusammen 41 neue Sachen:
   - [x] Runde 1 – Regale, Auslagen und Schilder: Bücherkisten (drei Obstkisten), Bücherkarren mit Speichenrädern,
@@ -2114,6 +2114,12 @@ der nächsten Testrunde.
   mit grünem Zierkamm, Glasgiebel mit gedrechselten Spitzen, Terrakotta-Fliesen; breiter Durchgang hinten im Laden (die Glastüren
   stehen offen), Doppeltür in den Garten (E) mit drei Stufen und einem Kiesweg; gehört zum Laden: im Gestaltungsmodus einrichten,
   an der Hauswand aufhängen, Besucher stöbern und lesen dort
+- [x] Glasanbau umgebaut (Wünsche der Entwicklerin nach ihrem Test): ebenerdig (Boden auf Höhe des Gartens) mit halbrunden
+  Sandsteinstufen innen; Durchgang als breiter, flacher Bogen; größer und etwa 1 m zur Seite gerückt, die Ecke des Hinterzimmers
+  steht mit darin; zwei abgeschrägte Ecken wie an der Ladentür; Walmdach aus Glas (kurzer First zur Hauswand mit Zierkamm und
+  Spitze), gedrechselte Ecksäulen, alles weiß; Doppeltür auf der schrägen Ecke zur Gasse mit Stein und Kiesweg; Besucher gehen
+  die Stufen hinunter, Möbel stehen auf dem tieferen Boden; Möbel aus dem alten Anbau kommen ins Lager
+- [ ] Glasanbau anpassen (Zettel 03b): Farbe der Streben (weiß, schwarz …) und Stufen innen in der App „Fassade“ wählen
 - [ ] Projekt Glasanbau (Story): reparieren lassen (kaputter Zustand vorher, Zettel 07)
 - [ ] Projekt Gasse und Torbogen (Story): aufräumen lassen → der Garten gehört zur Bücherei, gestalten, Gäste kommen hinein
   (Reihenfolge mit dem Glasanbau frei wählbar)

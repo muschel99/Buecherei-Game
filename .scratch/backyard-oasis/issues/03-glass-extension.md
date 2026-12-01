@@ -27,3 +27,24 @@ Erledigt:
 - Garten: schmaler Kiesweg von den Stufen zum Kiesweg aus der Gasse, keine Grasbüschel unter dem Anbau, die große Wiese für
   Vögel und Katzen beginnt hinter den Stufen.
 Der kaputte Zustand und das Story-Projekt (reparieren lassen) kommen mit Zettel 07.
+
+01.12.2026 (Umbau nach ihrem Test): Die Entwicklerin wünscht sich den Glasanbau **ebenerdig mit den Stufen innen**, einen
+**breiteren Durchgang**, ihn **größer und etwa 1 m nach rechts** gerückt, so dass die **Ecke des Hinterzimmers darin steht**, nicht
+so kastig (**zwei abgeschrägte Ecken** wie an der Ladentür), schnörkelig und verträumt, später anpassbar (Farbe der Streben,
+Treppe). Ihre Wahl in der Rückfrage: breiter Bogen (ca. 2,4 m), Tür auf der schrägen Ecke zur Gasse, Dach schräg an 3 Seiten,
+Streben erst einmal ganz weiß.
+Erledigt:
+- Neuer Grundriss (`GameConfig.conservatory_x/_depth/_chamfer`, x −1,85 … 4,5, 4,1 m tief, Schrägen 1,2 m): rechts um die
+  Ecke des Hinterzimmers herum (seine Ziegelwand und der Sockel stehen im Anbau), vorn zwei abgeschrägte Ecken.
+- Walmdach aus Glas, alle Flächen 20° (über den Schrägen eigene Flächen), kurzer First zur Hauswand mit Zierkamm und
+  gedrechselter Spitze, Knäufe, wo sich drei Flächen treffen; bleibt unter dem Gesims der Bücherei und rechts unter dem Zinkdach
+  des Hinterzimmers (Bau-Script prüft das); gedrechselte Ecksäulen, Stirnbrett mit Bögen und Zapfen an den Ecken.
+- Boden auf Höhe des Gartens (0,45 m unter dem Laden); vom Durchgang halbrunde Sandsteinstufen (Podest, zwei Stufen; eigenes
+  Material „Stufen Wintergarten“ für später). Durchgang als flacher Bogen (`conservatory_passage_x/_width`), gebogene Leisten,
+  Fassaden-Haut im Bogen ausgeschnitten (Shader `library_cut2_arch`).
+- Doppeltür auf der linken Schräge (zur Gasse), davor ein halbrunder Stein und ein kurzer Kiesweg zum Weg aus der Gasse.
+- Tieferer Boden im Spiel: `Room.floor_offset` (Gestaltungsmodus: Raster auf dem Boden des Anbaus, Möbel stehen auf dem Boden,
+  den der Strahl trifft; Besucher gehen die Stufen hinunter, sitzen und greifen richtig – `Passerby.floor_offset`,
+  `LibraryVisits`); Fläche zum Einrichten ohne die Schrägen und das Hinterzimmer (`Conservatory.has_build_point`).
+- Alte Spielstände: Was noch im alten Anbau stand (Ladenhöhe, anderer Grundriss), kommt mit Hinweis ins Lager.
+Nächster Schritt dazu: Zettel 03b (Anpassen in der App „Fassade“).
