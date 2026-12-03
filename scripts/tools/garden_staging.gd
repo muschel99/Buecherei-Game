@@ -6,13 +6,13 @@ extends RefCounted
 
 ## id, Stelle (x/z wie unter „Outside“), Drehung (Grad, 0 = Vorderseite nach +z)
 const ITEMS := [
-	["out_garden_bench", Vector2(1.0, 9.35), 0.0],
-	["out_storm_lantern", Vector2(2.05, 9.25), 0.0],
-	["out_hydrangea_tub", Vector2(-0.25, 9.2), 0.0],
-	["out_bistro_table", Vector2(4.6, 10.4), 0.0],
-	["out_bistro_chair", Vector2(4.0, 10.4), 90.0],
-	["out_bistro_chair", Vector2(5.2, 10.4), -90.0],
-	["out_lavender_pot", Vector2(5.8, 9.3), 0.0],
+	["out_garden_bench", Vector2(1.6, 10.0), 0.0],
+	["out_storm_lantern", Vector2(2.65, 9.9), 0.0],
+	["out_hydrangea_tub", Vector2(0.35, 9.85), 0.0],
+	["out_bistro_table", Vector2(4.8, 11.0), 0.0],
+	["out_bistro_chair", Vector2(4.2, 11.0), 90.0],
+	["out_bistro_chair", Vector2(5.4, 11.0), -90.0],
+	["out_lavender_pot", Vector2(6.6, 9.7), 0.0],
 	["out_park_bench", Vector2(-6.0, 16.6), 90.0],
 	["out_wood_table", Vector2(-3.4, 17.4), 0.0],
 	["out_folding_chair", Vector2(-3.4, 16.75), 0.0],

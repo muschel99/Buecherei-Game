@@ -15,7 +15,7 @@ extends Node3D
 ##   gezeichnet (storybook.gdshaderinc library_cut2 mit Bogen library_cut2_arch).
 ## - Doppeltür auf der linken schrägen Ecke (ConservatoryDoors, E), Kollision (Boden, Wände, Schräge über die Stufen, Schwelle),
 ##   Wände zum Aufhängen (Rückwand der Bücherei, Ziegelhaut des Hinterzimmers), Sperrzonen vor dem Durchgang, auf den Stufen und
-##   hinter der Tür.
+##   innen vor der Tür (sie geht nach außen auf).
 ## - Farben nach der App „Fassade“ (Zettel 03b der Oase, Reiter „Glasanbau“): Streben, Schnörkel und Stufen haben im Modell eigene
 ##   Materialien (DESIGN_SURFACES); apply_design ersetzt sie nach der gebauten Wahl (FacadeDesign.changed) – auch an den Türflügeln.
 ##   make_preview baut daraus das Modell fürs Polaroid der App.
@@ -103,6 +103,14 @@ func passage_rect() -> Rect2:
 	return Rect2(_pass_x - half, LIBRARY_BACK_Z - WALL - 0.05, 2.0 * half, WALL + float(info.skin) + 0.3)
 
 
+## Öffnung des Durchgangs in der Ladenrückwand (x und Höhe im Raum, bis zum Scheitel des Bogens) – dort darf kein Verdecker
+## stecken (main.gd _add_library_occluders), sonst fehlt beim Durchschauen alles dahinter.
+func passage_opening() -> Rect2:
+	if info.is_empty():
+		return Rect2()
+	return Rect2(_pass_x - _pass_half, 0.0, 2.0 * _pass_half, _spring + _rise)
+
+
 func build(owner_room: Room) -> void:
 	room = owner_room
 	position = Vector3(0.0, 0.0, LIBRARY_BACK_Z)
@@ -143,8 +151,9 @@ func build(owner_room: Room) -> void:
 	var yaw := deg_to_rad(float(door.yaw))
 	var outward := Vector3(sin(yaw), 0.0, cos(yaw))
 	var door_c := Vector3(float((door.center as Array)[0]), floor_y + 1.0, float((door.center as Array)[1]))
-	_keep_clear(door_c - outward * (half / 2.0 + float(info.wall) / 2.0 + 0.1), "Hier gehen die Türen zum Garten auf – bitte frei lassen.",
-		Vector3(half * 2.0 + 0.3, 2.0, half + 0.2), yaw)
+	# (die Flügel gehen nach außen auf – drinnen bleibt nur der Weg zur Tür frei; draußen hält GardenArea den Schwenkbereich frei)
+	_keep_clear(door_c - outward * (float(info.wall) / 2.0 + 0.35), "Vor der Gartentür bitte frei lassen.",
+		Vector3(half * 2.0 + 0.2, 2.0, 0.7), yaw)
 	_shader_cuts()
 
 
@@ -200,7 +209,7 @@ static func make_preview(design: Dictionary) -> Node3D:
 	if data.is_empty():
 		return root
 	var door: Dictionary = data.door
-	var leaves := ConservatoryDoors.closed_leaves(float(door.half))
+	var leaves := ConservatoryDoors.closed_leaves(float(door.half), door.get("hinge", [0.0, 0.002, 0.0]) as Array)
 	leaves.position = Vector3(float((door.center as Array)[0]), float(door.sill), float((door.center as Array)[1]))
 	leaves.rotation.y = deg_to_rad(float(door.yaw))
 	root.add_child(leaves)
@@ -547,7 +556,7 @@ func _garden_doors() -> void:
 	add_child(doors)
 	doors.position = Vector3(float((door.center as Array)[0]), float(door.sill), float((door.center as Array)[1]))
 	doors.rotation.y = deg_to_rad(float(door.yaw))
-	doors.setup(float(door.half), float(leaf[1]), float(leaf[2]))
+	doors.setup(float(door.half), float(leaf[1]), float(leaf[2]), door.get("hinge", [0.0, 0.002, 0.0]) as Array)
 
 
 ## Weiches Tageslicht für Möbel und Bücher im Wintergarten (nur Innen-Ebene, folgt dem Tag wie das Licht der Fenster).
@@ -608,7 +617,7 @@ func clear_doorways() -> void:
 	for item in room.get_placed_furniture():
 		if item.data == null or item.data.is_fixed or item.data.is_essential or item.support_uid > 0:
 			continue
-		var box := _visual_bounds(item)
+		var box := visual_bounds(item)
 		if box.size == Vector3.ZERO:
 			continue
 		var blocked := zones.any(func(zone: AABB) -> bool: return box.intersects(zone))
@@ -650,7 +659,8 @@ func _on_hang_wall(p: Vector2, y: float) -> bool:
 	return false
 
 
-func _visual_bounds(node: Node3D) -> AABB:
+## Umriss aller sichtbaren Teile eines Knotens (Welt) – auch für GardenArea.clear_buildings.
+static func visual_bounds(node: Node3D) -> AABB:
 	var result := AABB()
 	var first := true
 	for child in node.find_children("*", "VisualInstance3D", true, false):

@@ -2039,8 +2039,8 @@ Seit dem 24.11.2026 „rückwärts“ (Wunsch der Entwicklerin): erst alles im f
 und Freischaltungen in der Story zum Schluss (Zettel 07).
 Wünsche aus der Testrunde: `.scratch/testrunde-8d/` (Garten-Umbau, Theke, Haltungen, Hauptmenü, Deko in der Gasse, Häuser und
 Bäume rund um den Garten).
-**Nächster Schritt:** Möbel für Garten und Wohnhaus, Zauber (Zettel 06) – vorher ihr Test: Garten gestalten, Gäste lesen im
-Garten (Zettel 04), Farben des Glasanbaus (Zettel 03b).
+**Nächster Schritt:** Rest der Testrunde nach Zettel 04 (`.scratch/testrunde-oase-04/`: Rückseite der Bücherei, Werkstatt im
+Hinterzimmer, Plätze der Straßenmöbel, Zauber und Funke), danach Möbel für Garten und Wohnhaus (Zettel 06).
 
 - [x] Mehr Draußen-Sachen (Zettel 01), in vier Runden – zusammen 41 neue Sachen:
   - [x] Runde 1 – Regale, Auslagen und Schilder: Bücherkisten (drei Obstkisten), Bücherkarren mit Speichenrädern,
@@ -2134,6 +2134,21 @@ Garten (Zettel 04), Farben des Glasanbaus (Zettel 03b).
     Gartentür des Glasanbaus hinaus – sie öffnen und schließen sie selbst, aber nie vor der Nase der Spielfigur; hat man sie
     selbst geöffnet, bleibt sie offen –, setzt sich auf eine Bank oder an einen Gartentisch (Buch auf dem Tisch), liest und
     kommt danach zur Theke
+- [ ] Testrunde nach Zettel 04 (Wünsche der Entwicklerin vom 03.12.2026, `.scratch/testrunde-oase-04/`):
+  - [x] Durch den Bogen im Laden sieht man wieder den ganzen Garten (der Verdecker in der Rückwand hat dort ein Loch)
+  - [x] Glasanbau größer: rechts bis an die Seite des Hinterzimmers (Richtung Bach), 0,9 m tiefer in den Garten; flacheres
+    Walmdach, das mitwächst; die Fliesen laufen unter den runden Stufen durch (keine Löcher mehr); die Gartentür geht nach
+    außen auf (Flügel an der äußeren Ecke der Pfosten, draußen bleibt ihr Schwenkbereich frei); Gartenmöbel aus älteren
+    Spielständen, die jetzt im Anbau oder vor der Tür stünden, kommen ins Lager
+  - [x] Glühwürmchen nur noch am Wasser und am Baum mit der Rundbank (nicht mehr an Brücke und Glasanbau)
+  - [x] Steinreihe unten an der Rückseite der Bücherei ohne Loch
+  - [x] Holzhäuschen und die Möbel auf seiner Veranda nur für die Spielfigur (Gäste, Spaziergänger und Katzen nutzen sie nicht)
+  - [ ] Rückseite der Bücherei in der App „Fassade“ mitgestalten (Zettel 03)
+  - [ ] Hinterzimmer wird Herrn Quasts alte Werkstatt mit dem Spiegel, Geräte frei umstellbar (Zettel 06)
+  - [ ] Telefonzelle, Briefkasten, Uhr und Mülleimer an bessere Plätze (Zettel 07, ihre Wahl)
+  - [ ] Zauber, Story und der Funke; stimmigerer Stil (Zettel 08, Gespräch)
+  - [ ] Torbogen in der Gasse mit Gartentor (`.scratch/backyard-oasis/issues/04b`); Kleidung und Frisuren der Passanten
+    (`.scratch/outfits/`, wartet auf ihre Bilder)
 - [ ] Projekt Glasanbau (Story): reparieren lassen (kaputter Zustand vorher, Zettel 07)
 - [ ] Projekt Gasse und Torbogen (Story): aufräumen lassen → der Garten gehört zur Bücherei, gestalten, Gäste kommen hinein
   (Reihenfolge mit dem Glasanbau frei wählbar)

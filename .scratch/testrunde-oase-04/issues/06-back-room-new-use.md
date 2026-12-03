@@ -1,0 +1,28 @@
+# 06 – Hinterzimmer: neue Aufgabe
+Status: ready-for-agent
+
+Seit es das Holzhäuschen gibt, braucht man das Hinterzimmer nicht mehr zum Schlafen. Ideen der Entwicklerin: öffnen (zur
+Bücherei), ein Lager, eine kleine Kaffeetheke (Etappe 9: Café), oder die Tür weg und kein Hinterzimmer mehr. Sie wünscht sich
+gern eine kreative Lösung von Claude – Vorschläge kommen in den Kommentar, die Entscheidung trifft sie.
+
+## Comments
+
+03.12.2026 (Claude): Vorschläge – wichtig auch für den größeren Glasanbau (Zettel 02), denn das Hinterzimmer ragt in ihn hinein:
+- **A – Teeküche mit Durchreiche:** Die Wand des Hinterzimmers zum Glasanbau bekommt eine Durchreiche (Fenster mit Brett).
+  Drinnen eine kleine Teeküche (Herd, Kessel, Regal mit Tassen) – später das Café aus Etappe 9: Gäste holen sich Tee und
+  setzen sich in den Glasanbau oder in den Garten. Verbindet Café, Glasanbau und Garten.
+- **B – Lager:** Regale mit Bücherkisten; die Lieferungen landen dort, man sieht, wie der Vorrat wächst. Praktisch, aber wenig
+  Zauber.
+- **C – Herr Quasts Werkstatt (Empfehlung):** Wenn das Bett ins Holzhäuschen umzieht, findet man hinter dem Bett einen alten,
+  verhängten Spiegel – den Spiegel aus dem Spielplan, aus dem kleine Wesen heimlich Bücher ausleihen. Das Hinterzimmer wird
+  Herrn Quasts Buchwerkstatt (Werkbank, Buchpresse, Leim, alte Bücher zum Reparieren) und der Ort, an dem die Geschichte
+  beginnt. Beantwortet zugleich ihren Wunsch nach Zauber und Story (Zettel 08). Lässt sich mit A verbinden (Durchreiche später).
+- **D – weg:** Tür zumauern, Hinterzimmer entfällt; der Glasanbau bekommt eine gerade Rückwand über die ganze Breite.
+03.12.2026 – Entscheidung der Entwicklerin: **Werkstatt mit Spiegel.** „Das müsste bedeuten, dass das schon vorher Werkstatt war
+und die Geräte entweder drin stehen oder man sie dann im Glasanbau findet und umplatzieren kann, sodass es frei gestaltbar ist.“
+- Das Hinterzimmer war schon immer Herrn Quasts Werkstatt: Die Werkstatt-Sachen (Werkbank, Buchpresse, Regal mit Leim und
+  Werkzeug, alte Bücher …) sind normale Möbel – sie stehen beim Start dort (oder im Glasanbau) und lassen sich im
+  Gestaltungsmodus frei umstellen, ins Lager legen oder woanders hinstellen.
+- Das Bett gibt es nur noch im Holzhäuschen (Spielstände mit Bett im Hinterzimmer: Bett ins Lager oder stehen lassen – klären).
+- Der alte Spiegel gehört zur Story (Zettel 08, „die kleinen Leser“).
+

@@ -234,7 +234,8 @@ func _spots() -> Dictionary:
 		"plaza": {"pos": Vector3(StreetLayout.alley_row_end_x() + 3.0, y, StreetLayout.HOUSE_FRONT - 0.6)},
 		"alley_end": {"pos": Vector3(alley_x, y, StreetLayout.alley_end_z() - 0.5)},
 		"garden": {"pos": Vector3(0.0, y, 13.4)},
-		"garden_door": {"pos": Vector3(0.66, -0.45, 7.2)},  # im Glasanbau neben der Gartentür (Zettel 04 der Oase)
+		"garden_door": {"pos": Vector3(0.4, -0.45, 8.0)},  # im Glasanbau neben der Gartentür (Zettel 04 der Oase)
+		"garden_swing": {"pos": Vector3(-1.67, -0.45, 9.02)},  # draußen vor der Gartentür, wo die Flügel aufgehen
 		"opposite_alley_end": {"pos": Vector3((opp.x + opp.y) / 2.0, y, StreetLayout.opposite_alley_end_z() + 0.5)},
 		"opposite_alley_mouth": {"pos": Vector3((opp.x + opp.y) / 2.0, y, StreetLayout.opposite_front_z() - 1.0)},
 	}
@@ -334,7 +335,7 @@ func _measure() -> void:
 		var player_gap := a.pos.distance_to(player) - a.radius * a.scale.x - StreetLife.PLAYER_RADIUS
 		_report.min_player_gap = minf(_report.min_player_gap, player_gap)
 		if player_gap < -0.02:
-			_report.player_bump.append("%s %.2f m (%s)" % [a.name, player_gap, _spot_name])
+			_report.player_bump.append("%s %.2f m bei %s (%s): %s" % [a.name, player_gap, a.pos, _spot_name, a.debug_text()])
 		# Wer auf der Bank sitzt, steckt mit den Beinen in ihrer Kollision und bewegt sich nicht
 		if a.get_action_type() == "sit":
 			_track[a] = [a.pos, 0.0]

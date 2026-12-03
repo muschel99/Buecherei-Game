@@ -255,8 +255,9 @@ var stream_fish_tunnel_chance: float = 0.12
 var stream_fish_away: Vector2 = Vector2(25.0, 70.0)
 ## Glühwürmchen nachts im Garten (Fireflies): Schwärme (Mitte x/z unter „Outside“, Halbmesser m), Glühwürmchen je Schwarm, Höhe über
 ## dem Boden (m, von … bis); sie leuchten ab DayCycle.night > fireflies_from (0 = Tag … 1 = Nacht).
-var fireflies_swarms: Array[Vector3] = [Vector3(3.2, 15.4, 1.6), Vector3(-3.5, 20.0, 1.8), Vector3(-9.0, 12.0, 1.5),
-	Vector3(8.2, 11.0, 1.4), Vector3(-0.5, 10.5, 1.4)]
+## Zwei Schwärme am Bach und einer am Baum mit der Rundbank; die an der Brücke (3.2, 15.4) und am Glasanbau (-0.5, 10.5) sind seit
+## der Testrunde nach Zettel 04 der Oase weg (Wunsch der Entwicklerin: „sieht überladen aus“).
+var fireflies_swarms: Array[Vector3] = [Vector3(-3.5, 20.0, 1.8), Vector3(8.2, 11.0, 1.4), Vector3(-9.0, 12.0, 1.5)]
 var fireflies_per_swarm: int = 22
 var fireflies_height: Vector2 = Vector2(0.3, 1.6)
 var fireflies_from: float = 0.55
@@ -286,9 +287,10 @@ var backyard_wall_into_cottage: float = 0.25
 ## Bücherei bis zur Außenkante der Vorderwand, Schenkel der abgeschrägten Ecken; Durchgang in der Ladenrückwand: Mitte (x) und
 ## lichte Breite (oben ein flacher Bogen). Das Modell baut tools/blender/build_storybook_conservatory.py (Maße über
 ## export_layout); Raum, Türen, Stufen und Kollision setzt scripts/rooms/conservatory.gd. Der Boden liegt auf Höhe des Gartens,
-## vom Durchgang führen halbrunde Stufen hinunter.
-var conservatory_x: Vector2 = Vector2(-1.85, 4.5)
-var conservatory_depth: float = 4.1
+## vom Durchgang führen halbrunde Stufen hinunter. Seit der Testrunde nach Zettel 04 der Oase größer (Wunsch der Entwicklerin:
+## mehr Platz zum Einrichten und für Gäste): rechts bis an die Außenkante des Hinterzimmers (6,83), 0,9 m tiefer in den Garten.
+var conservatory_x: Vector2 = Vector2(-1.85, 6.83)
+var conservatory_depth: float = 5.0
 var conservatory_chamfer: float = 1.2
 var conservatory_passage_x: float = 0.5
 var conservatory_passage_width: float = 2.4

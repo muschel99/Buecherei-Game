@@ -363,11 +363,26 @@ func _add_library_occluders() -> void:
 	var door_from := GameConfig.back_room_door_z - GameConfig.back_room_door_width / 2.0 - 0.1
 	var door_to := GameConfig.back_room_door_z + GameConfig.back_room_door_width / 2.0 + 0.1
 	var above := GameConfig.back_room_door_height + 0.1
-	var specs := [[Vector3(0.0, 1.6, 4.1), Vector3(6.0, 3.0, 0.15)],
-		[Vector3(3.1, 1.6, (-4.0 + door_from) / 2.0), Vector3(0.15, 3.0, door_from + 4.0)],
+	var specs := [[Vector3(3.1, 1.6, (-4.0 + door_from) / 2.0), Vector3(0.15, 3.0, door_from + 4.0)],
 		[Vector3(3.1, (above + 3.1) / 2.0, (door_from + door_to) / 2.0), Vector3(0.15, 3.1 - above, door_to - door_from)]]
 	if door_to < 3.9:
 		specs.append([Vector3(3.1, 1.6, (door_to + 4.0) / 2.0), Vector3(0.15, 3.0, 4.0 - door_to)])
+	# Rückwand: mit Loch am Bogen zum Glasanbau (seit der Testrunde nach Zettel 04 der Oase – sonst fehlte beim Durchschauen
+	# alles dahinter, wie früher am Hinterzimmer)
+	var conservatory: Conservatory = (room as Room).conservatory if room is Room else null
+	var arch: Rect2 = conservatory.passage_opening() if conservatory else Rect2()
+	if arch.size.x <= 0.0:
+		specs.append([Vector3(0.0, 1.6, 4.1), Vector3(6.0, 3.0, 0.15)])
+	else:
+		var left := arch.position.x - 0.1
+		var right := arch.end.x + 0.1
+		var top := arch.end.y + 0.1
+		if left > -3.0:
+			specs.append([Vector3((-3.0 + left) / 2.0, 1.6, 4.1), Vector3(left + 3.0, 3.0, 0.15)])
+		if right < 3.0:
+			specs.append([Vector3((right + 3.0) / 2.0, 1.6, 4.1), Vector3(3.0 - right, 3.0, 0.15)])
+		if top < 3.1:
+			specs.append([Vector3((left + right) / 2.0, (top + 3.1) / 2.0, 4.1), Vector3(right - left, 3.1 - top, 0.15)])
 	for spec in specs:
 		var box := BoxOccluder3D.new()
 		box.size = spec[1]

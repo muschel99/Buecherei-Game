@@ -10,3 +10,11 @@ Wunsch der Entwicklerin (24.11.2026): erst alles fertig bauen, die Sperren am En
 - Glasanbau mit zerbrochenen Scheiben und Efeu, Holzhäuschen morsch und verfallen.
 - Story (To-do-Zettel): Glasanbau reparieren und Gasse aufräumen/Torbogen reparieren lassen (Handwerker, kostet Taler, dauert
   eine Nacht; Reihenfolge frei), danach das Holzhäuschen. Ältere Spielstände: alles beginnt gesperrt.
+
+## Comments
+
+03.12.2026 (Entwicklerin, nach dem Test von Zettel 04): Solange der Garten nicht freigeschaltet ist, ist der Torbogen in der Gasse
+(Zettel 04b) eine zusammengestürzte Mauer – eine Ecke voller Steine, man sieht den Garten nicht. Dann darf auch die Tür im
+Glasanbau nicht in den Garten führen – oder man schaltet erst den Garten frei und danach den Glasanbau. Offen: Reihenfolge und
+wie die Tür bzw. der Garten bis dahin versteckt wird (gemeinsam überlegen).
+

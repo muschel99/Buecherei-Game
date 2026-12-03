@@ -27,7 +27,8 @@ extends Node
 ##                      Blickpunkts am nächsten ist (aus so vielen Metern, schräg von vorn)
 ##   --focus_vehicle    dasselbe für das nächste Fahrzeug (Fahrrad, Auto, Lieferwagen)
 ##   --focus_cat, --focus_bird  dasselbe für die nächste Katze bzw. den nächsten sitzenden Vogel (seit Etappe 6g);
-##                      --cats = Katzen kommen gleich und oft (--enter=<0..1>), --door_open = Ladentür offen,
+##                      --cats = Katzen kommen gleich und oft (--enter=<0..1>), --door_open = Ladentür offen
+##                      (--garden_door_open = Gartentür des Glasanbaus offen),
 ##                      --bird_area=ground|birdhouse|lamp|perch = Vögel nur dorthin, --no_animals = ohne Tiere
 ##   --focus_cross      dasselbe für einen Passanten, der gerade über die Straße geht
 ##   --focus_fish       dasselbe für den nächsten Fisch im Bach (bleibt für die Bilder stehen)
@@ -432,6 +433,11 @@ func _prepare_street_life() -> void:
 		var door := get_tree().get_first_node_in_group("doors") as Door
 		if door:
 			door.set_open(true)
+	if _args.has("garden_door_open"):
+		# Gartentür des Glasanbaus offen (seit der Testrunde nach Zettel 04 der Oase: sie geht nach außen auf)
+		var garden_doors := get_tree().root.find_child("GardenDoors", true, false) as ConservatoryDoors
+		if garden_doors:
+			garden_doors.set_open(true)
 	if _args.has("bird_area"):
 		# Vögel nur an diese Art Platz schicken (ground, birdhouse, lamp, perch)
 		var area := String(_args.bird_area)

@@ -20,7 +20,8 @@ const MAX_HEIGHT := 2.6
 var _lawn: Array[Rect2] = []
 ## Was frei bleibt, je mit Hinweis für den Gestaltungsmodus: {"line": PackedVector2Array, "half": float}, {"circle": Vector2,
 ## "radius": float}, {"poly": PackedVector2Array} oder {"box": Rect2, "xform": Transform2D (Lage des Rechtecks)}; dazu "text" und
-## "solid" = true, wenn man dort auch nicht gehen kann (Bauten, Beete – fürs Wegenetz)
+## "solid" = true, wenn man dort auch nicht gehen kann (Bauten, Beete – fürs Wegenetz), "clear" = true: was ein älterer Spielstand
+## dort stehen hat, kommt nach dem Laden ins Lager (clear_buildings)
 var _keep_free: Array[Dictionary] = []
 
 
@@ -99,7 +100,7 @@ func _add_buildings() -> void:
 	var ch := GameConfig.conservatory_chamfer
 	_keep_free.append({"poly": PackedVector2Array([Vector2(x.x, z0), Vector2(x.x, z1 - ch), Vector2(x.x + ch, z1),
 		Vector2(x.y - ch, z1), Vector2(x.y, z1 - ch), Vector2(x.y, z0)]), "text": "Den Glasanbau gestaltest du von drinnen.",
-		"solid": true})
+		"solid": true, "clear": true})
 	_keep_free.append({"box": BackRoom.back_area().grow(0.2), "xform": Transform2D.IDENTITY, "text": "Zu nah an der Wand."})
 	_keep_free.append({"poly": StreetLayout.backyard_cottage_corners(), "text": "Das Häuschen richtest du von drinnen ein.",
 		"solid": true})
@@ -143,6 +144,9 @@ func _add_paths(pub_back: float) -> void:
 	var s1 := door + out * 0.8
 	_keep_free.append({"line": PackedVector2Array([door, s1, Vector2(s1.x - 0.55, s1.y + 0.2), Vector2(mid + 1.5, s1.y + 0.3)]),
 		"half": 0.7, "text": "Der Weg zur Tür bleibt frei."})
+	# die Flügel gehen nach außen auf (je 0,65 m breit): vor der Tür bleibt ihr Schwenkbereich frei
+	_keep_free.append({"line": PackedVector2Array([door, door + out * 0.75]), "half": 0.85, "text": "Hier gehen die Türen auf.",
+		"clear": true})
 	# Rundbank um den Baum, Vogeltränke dahinter, Trittsteine und der Weg aus der Gasse zur Bank (Spaziergänger, Alley)
 	var tree := StreetLayout.garden_tree()
 	var lane_x := StreetPaths.library_alley_points()[1].x
@@ -203,6 +207,42 @@ var _furniture_dirty := true
 func attach_room(room: Room) -> void:
 	outdoor = room
 	room.layout_changed.connect(_on_layout_changed)
+
+
+## Nach dem Laden (Room.load_save_data): Was in einem älteren Spielstand im Garten dort steht, wo jetzt der Glasanbau steht oder
+## seine Tür aufgeht (seit der Testrunde nach Zettel 04 der Oase ist er größer und die Tür geht nach außen auf), kommt ins Lager –
+## mit einem Hinweis. Geprüft werden der Fußpunkt und die Ecken des Umrisses (Zonen mit "clear").
+func clear_buildings() -> void:
+	if outdoor == null:
+		return
+	var moved := 0
+	for item in outdoor.get_placed_furniture():
+		if item.data == null or item.data.is_fixed or item.support_uid > 0 or not on_lawn(item.global_position):
+			continue
+		if not _hits_building(item):
+			continue
+		Inventory.add_furniture(item.data.get_id(), 1, item.variant)
+		for dependent in outdoor.get_dependents(item):
+			if dependent.data:
+				Inventory.add_furniture(dependent.data.get_id(), 1, dependent.variant)
+		outdoor.remove_furniture(item)
+		moved += 1
+	if moved > 0:
+		Notice.post(self, "Aus dem Weg ins Lager gelegt (Garten): %d" % moved)
+
+
+func _hits_building(item: PlacedFurniture) -> bool:
+	var box := Conservatory.visual_bounds(item)
+	var points: Array[Vector3] = [item.global_position]
+	if box.size != Vector3.ZERO:
+		for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
+			points.append(box.position + Vector3(box.size.x * corner.x, 0.0, box.size.z * corner.y))
+	for point in points:
+		var local := to_local(point)
+		for zone in _keep_free:
+			if zone.get("clear", false) and _in_zone(zone, Vector2(local.x, local.z)):
+				return true
+	return false
 
 
 func _on_layout_changed() -> void:
@@ -286,14 +326,16 @@ func _ensure_nav() -> void:
 					_nav.set_point_solid(Vector2i(x, y), true)
 
 
-## Möbel, die im Garten auf dem Rasen stehen (nicht auf anderen Möbeln, nicht vor der Bücherei oder in der Gasse).
+## Möbel, die im Garten auf dem Rasen stehen (nicht auf anderen Möbeln, nicht vor der Bücherei oder in der Gasse, nicht auf der
+## Veranda des Holzhäuschens – das gehört der Spielfigur allein, seit der Testrunde nach Zettel 04 der Oase).
 func garden_furniture() -> Array[PlacedFurniture]:
 	if _furniture_dirty:
 		_furniture_dirty = false
 		_furniture.clear()
 		if outdoor:
 			for item in outdoor.get_placed_furniture():
-				if item.data and item.support_uid <= 0 and on_lawn(item.global_position):
+				if item.data and item.support_uid <= 0 and on_lawn(item.global_position) \
+						and not outdoor.in_build_frame(item.global_position):
 					_furniture.append(item)
 	var result: Array[PlacedFurniture] = []
 	# erst prüfen, dann typisieren (ein gelöschtes Möbelstück in einer typisierten Schleife hält Godot 4.6 an)

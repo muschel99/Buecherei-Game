@@ -170,13 +170,18 @@ def plinth(M, C, rnd):
             spans = [(0.0, L / 2 - DOOR["w"] / 2 - 0.02), (L / 2 + DOOR["w"] / 2 + 0.02, L)]
         for a, b in spans:
             for row, (z0, z1) in enumerate(((GROUND, GROUND + 0.25), (GROUND + 0.25, 0.0))):
-                x = a + (0.13 if row else 0.0)
-                while x < b - 0.06:
-                    wdt = min(rnd.uniform(0.3, 0.5), b - x)
-                    if wdt > 0.08:
-                        p.box((x + wdt / 2, (z0 + z1) / 2, 0.03 + rnd.uniform(-0.01, 0.01)), (wdt - 0.025, z1 - z0 - 0.022, 0.12), step=1,
-                              dent=0.012, turn=(rnd.uniform(-1.5, 1.5), rnd.uniform(-1.5, 1.5), 0), matrix=fm)
+                # die obere Reihe beginnt mit einem kurzen Stein (Fugen versetzt, aber keine Lücke an der Ecke – vorher blieben
+                # dort 13 cm offen, Testrunde nach Zettel 04 der Oase); der letzte Stein reicht bis ans Ende
+                x = a
+                k = 0
+                while b - x > 0.03:
+                    wdt = rnd.uniform(0.15, 0.25) if row and k == 0 else rnd.uniform(0.3, 0.5)
+                    if b - (x + wdt) < 0.15:
+                        wdt = b - x
+                    p.box((x + wdt / 2, (z0 + z1) / 2, 0.03 + rnd.uniform(-0.01, 0.01)), (wdt - 0.025, z1 - z0 - 0.022, 0.12), step=1,
+                          dent=0.012, turn=(rnd.uniform(-1.5, 1.5), rnd.uniform(-1.5, 1.5), 0), matrix=fm)
                     x += wdt
+                    k += 1
     p.build()
 
 

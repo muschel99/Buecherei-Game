@@ -59,7 +59,8 @@ RAIL = 0.26                     # Oberkante der unteren Schwelle (dort beginnt d
 TRANSOM = (1.6, 1.66)           # Kämpfer (darüber die Oberlichter) = Oberkante der Tür
 PLATE = (1.95, 2.05)            # Rähm (Balken oben auf den Wänden)
 EAVES = PLATE[1]                # Unterkante der Sparren über der Wandmitte
-PITCH = math.radians(20.0)      # alle Dachflächen gleich steil (Walmdach)
+PITCH = math.radians(15.0)      # alle Dachflächen gleich steil (Walmdach; seit dem größeren Anbau flacher, damit der First unter
+                                # dem Gesims der Bücherei und dem Zinkdach des Hinterzimmers bleibt)
 TAN, COS, SIN = math.tan(PITCH), math.cos(PITCH), math.sin(PITCH)
 RAFTER = (0.055, 0.08)          # Sparren (Breite, Höhe)
 GLASS_T = 0.008
@@ -73,6 +74,11 @@ SILL = FLOOR + 0.01             # Oberkante der Schwelle
 LEAF_W = DOOR_HW - 0.004        # Türflügel (zwei)
 LEAF_H = TRANSOM[0] - SILL - 0.008
 LEAF_T = 0.045
+## Die Flügel gehen nach außen auf (seit der Testrunde nach Zettel 04 der Oase): Drehachse an der äußeren Ecke der Türpfosten
+## (2 mm vor ihrer Außenseite), der Flügel 2 mm neben der Achse und mit seiner Außenseite 2 mm hinter der der Pfosten
+HINGE_W = 0.045 + 0.002
+LEAF_GAP = 0.002
+LEAF_IN = LEAF_T / 2 + 0.004
 PASS_HW = PASS_W / 2            # Durchgang in der Rückwand der Bücherei (lichte halbe Breite)
 SPRING = 2.0                    # Kämpferhöhe des Bogens (Ladenboden = 0)
 RISE = 0.45                     # Stich des Bogens
@@ -474,9 +480,8 @@ def floor(M, C):
                 region = FLOOR_RIGHT
             else:
                 continue
-            cx, cz = (xa + xb) / 2, (za + zb) / 2
-            if on_steps(cx, cz, 2, -0.02):
-                continue     # ganz unter den Stufen
+            # (die Fliesen gehen unter den Stufen durch – die Stufen stehen auf dem Fliesenboden; vorher fehlten die Fliesen mit der
+            # Mitte unter den Stufen, an der Rundung blieben Löcher im Boden, Testrunde nach Zettel 04 der Oase)
             cell = [(xa + gap / 2, za + gap / 2), (xb - gap / 2, za + gap / 2), (xb - gap / 2, zb - gap / 2), (xa + gap / 2, zb - gap / 2)]
             piece = dedupe(clip_convex(cell, region))
             if len(piece) < 3 or abs(area(piece)) < 0.0004:
@@ -488,13 +493,6 @@ def floor(M, C):
     t.build()
 
 
-def on_steps(x, z, k, margin=0.0):
-    """Liegt der Punkt innerhalb der Vorderkante der Stufe k (0 = Podest)?"""
-    dx = (x - PASS_X) / (STEP_RX[k] + margin)
-    dz = (z - SKIN) / (STEP_RZ[k] + margin)
-    return z >= SKIN and dx * dx + dz * dz <= 1.0
-
-
 def steps(M, C):
     """Halbrunde Stufen aus Sandstein vom Durchgang hinunter: Podest auf Ladenhöhe, zwei Stufen, dann der Boden."""
     st = Body("Stufen innen", M["steps"], C["inside"], seed=13, vary=0.07, bevel=0.012)
@@ -504,7 +502,7 @@ def steps(M, C):
         pts = [(PASS_X + rx * math.cos(math.pi * j / 28), back + (rz - 0.004 * k) * math.sin(math.pi * j / 28)) for j in range(29)]
         if area(pts) < 0:
             pts = list(reversed(pts))
-        bottom = FLOOR - 0.06 - 0.01 * k
+        bottom = FLOOR - 0.002 - 0.002 * k    # auf dem Fliesenboden (2 mm hinein, keine Fläche in derselben Ebene)
         st.slab(flat(pts), STEP_Y[k] - bottom, Matrix.Translation((0, 0, bottom)), dent=0.003)
     st.build()
 
@@ -821,8 +819,9 @@ def ridge_x():
 def door_leaf_model(M):
     """Ein Türflügel als eigene .glb (DOOR_GLB): weißer Rahmen, unten eine Füllung mit erhabenem Feld, darüber Glas mit Sprossen
     (2 × 4 Scheiben), Messing-Drücker auf beiden Seiten, drei Scharnierrollen. Beide Seiten gleich – das Spiel nimmt denselben
-    Flügel zweimal (einmal um 180° gedreht). Koordinaten wie unter dem Scharnier im Spiel: Flügel von x = -LEAF_W bis 0
-    (Scharnier bei x = 0), Unterkante z = 0,004, Mitte der Dicke y = 0."""
+    Flügel zweimal (einmal gespiegelt). Koordinaten des Flügels: von x = -LEAF_W bis 0, Unterkante z = 0,004, Mitte der Dicke
+    y = 0, Außenseite (Garten) -y; die Scharnierrollen sitzen an der Drehachse (x = LEAF_GAP, y = -LEAF_IN), wo das Spiel den
+    Flügel aufhängt."""
     coll = SB.collection("Türflügel")
     xl, xr = -LEAF_W, 0.0
     z0 = 0.004
@@ -866,7 +865,7 @@ def door_leaf_model(M):
         br.tube([base_p + d * 0.005, base_p + d * 0.04], 0.008, segs=8)
         br.tube([base_p + d * 0.04, base_p + d * 0.045 + Vector((0.11, 0, -0.004))], 0.008, segs=8, round_ends=True)
     for zz in (0.25, 1.0, 1.75):
-        br.tube([(0.004, 0.0, z0 + zz - 0.045), (0.004, 0.0, z0 + zz + 0.045)], 0.009, segs=10, round_ends=True)
+        br.tube([(LEAF_GAP, -LEAF_IN, z0 + zz - 0.045), (LEAF_GAP, -LEAF_IN, z0 + zz + 0.045)], 0.009, segs=10, round_ends=True)
     br.build()
     objs = [o for o in coll.objects if o.type == "MESH"]
     bad = [(o.name, k) for o in objs for k in [SB.non_manifold(o)] if k]
@@ -915,7 +914,9 @@ def room_info(top):
         "center": pts(CENTER), "door_segment": DOOR_SEG,
         "wall": WALL, "skin": SKIN, "floor": FLOOR, "ground": GROUND, "found": FOUND, "eaves": EAVES, "top": round(top or 3.3, 4),
         "door": {"center": [round(door_c[0], 5), round(door_c[1], 5)], "yaw": round(door_yaw, 4), "half": DOOR_HW, "jamb": JAMB,
-                 "from": round(j1, 5), "to": round(j2, 5), "sill": SILL, "head": TRANSOM[0], "leaf": [LEAF_W, LEAF_H, LEAF_T]},
+                 "from": round(j1, 5), "to": round(j2, 5), "sill": SILL, "head": TRANSOM[0], "leaf": [LEAF_W, LEAF_H, LEAF_T],
+                 # Drehachse vor der Wandmitte, Abstand des Flügels von ihr (quer, nach innen) – die Flügel gehen nach außen auf
+                 "hinge": [HINGE_W, LEAF_GAP, round(LEAF_IN, 4)]},
         "passage": [PASS_X, PASS_HW, SPRING, RISE, ARCHITRAVE],
         "stairs": {"x": PASS_X, "z": SKIN, "rx": STEP_RX, "rz": STEP_RZ, "y": STEP_Y},
         "bump": [BUMP_X, BUMP_Z, BUMP_PX, BUMP_PZ],

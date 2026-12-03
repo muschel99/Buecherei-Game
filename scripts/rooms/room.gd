@@ -521,10 +521,8 @@ func is_inside_build_area(world_position: Vector3) -> bool:
 	for extra in extra_build_areas:
 		if extra.has_point(Vector2(local.x, local.z)):
 			return true
-	for frame in extra_build_frames:
-		var in_frame := (frame.xform as Transform3D).affine_inverse() * local
-		if (frame.rect as Rect2).has_point(Vector2(in_frame.x, in_frame.z)) and absf(in_frame.y) < 0.6:
-			return true
+	if in_build_frame(world_position):
+		return true
 	if garden and garden.has_build_point(world_position):
 		return true
 	if not build_area.has_point(Vector2(local.x, local.z)):
@@ -533,6 +531,16 @@ func is_inside_build_area(world_position: Vector3) -> bool:
 	var along_x := local.x - build_area.position.x
 	var along_z := local.z - build_area.position.y
 	return along_x + along_z >= _corner_cut
+
+
+## Liegt der Punkt auf einer der gedrehten Flächen (extra_build_frames, z. B. der Veranda des Holzhäuschens)?
+func in_build_frame(world_position: Vector3) -> bool:
+	var local := to_local(world_position)
+	for frame in extra_build_frames:
+		var in_frame := (frame.xform as Transform3D).affine_inverse() * local
+		if (frame.rect as Rect2).has_point(Vector2(in_frame.x, in_frame.z)) and absf(in_frame.y) < 0.6:
+			return true
+	return false
 
 
 ## Warum hier nichts stehen darf (der Punkt liegt außerhalb der Fläche): im Garten ein genauer Grund (Weg, Bach, Beet …).
@@ -752,6 +760,8 @@ func load_save_data(save_data: Dictionary) -> void:
 	loose_books.load_save_data(save_data.get("loose_books", []))
 	if outdoor:
 		_settle_on_supports()
+		if garden:
+			garden.clear_buildings()   # was jetzt im größeren Glasanbau oder vor seiner Tür stünde, kommt ins Lager
 		layout_changed.emit()
 		return
 	_load_walls(save_data)
