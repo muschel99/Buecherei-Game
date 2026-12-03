@@ -79,4 +79,10 @@ diesem Plan aufgegangen.
   gehen um Gartenmöbel herum und setzen sich darauf), Bücherei-Gäste gehen durch die Gartentür des Glasanbaus hinaus und lesen
   auf Gartenmöbeln (`GardenDoorLink`, `GameConfig.visitor_garden_chance`). Prüfen: `street_life_check … --garden_decor
   --garden_read --visitors=6 --only=garden,garden_door`, Testbilder `screenshots.sh --garden`.
-- **Nächster Schritt:** Möbel für Garten und Wohnhaus, Zauber (Zettel 06) – vorher ihr Test von Zettel 04 und 03b.
+- 03.12.2026: Ihr Test von Zettel 04 → Testrunde `.scratch/testrunde-oase-04/` (Zettel 01–08). Erste Runde erledigt: Durchblick
+  im Bogen (Verdecker mit Loch), Glasanbau größer (rechts bis an die Seite des Hinterzimmers, 0,9 m tiefer, Dach 15°), Fliesen
+  unter den Stufen, Gartentür nach außen (Prüfstelle `garden_swing`, Bildtour `--garden_door_open`), alte Gartenmöbel im Anbau ins
+  Lager, Glühwürmchen nur am Wasser und am Baum, Loch in der Steinreihe zu, Veranda nur für die Spielfigur. Neu: Zettel 04b
+  (Torbogen mit Gartentor in der Gasse).
+- **Nächster Schritt:** Rest der Testrunde (Rückseite der Bücherei, Werkstatt im Hinterzimmer, Plätze der Straßenmöbel, Zauber
+  und Funke), danach Möbel für Garten und Wohnhaus, Zauber (Zettel 06).
