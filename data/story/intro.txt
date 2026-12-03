@@ -27,7 +27,9 @@ Kommen Sie, ich zeige Ihnen alles!
 Alles andere richten Sie ganz nach Ihrem Geschmack ein. Ich bin schon gespannt!
 
 == hinterzimmer
-@hintertuer Da hinten ist ein kleines Zimmer mit einem Bett – falls es abends mal spät wird.
+@hintertuer Da hinten war Herrn Quasts Werkstatt. Dort hat er alte Bücher wieder heil gemacht.
+Den alten Spiegel darin hatte er immer mit einem Tuch verhängt. Warum, hat er nie verraten …
+Geschlafen hat er im kleinen Holzhäuschen im Garten – das gehört jetzt auch Ihnen.
 
 == eingang
 @rueckgabe Hier neben der Tür ist der Einwurf für den Rückgabekasten. Dort werfen Ihre Gäste die Bücher ein, wenn sie sie zurückbringen.

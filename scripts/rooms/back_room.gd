@@ -9,6 +9,9 @@ extends Node3D
 ## Room.extra_build_areas, Room.add_hang_walls), Leisten, Holzbalken unter der Rückwand des Modegeschäfts, Dachfenster mit
 ## Tageslicht, Außenhaut des Teils hinter dem Modegeschäft. Besucher kommen nie hinein (sie planen nur Wege im Laden).
 ## Ältere Spielstände: Was im alten Hinterzimmer hinter dem Laden stand, zieht um (migrate_old_area).
+## Seit der Testrunde nach Zettel 04 der Oase ist das Zimmer Herrn Quasts alte Buchwerkstatt (Werkbank, Buchpresse, Werkzeugbrett,
+## Werkstattregal, der alte Spiegel – normale Möbel aus der Szene, frei umstellbar); geschlafen wird im Holzhäuschen. Spielstände
+## von vorher bekommen die Werkstatt einmal (add_workshop).
 
 const FLOOR_MAT := preload("res://assets/materials/floor_wood.tres")
 const WALL_MAT := preload("res://assets/materials/wall_plaster.tres")
@@ -31,7 +34,12 @@ const OLD_AREA := Rect2(0.0, 4.2, 3.0, 4.0)
 const LINING := 0.025
 const ARCHITRAVE := 0.08
 
+## id des alten Betts, das bis zur Werkstatt hier stand (jetzt ein normales Möbel, nicht mehr im Shop)
+const OLD_BED_ID := "bed_backroom"
+
 var room: Room
+## Was beim neuen Spiel im Zimmer steht (aus der Szene gemerkt, für add_workshop): je {data, variant, transform, uid, support_uid}
+var _workshop: Array[Dictionary] = []
 ## Mauerwerk der Außenhaut (färbt sich nach der Wahl „Rückwand“ um)
 var _skins: Array[MeshInstance3D] = []
 
@@ -167,7 +175,7 @@ func clear_doorway() -> void:
 	for item in room.get_placed_furniture():
 		if item.data == null or item.data.is_fixed or item.data.is_essential or item.support_uid > 0:
 			continue
-		var box := _visual_bounds(item)
+		var box := Conservatory.visual_bounds(item)
 		if box.size == Vector3.ZERO:
 			continue
 		var blocked := false
@@ -209,26 +217,63 @@ func migrate_old_area() -> void:
 			% (moved + books))
 
 
+## Merkt sich die Werkstatt aus der Szene (Room._ready, bevor ein Spielstand die Möbel ersetzt).
+func remember_workshop() -> void:
+	_workshop.clear()
+	for item in _items_inside():
+		_workshop.append({"data": item.data, "variant": item.variant, "transform": item.global_transform, "uid": item.uid,
+			"support_uid": item.support_uid})
+
+
+## Spielstände von vor der Werkstatt (einmal, Room merkt sich „workshop“): Das alte Bett kommt ins Lager. Ist das Zimmer dann
+## leer, steht die Werkstatt an ihren Plätzen aus der Szene, sonst liegt sie im Lager – mit einem Hinweis.
+func add_workshop() -> void:
+	var bed_moved := false
+	for item in _items_inside():
+		if is_instance_valid(item) and item.data.get_id() == OLD_BED_ID and item.support_uid == 0:
+			_to_storage(item)
+			bed_moved = true
+	var occupied := not _items_inside().is_empty()
+	var placed := {}  # uid in der Szene -> neu aufgestelltes Möbel (für das, was darauf steht)
+	var stored := 0
+	for entry: Dictionary in _workshop:
+		var data: FurnitureData = entry.data
+		var id := data.get_id()
+		if data.is_essential and (room.count_placed(id) > 0 or Inventory.get_total_count(id) > 0):
+			continue
+		var support: PlacedFurniture = placed.get(int(entry.support_uid))
+		if occupied or (int(entry.support_uid) > 0 and support == null):
+			Inventory.add_furniture(id, 1, str(entry.variant))
+			stored += 1
+			continue
+		placed[int(entry.uid)] = room.add_furniture(data, entry.transform, support, str(entry.variant))
+	var text := "Herrn Quasts alte Werkstatt ist wieder im Hinterzimmer."
+	if stored > 0:
+		text = "Herrn Quasts alte Werkstatt-Sachen liegen im Lager (Werkbank, Presse, Regal …)."
+	if bed_moved:
+		text += " Das Bett von dort liegt im Lager – geschlafen wird jetzt im Holzhäuschen im Garten."
+	Notice.post(self, text)
+
+
+## Möbel, die im Zimmer stehen oder hängen.
+func _items_inside() -> Array[PlacedFurniture]:
+	var result: Array[PlacedFurniture] = []
+	var area := back_area().grow(0.05)
+	for item in room.get_placed_furniture():
+		if item.data == null or not is_instance_valid(item):
+			continue
+		var local := room.to_local(item.global_position)
+		if area.has_point(Vector2(local.x, local.z)):
+			result.append(item)
+	return result
+
+
 func _to_storage(item: PlacedFurniture) -> void:
 	Inventory.add_furniture(item.data.get_id(), 1, item.variant)
 	for dependent in room.get_dependents(item):
 		if dependent.data:
 			Inventory.add_furniture(dependent.data.get_id(), 1, dependent.variant)
 	room.remove_furniture(item)
-
-
-func _visual_bounds(node: Node3D) -> AABB:
-	var result := AABB()
-	var first := true
-	for child in node.find_children("*", "VisualInstance3D", true, false):
-		var visual := child as VisualInstance3D
-		var box := visual.global_transform * visual.get_aabb()
-		if first:
-			result = box
-			first = false
-		else:
-			result = result.merge(box)
-	return result
 
 
 func _box(box_name: String, center: Vector3, size: Vector3, material: Material) -> CSGBox3D:

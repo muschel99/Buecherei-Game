@@ -2,7 +2,7 @@
 
 Aufruf (Terminal, im Projektordner):
     blender -b --factory-startup --python tools/blender/build_storybook_furniture.py -- [<id> …]
-        [--style=dark_academia|minimalist|country|neutral|fixtures] [--force] [--adopt] [--list]
+        [--style=dark_academia|minimalist|country|neutral|fixtures|outdoor|workshop] [--force] [--adopt] [--list]
 
 Ohne ids: alle Objekte (bzw. alle eines Stils). Je Objekt entstehen:
     assets/models/furniture/<id>.glb              Spiel-Modell (Teile je Material zusammengefasst)
@@ -32,7 +32,7 @@ import furniture_dark_academia  # noqa: E402
 STYLES = {
     "dark_academia": furniture_dark_academia.ITEMS,
 }
-for _name in ("minimalist", "country", "neutral", "fixtures", "outdoor"):
+for _name in ("minimalist", "country", "neutral", "fixtures", "outdoor", "workshop"):
     try:
         STYLES[_name] = __import__("furniture_" + _name).ITEMS
     except ImportError:

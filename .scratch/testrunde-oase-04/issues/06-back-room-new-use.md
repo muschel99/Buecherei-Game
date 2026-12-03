@@ -1,5 +1,5 @@
 # 06 – Hinterzimmer: neue Aufgabe
-Status: ready-for-agent
+Status: done
 
 Seit es das Holzhäuschen gibt, braucht man das Hinterzimmer nicht mehr zum Schlafen. Ideen der Entwicklerin: öffnen (zur
 Bücherei), ein Lager, eine kleine Kaffeetheke (Etappe 9: Café), oder die Tür weg und kein Hinterzimmer mehr. Sie wünscht sich
@@ -42,3 +42,16 @@ und die Geräte entweder drin stehen oder man sie dann im Glasanbau findet und u
    steht dort schon anderes, kommen die Werkstatt-Sachen ins Lager (mit Hinweis). Das alte Bett bleibt ein normales Möbel
    (umstellbar, nicht mehr im Shop).
 4. Texte: Maklerin („Da hinten ist Herrn Quasts alte Werkstatt …“), Aufgabe „schlafen“ und Tipp → Holzhäuschen.
+
+03.12.2026: Erledigt.
+- Neue Möbel (`tools/blender/furniture_workshop.py`, `tools/build_furniture.sh --style=workshop`): Werkbank (Vorderzange,
+  alte Bücher unten), Buchpresse (zwei Bücher darin), Werkzeugbrett (Wand: Hammer, Schere, Garnrollen, Bord mit Leimtopf,
+  Pinseln, Papier), Werkstattregal (Papierrollen, Leimtöpfe, Kästchen; oben frei), Alter Spiegel (verhängt, fest zur
+  Bücherei gehörig, nicht verkaufbar, aber umstellbar). Alle im Shop außer dem Spiegel.
+- Neues Spiel: die Werkstatt steht im Hinterzimmer (Szene), dazu ein Bücherstapel auf der Werkbank; kein Bett mehr dort.
+- Ältere Spielstände (einmal, Merker „workshop“ im Spielstand des Ladens): altes Bett ins Lager (jetzt „Altes Bett“, normales
+  Möbel, nicht mehr im Shop); Zimmer sonst leer → Werkstatt an ihre Plätze, sonst ins Lager; Hinweis dazu.
+- Texte: Maklerin erzählt von der Werkstatt, dem verhängten Spiegel und dem Holzhäuschen; Aufgabe und Tipp „schlafen“ → Holzhäuschen.
+- Nebenbei behoben: Lampen in der Nähe der Hinterzimmer-Tür (und der Gartentür) kamen beim Laden ins Lager, weil ihr Licht
+  als Größe zählte (`Conservatory.visual_bounds` zählt nur noch sichtbare Körper).
+

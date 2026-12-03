@@ -620,9 +620,11 @@ ITEMS = [
     dict(id="photo_frame", name="Bilderrahmen zum Hinstellen", category="deco", sub="picture", price=12,
          desc="Ein kleiner Holzrahmen mit Stütze und einem Foto von einer Sommerwiese.",
          styles=STYLE, place=["surface", "floor"], adopt=True, build=build_photo_frame, variants=wood_variants()),
-    dict(id="bed_backroom", name="Bett", category="seating", sub="bed", price=0,
-         desc="Das gemütliche Bett im Hinterzimmer – hier schläft man nachts, bis der nächste Morgen beginnt.",
-         styles=STYLE, place="floor", essential=True, fixed=True, lie=True, build=build_bed,
+    # stand bis zur Testrunde nach Zettel 04 der Oase fest im Hinterzimmer; seitdem ein normales Möbel (ältere Spielstände legen
+    # es ins Lager), nicht mehr im Shop – geschlafen wird im Holzhäuschen
+    dict(id="bed_backroom", name="Altes Bett", category="seating", sub="bed", price=0, unlocked=False,
+         desc="Herrn Quasts altes Bett aus dem Hinterzimmer – man kann darin schlafen, wo immer es steht.",
+         styles=STYLE, place="floor", lie=True, build=build_bed,
          variants=[("blue", "Hellblau", {"quilt": (0.62, 0.72, 0.84)}), ("rose", "Rosé", {"quilt": (0.88, 0.68, 0.66)}),
                    ("sage", "Salbei", {"quilt": (0.66, 0.74, 0.6)}), ("butter", "Butter", {"quilt": (0.94, 0.84, 0.58)})]),
     dict(id="open_sign", name="Türschild „Geöffnet“", category="deco", sub="picture", price=15,

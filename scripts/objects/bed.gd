@@ -1,5 +1,5 @@
 extends Node3D
-## Bett im Hinterzimmer (seit Etappe 7): E = schlafen. Erlaubt von GameConfig.sleep_from_hour bis sleep_until_hour (über
+## Bett (seit Etappe 7; erst im Hinterzimmer, seit der Testrunde nach Zettel 04 der Oase im Holzhäuschen): E = schlafen. Erlaubt von GameConfig.sleep_from_hour bis sleep_until_hour (über
 ## Mitternacht) und nur, wenn kein Besucher mehr im Laden ist. Dann wird das Bild langsam dunkel, die Uhr springt auf
 ## GameConfig.clock_morning_hour (GameClock.sleep_until – der Notizzettel des Vortags erscheint), und es wird wieder hell.
 ## Tagsüber steht neben E „Nicht müde“ (und es passiert nichts).

@@ -198,4 +198,4 @@ Jeder Ausweis hat eine Stempelkarte mit zehn Feldern. Ist sie voll, bekommt der 
 Ausgeliehene Bücher kommen nach ein bis drei Tagen über den Rückgabekasten zurück. Ist er voll, liegen sie auf der Theke.
 
 == Schlafen
-Im Hinterzimmer hinter der Theke steht dein Bett. Ab 20 Uhr – wenn kein Besucher mehr da ist – kannst du dich mit <E> schlafen legen und wachst um 6 Uhr wieder auf.
+Im Holzhäuschen im Garten steht dein Bett. Ab 20 Uhr – wenn kein Besucher mehr da ist – kannst du dich mit <E> schlafen legen und wachst um 6 Uhr wieder auf.

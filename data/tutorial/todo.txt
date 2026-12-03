@@ -17,7 +17,7 @@
 #   guest_waiting  ein Gast hat an der Theke geklingelt   desk_open      „Bedienen“ an der Theke
 #   card_read      Ausweis im Kartenleser                 books_scanned  alle Bücher gescannt
 #   guest_served   einen Gast an der Theke bedient        talked         mit jemandem geredet
-#   sat_down       sich hingesetzt                        slept          im Hinterzimmer geschlafen
+#   sat_down       sich hingesetzt                        slept          im Bett geschlafen        
 #   order          etwas bestellt                         wish           einen Wunsch erfüllt
 # Zeilen mit # sind Notizen.
 
@@ -45,4 +45,4 @@ guest_served | Ausweis, Bücher und Tüte nacheinander anklicken | book_place
 == Ankommen in der Straße
 talked | Mit jemandem plaudern | interact
 sat_down | Im Sessel ein Weilchen sitzen | interact
-slept | Abends im Hinterzimmer schlafen gehen
+slept | Abends im Holzhäuschen schlafen gehen

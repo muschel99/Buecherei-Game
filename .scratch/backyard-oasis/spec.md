@@ -87,5 +87,8 @@ diesem Plan aufgegangen.
 - 03.12.2026: Testrunde Zettel 03 erledigt – Rückseite der Bücherei: oben zwei Fenster aus der Fassade
   (`FacadeLayout.BACK_WINDOWS`), Reihe „Rückwand“ im Reiter „Glasanbau“ (Kategorie `back_wall`, Rolle `facade_back_wall` im
   Kern), im Glasanbau keine Putzflecken (`LibraryFacade.sheltered`).
-- **Nächster Schritt:** Rest der Testrunde (Werkstatt im Hinterzimmer, Plätze der Straßenmöbel, Zauber und Funke), danach Möbel
-  für Garten und Wohnhaus, Zauber (Zettel 06).
+- 03.12.2026: Testrunde Zettel 06 erledigt – das Hinterzimmer ist Herrn Quasts alte Buchwerkstatt (`furniture_workshop.py`:
+  Werkbank, Buchpresse, Werkzeugbrett, Werkstattregal, verhängter Spiegel; ältere Spielstände über `BackRoom.add_workshop`);
+  geschlafen wird nur noch im Holzhäuschen.
+- **Nächster Schritt:** Rest der Testrunde (Plätze der Straßenmöbel – ihre Wahl, Zauber und Funke – Gespräch), Torbogen mit
+  Gartentor (04b), danach Möbel für Garten und Wohnhaus, Zauber (Zettel 06).

@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=26 format=3]
 
 ; Eckladen-Grundriss (seit Etappe 4a): Der Laden ist ein Rechteck (innen 6 x 8 m), bei dem die
 ; vordere linke Ecke abgeschrägt ist. In der schrägen Wand sitzt mittig die Ladentür; rechts
@@ -31,7 +31,12 @@
 [ext_resource type="PackedScene" path="res://scenes/objects/shop_window.tscn" id="24_window"]
 [ext_resource type="PackedScene" path="res://scenes/objects/shop_door.tscn" id="25_door"]
 [ext_resource type="Script" path="res://scripts/world/library_facade.gd" id="40_facade"]
-[ext_resource type="Resource" path="res://data/furniture/bed_backroom.tres" id="41_bed"]
+[ext_resource type="Resource" path="res://data/furniture/workbench.tres" id="41_workbench"]
+[ext_resource type="Resource" path="res://data/furniture/book_press.tres" id="42_press"]
+[ext_resource type="Resource" path="res://data/furniture/tool_rack.tres" id="43_tool_rack"]
+[ext_resource type="Resource" path="res://data/furniture/workshop_shelf.tres" id="44_ws_shelf"]
+[ext_resource type="Resource" path="res://data/furniture/mirror_covered.tres" id="45_mirror"]
+[ext_resource type="Resource" path="res://data/furniture/book_stack.tres" id="46_book_stack"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_skirting_z8"]
 size = Vector3(0.02, 0.1, 8)
@@ -242,11 +247,43 @@ script = ExtResource("16_placed")
 data = ExtResource("12_counter")
 uid = 5
 
-[node name="Bed" type="Node3D" parent="Furniture"]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 5.56, 0, 4.14)
+[node name="Workbench" type="Node3D" parent="Furniture"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 5.45, 0, 4.39)
 script = ExtResource("16_placed")
-data = ExtResource("41_bed")
-uid = 8
+data = ExtResource("41_workbench")
+uid = 9
+
+[node name="BookPress" type="Node3D" parent="Furniture"]
+transform = Transform3D(-0.965926, 0, 0.258819, 0, 1, 0, -0.258819, 0, -0.965926, 5.86, 0.62, 4.4)
+script = ExtResource("16_placed")
+data = ExtResource("42_press")
+uid = 10
+support_uid = 9
+
+[node name="WorkbenchBooks" type="Node3D" parent="Furniture"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 5.0, 0.62, 4.42)
+script = ExtResource("16_placed")
+data = ExtResource("46_book_stack")
+uid = 11
+support_uid = 9
+
+[node name="ToolRack" type="Node3D" parent="Furniture"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 5.3, 1.1, 4.718)
+script = ExtResource("16_placed")
+data = ExtResource("43_tool_rack")
+uid = 12
+
+[node name="WorkshopShelf" type="Node3D" parent="Furniture"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 6.42, 0, 3.0)
+script = ExtResource("16_placed")
+data = ExtResource("44_ws_shelf")
+uid = 13
+
+[node name="OldMirror" type="Node3D" parent="Furniture"]
+transform = Transform3D(0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, 6.1, 0, 2.2)
+script = ExtResource("16_placed")
+data = ExtResource("45_mirror")
+uid = 14
 
 [node name="Tablet" type="Node3D" parent="Furniture"]
 transform = Transform3D(0.898794, 0, -0.438371, 0, 1, 0, 0.438371, 0, 0.898794, 2.27, 0.85, 2.28)

@@ -667,8 +667,10 @@ func _on_hang_wall(p: Vector2, y: float) -> bool:
 static func visual_bounds(node: Node3D) -> AABB:
 	var result := AABB()
 	var first := true
-	for child in node.find_children("*", "VisualInstance3D", true, false):
-		var visual := child as VisualInstance3D
+	# nur sichtbare Körper: Lichter zählen nicht (ihr Kasten ist so groß wie ihre Reichweite – eine Stehlampe im Hinterzimmer
+	# „stand“ sonst bei jedem Laden vor der Tür und kam ins Lager)
+	for child in node.find_children("*", "MeshInstance3D", true, false):
+		var visual := child as MeshInstance3D
 		var box := visual.global_transform * visual.get_aabb()
 		if first:
 			result = box

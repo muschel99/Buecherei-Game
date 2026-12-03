@@ -133,6 +133,9 @@ func _ready() -> void:
 	for item in get_placed_furniture():
 		_assign_uid(item)
 	_remember_essential_spots()
+	var back_room := get_node_or_null("BackRoom") as BackRoom
+	if back_room:
+		back_room.remember_workshop()
 	_paint_everything(default_wall_id)
 	_paint_everything(default_floor_id)
 	_paint_everything(default_ceiling_id)
@@ -736,6 +739,8 @@ func get_save_data() -> Dictionary:
 	for wall in _walls:
 		walls[wall.name] = wall.segment_ids.duplicate()
 	var result := {"walls": walls, "furniture": furniture, "loose_books": loose_books.get_save_data()}
+	if get_node_or_null("BackRoom"):
+		result["workshop"] = true   # Herrn Quasts Werkstatt ist da (BackRoom.add_workshop nur bei älteren Spielständen)
 	# Boden und Decke, soweit vorhanden (das Holzhäuschen hat keine flache Decke, nur das schräge Dach)
 	if _grids.has(SurfaceData.Kind.FLOOR):
 		result["floor"] = _grid_save_data(_grids[SurfaceData.Kind.FLOOR])
@@ -778,6 +783,8 @@ func load_save_data(save_data: Dictionary) -> void:
 	var back := get_node_or_null("BackRoom") as BackRoom
 	if back:
 		back.migrate_old_area()
+		if not save_data.get("workshop", false):
+			back.add_workshop()
 		back.clear_doorway()
 	if conservatory:
 		conservatory.clear_doorways()

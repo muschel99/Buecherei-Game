@@ -1,0 +1,430 @@
+"""Herrn Quasts alte Buchwerkstatt im Hinterzimmer (seit der Testrunde nach Zettel 04 der Oase, Zettel 06): Werkbank,
+Buchpresse, Werkzeugbrett für die Wand, Werkstattregal mit Leim und Papier und der alte, verhängte Spiegel (gehört zur
+Geschichte, Zettel 08 – fest zur Bücherei gehörig wie das Tablet, aber frei umstellbar).
+Normale Möbel: Sie stehen beim Spielstart im Hinterzimmer und lassen sich im Gestaltungsmodus umstellen oder wegräumen.
+Jedes Objekt: Beschreibung + Bau-Funktion (storybook_furniture, Vorderseite -y). Kein Stil-Merkmal.
+Bauen: tools/build_furniture.sh --style=workshop
+"""
+
+import math
+
+import bmesh
+from mathutils import Matrix, Vector
+
+import storybook_furniture as F
+
+STYLE = []
+BEECH = (0.8, 0.64, 0.46)
+OAK = (0.66, 0.48, 0.3)
+WALNUT = (0.42, 0.28, 0.18)
+WOODS = [("beech", "Buche", BEECH), ("oak", "Eiche", OAK), ("walnut", "Nussbaum", WALNUT)]
+IRON = (0.15, 0.15, 0.16)
+BOOK_COLORS = [(0.55, 0.18, 0.16), (0.16, 0.3, 0.22), (0.2, 0.24, 0.38), (0.62, 0.5, 0.3), (0.45, 0.3, 0.22)]
+PAPER = [(0.93, 0.89, 0.8), (0.72, 0.36, 0.3), (0.32, 0.42, 0.6), (0.82, 0.7, 0.45)]
+
+
+def wood(k, color=BEECH, slot="wood"):
+    return k.mat(slot, color, grain="wood", rough=0.62, vary=0.07, bump=0.1)
+
+
+def iron(k, color=IRON, slot="iron"):
+    return k.mat(slot, color, grain="smooth", rough=0.45, metal=0.55, vary=0.06, bump=0.05)
+
+
+def books_mats(k):
+    k.mat("cover", (1, 1, 1), grain="paint", rough=0.7, vary=0.0, bump=0.05)
+    k.mat("pages", (0.93, 0.88, 0.76), grain="paint", rough=0.85, vary=0.04)
+
+
+def wood_variants(slot="wood"):
+    return [(vid, name, {slot: col}) for vid, name, col in WOODS]
+
+
+def lying_book(cover, pages, x0, y, z_bottom, size, tint, turn=0.0):
+    """Ein liegendes Buch: size = (Dicke, Tiefe, Höhe) wie F.book; links bei x0, Unterseite bei z_bottom."""
+    t = size[0]
+    F.book(cover, pages, (x0, y, z_bottom + t / 2), size, turn=turn, tint=tint, tilt=90.0)
+
+
+def drape(b, nu, nv, at, thickness):
+    """Tuch als geschlossener Körper: at(u, v) -> Punkt der Außenseite (u, v = 0..1); die Dicke geht nach innen
+    (gegen die Normale aus den Ableitungen). Wie Body.sheet, nur frei gebogen (über einen Rahmen gelegt)."""
+    bm = b.bm
+    eps = 1e-3
+
+    def normal(u, v):
+        du = (at(min(u + eps, 1.0), v) - at(max(u - eps, 0.0), v))
+        dv = (at(u, min(v + eps, 1.0)) - at(u, max(v - eps, 0.0)))
+        return du.cross(dv).normalized()
+
+    front = [[None] * (nv + 1) for _ in range(nu + 1)]
+    back = [[None] * (nv + 1) for _ in range(nu + 1)]
+    for i in range(nu + 1):
+        for j in range(nv + 1):
+            u, v = i / nu, j / nv
+            p = at(u, v)
+            front[i][j] = bm.verts.new(p)
+            back[i][j] = bm.verts.new(p - normal(u, v) * thickness)
+    faces = []
+    for i in range(nu):
+        for j in range(nv):
+            faces.append(bm.faces.new((front[i][j], front[i + 1][j], front[i + 1][j + 1], front[i][j + 1])))
+            faces.append(bm.faces.new((back[i][j + 1], back[i + 1][j + 1], back[i + 1][j], back[i][j])))
+    for i in range(nu):
+        for j in (0, nv):
+            faces.append(bm.faces.new((front[i][j], back[i][j], back[i + 1][j], front[i + 1][j])))
+    for j in range(nv):
+        for i in (0, nu):
+            faces.append(bm.faces.new((front[i][j], front[i][j + 1], back[i][j + 1], back[i][j])))
+    b._finish_island([v for row in front + back for v in row], faces, None)
+    return faces
+
+
+# --- Werkbank ---
+
+def build_workbench(k):
+    """Schwere Werkbank: dicke Platte, Vorderzange mit Spindel und Knebel, unten ein Brett mit alten Büchern."""
+    wood(k)
+    iron(k)
+    books_mats(k)
+    W, D, H = 1.3, 0.62, 0.86
+    top_t = 0.06
+    leg = 0.075
+    lx, ly = 0.56, 0.23
+    under = H - top_t
+    frame = k.part("Gestell", "wood", bevel=0.006)
+    for x in (-lx, lx):
+        for y in (-ly, ly):
+            frame.box((x, y, (under + 0.005) / 2), (leg, leg, under + 0.005), step=0.3, dent=0.0012)
+    # Zargen unter der Platte (vorn/hinten und an den Seiten, in die Beine gezapft; 2 mm hinter der Außenseite der Beine)
+    for y in (-1, 1):
+        frame.box((0, y * (ly + leg / 2 - 0.017), under - 0.045), (2 * lx, 0.03, 0.09), step=0.3, dent=0.001)
+    for x in (-1, 1):
+        frame.box((x * (lx + leg / 2 - 0.017), 0, under - 0.045), (0.03, 2 * ly, 0.09), step=0.3, dent=0.001)
+    # untere Riegel an den Seiten und das Ablagebrett darauf (schmaler als der Abstand der Beine)
+    for x in (-lx, lx):
+        frame.box((x, 0, 0.15), (0.05, 2 * ly, 0.05), step=0.3, dent=0.001)
+    shelf = k.part("Ablagebrett", "wood", bevel=0.004)
+    shelf_top = 0.175 + 0.022
+    shelf.box((0, 0, 0.175 + 0.011), (2 * lx - 0.02, 2 * ly - leg - 0.004, 0.022), step=0.3, dent=0.001)
+    top = k.part("Platte", "wood", bevel=0.008)
+    top.box((0, 0, H - top_t / 2), (W, D, top_t), step=0.3, dent=0.0015)
+    # Vorderzange links: Backe vor der Platte, Spindel durch die Backe in die Zarge, Knebel davor
+    vx, vz = -0.42, 0.77
+    jaw = k.part("Zangenbacke", "wood", bevel=0.006)
+    jaw.box((vx, -D / 2 - 0.025, H - 0.065), (0.3, 0.05, 0.13), step=0.3, dent=0.001)
+    screw = k.part("Spindel", "iron", bevel=0.0)
+    screw.tube([(vx, -0.2, vz), (vx, -D / 2 - 0.06, vz)], 0.012, segs=10)
+    screw.tube([(vx + 0.12, -0.2, vz), (vx + 0.12, -D / 2 - 0.05, vz)], 0.009, segs=8, round_ends=True)
+    hub = k.part("Knebel", "wood", bevel=0.0)
+    hub.tube([(vx, -D / 2 - 0.05, vz), (vx, -D / 2 - 0.09, vz)], 0.022, segs=12)
+    hub.tube([(vx - 0.11, -D / 2 - 0.07, vz), (vx + 0.11, -D / 2 - 0.07, vz)], 0.008, segs=8, round_ends=True)
+    for x in (vx - 0.11, vx + 0.11):
+        F.sphere(hub, (x, -D / 2 - 0.07, vz), 0.014, segs=12, rings=6)
+    # alte Bücher auf dem Brett (liegend, zum Reparieren)
+    cover = k.part("Buchdeckel", "cover", bevel=0.0015, vary=0.0)
+    pages = k.part("Buchseiten", "pages", bevel=0.0008, vary=0.02)
+    z = shelf_top
+    for n, (t, d, h) in enumerate([(0.04, 0.2, 0.27), (0.03, 0.18, 0.24), (0.035, 0.16, 0.22)]):
+        lying_book(cover, pages, -0.35 + n * 0.012, 0.02 - n * 0.01, z, (t, d, h), BOOK_COLORS[n], turn=n * 4.0)
+        z += t - 0.0015   # das nächste liegt ein wenig eingesunken auf (keine Flächen genau übereinander)
+    lying_book(cover, pages, 0.15, 0.0, shelf_top, (0.045, 0.21, 0.29), BOOK_COLORS[3], turn=-6.0)
+    k.collider((0, 0, under / 2), (2 * lx + leg, 2 * ly + leg, under))
+    k.collider((0, 0, H - top_t / 2), (W, D, top_t))
+    k.collider((vx, -D / 2 - 0.05, H - 0.07), (0.3, 0.1, 0.14))
+    k.surface((0, 0, H), (W - 0.06, D - 0.06))
+
+
+# --- Buchpresse ---
+
+def build_book_press(k):
+    """Gusseiserne Stockpresse auf einem Holzbrett: zwei Säulen mit Querhaupt, Spindel mit Handrad, darunter zwei Bücher,
+    die gerade gepresst werden (die Pressplatte liegt auf ihnen auf)."""
+    wood(k, WALNUT)
+    iron(k)
+    books_mats(k)
+    base = k.part("Brett", "wood", bevel=0.005)
+    base.box((0, 0, 0.0175), (0.34, 0.26, 0.035), step=0.2, dent=0.0008)
+    body = k.part("Gestell", "iron", bevel=0.004)
+    board = 0.035
+    body.box((0, 0, board + 0.009), (0.21, 0.2, 0.018), step=0.2, dent=0.0004)          # Tisch
+    bed_top = board + 0.018
+    for x in (-0.135, 0.135):
+        body.box((x, 0, board + 0.005), (0.05, 0.08, 0.012), step=0.2, dent=0.0003)     # Fuß der Säule (1 mm im Brett)
+        body.box((x, 0, board + 0.13), (0.035, 0.05, 0.24), step=0.2, dent=0.0004)      # Säule (steht im Fuß)
+    body.box((0, 0, board + 0.25 + 0.025), (0.31, 0.06, 0.05), step=0.2, dent=0.0004)   # Querhaupt
+    crown_top = board + 0.3
+    body.lathe([(0.0, 0.0), (0.026, 0.0), (0.024, 0.025), (0.018, 0.03), (0.0, 0.03)], (0, 0, crown_top - 0.002), segs=16)
+    # zwei Bücher unter der Pressplatte
+    cover = k.part("Buchdeckel", "cover", bevel=0.0015, vary=0.0)
+    pages = k.part("Buchseiten", "pages", bevel=0.0008, vary=0.02)
+    z = bed_top
+    for n in range(2):
+        lying_book(cover, pages, -0.1 + n * 0.004, 0.0, z - 0.001, (0.03, 0.15, 0.2 - n * 0.008), BOOK_COLORS[n + 1])
+        z += 0.03 - 0.001
+    plate = k.part("Pressplatte", "iron", bevel=0.003)
+    plate.box((0, 0, z + 0.01), (0.2, 0.17, 0.02), step=0.2, dent=0.0003)
+    plate.lathe([(0.0, 0.0), (0.022, 0.0), (0.016, 0.018), (0.0, 0.018)], (0, 0, z + 0.019), segs=14)
+    wheel_z = crown_top + 0.06
+    spindle = k.part("Spindel", "iron", bevel=0.0)
+    spindle.tube([(0, 0, z + 0.03), (0, 0, wheel_z + 0.004)], 0.011, segs=10)
+    wheel = k.part("Handrad", "iron", bevel=0.0)
+    F.ring(wheel, (0, 0, wheel_z), 0.11, 0.008, n=40, segs=7)
+    wheel.lathe([(0.0, -0.016), (0.022, -0.016), (0.022, 0.016), (0.0, 0.016)], (0, 0, wheel_z), segs=14)
+    for i in range(4):
+        a = math.pi / 4 + i * math.pi / 2
+        d = Vector((math.cos(a), math.sin(a), 0))
+        wheel.tube([Vector((0, 0, wheel_z)) + d * 0.018, Vector((0, 0, wheel_z)) + d * 0.108], 0.006, segs=6)
+    grip = k.part("Griff", "wood", bevel=0.0)
+    grip.tube([(0.11, 0, wheel_z + 0.004), (0.11, 0, wheel_z + 0.05)], 0.009, segs=8)
+    F.sphere(grip, (0.11, 0, wheel_z + 0.052), 0.012, segs=12, rings=6)
+    k.collider((0, 0, 0.0175), (0.34, 0.26, 0.035))
+    k.collider((0, 0, board + 0.15), (0.31, 0.2, 0.3))
+    k.collider((0, 0, wheel_z + 0.02), (0.24, 0.24, 0.06))
+
+
+# --- Werkzeugbrett (Wand) ---
+
+def build_tool_rack(k):
+    """Brett an der Wand mit Holzstiften: Hammer (Kopf auf zwei Stiften, Stiel hängt dazwischen), Schere (an einem Ring),
+    drei Garnrollen; unten ein Bord mit Leimtopf, Pinseldose, Papier mit Falzbein und einem Knäuel Bindfaden."""
+    wood(k)
+    iron(k)
+    k.mat("zinc", (0.66, 0.68, 0.66), grain="smooth", rough=0.5, metal=0.4, vary=0.05)
+    k.mat("glue_pot", (0.45, 0.3, 0.2), grain="paint", rough=0.6, vary=0.08)
+    k.mat("bristle", (0.32, 0.24, 0.16), grain="fabric", rough=0.95, vary=0.1)
+    k.mat("thread", (1, 1, 1), grain="fabric", rough=0.9, vary=0.04)
+    k.mat("paper", (1, 1, 1), grain="paint", rough=0.85, vary=0.03)
+    k.mat("bone", (0.92, 0.88, 0.78), grain="smooth", rough=0.5, vary=0.04)
+    k.mat("twine", (0.74, 0.62, 0.44), grain="fabric", rough=0.95, vary=0.08)
+    board = k.part("Brett", "wood", bevel=0.004)
+    board.box((0, -0.01, 0), (0.72, 0.02, 0.5), step=0.25, dent=0.0008)
+    # Bord unten mit zwei Konsolen
+    shelf_z = -0.17
+    board.box((0, -0.02 - 0.055, shelf_z), (0.66, 0.11, 0.018), step=0.25, dent=0.0006)
+    for x in (-0.26, 0.26):
+        board.box((x, -0.02 - 0.045, shelf_z - 0.009 - 0.03), (0.018, 0.09, 0.06), step=0.25, dent=0.0005)
+    shelf_top = shelf_z + 0.009
+    pegs = k.part("Stifte", "wood", bevel=0.0)
+    peg_r = 0.006
+
+    def peg(x, z):
+        pegs.tube([(x, -0.015, z), (x, -0.066, z)], peg_r, segs=8, round_ends=True)
+
+    # Hammer: Kopf liegt auf zwei Stiften, der Stiel hängt dazwischen
+    hx, hz = -0.21, 0.15
+    peg(hx - 0.03, hz)
+    peg(hx + 0.03, hz)
+    head_z = hz + peg_r + 0.014
+    hammer = k.part("Hammerkopf", "iron", bevel=0.003)
+    hammer.box((hx, -0.042, head_z), (0.11, 0.03, 0.028), step=0.2, dent=0.0003)
+    handle = k.part("Hammerstiel", "wood", bevel=0.0)
+    handle.tube([(hx, -0.042, head_z + 0.002), (hx, -0.042, head_z - 0.2)], 0.011, segs=8, round_ends=True)
+    # Schere: ein Griffring hängt am Stift, der zweite daneben, die Klingen nach unten
+    sx, sz = -0.06, 0.16
+    peg(sx, sz)
+    ring_r, wire = 0.017, 0.0035
+    rz = sz + peg_r - ring_r + wire
+    scissors = k.part("Schere", "iron", bevel=0.0)
+    vertical = Matrix.Rotation(math.radians(90), 4, "X")
+    F.ring(scissors, (sx, -0.04, rz), ring_r, wire, matrix=vertical, n=20, segs=8)
+    x2, z2, r2 = sx + 0.047, rz - 0.01, ring_r * 0.9
+    F.ring(scissors, (x2, -0.04, z2), r2, wire, matrix=vertical, n=20, segs=8)
+    pivot = Vector((sx + 0.021, -0.04, rz - 0.05))
+    # Schenkel dünner als der Draht der Ringe (sonst liegen ihre Flächen dort, wo sie ineinandergehen, fast aufeinander)
+    scissors.tube([(sx, -0.04, rz - ring_r + 0.001), pivot], 0.0026, segs=6)
+    scissors.tube([(x2, -0.04, z2 - r2 + 0.001), pivot], 0.0026, segs=6)
+    for dx, dy in ((-0.006, -0.037), (0.006, -0.043)):
+        scissors.box((pivot.x + dx * 0.4, dy, pivot.z - 0.055), (0.011, 0.003, 0.11), step=0.2, dent=0.0, turn=(0, dx * 160, 0))
+    F.sphere(scissors, (pivot.x, -0.045, pivot.z), 0.005, segs=8, rings=4)
+    # drei Garnrollen, auf Stifte gesteckt
+    spools = k.part("Garnrollen", "wood", bevel=0.0)
+    thread = k.part("Garn", "thread", bevel=0.0, vary=0.0)
+    for n, (x, col) in enumerate([(0.12, (0.62, 0.2, 0.18)), (0.2, (0.24, 0.36, 0.56)), (0.28, (0.86, 0.78, 0.6))]):
+        peg(x, 0.13)
+        prof = [(0.0, 0.0), (0.018, 0.0), (0.018, 0.005), (0.01, 0.005), (0.01, 0.03), (0.018, 0.03), (0.018, 0.035), (0.0, 0.035)]
+        spools.lathe(prof, (x, -0.022, 0.13), segs=16, turn=(90, 0))
+        thread.lathe([(0.0, 0.0055), (0.0148, 0.0055), (0.0148, 0.0295), (0.0, 0.0295)], (x, -0.022, 0.13), segs=16, turn=(90, 0),
+                     tint=F.lin(col))
+    # Bord: Leimtopf mit Pinsel, Dose mit Pinseln, Papierstapel mit Falzbein, Bindfaden
+    pot = k.part("Leimtopf", "glue_pot", bevel=0.0)
+    pot.lathe([(0.0, 0.0), (0.036, 0.0), (0.04, 0.01), (0.04, 0.06), (0.042, 0.066), (0.034, 0.068), (0.0, 0.066)],
+              (-0.22, -0.075, shelf_top), segs=18)
+    brushes = k.part("Pinselstiele", "wood", bevel=0.0)
+    ferrules = k.part("Zwingen", "zinc", bevel=0.0)
+    bristles = k.part("Borsten", "bristle", bevel=0.0)
+    brushes.tube([(-0.215, -0.075, shelf_top + 0.04), (-0.19, -0.085, shelf_top + 0.16)], 0.0045, segs=6, round_ends=True)
+    can = k.part("Pinseldose", "zinc", bevel=0.0)
+    can.lathe([(0.0, 0.0), (0.03, 0.0), (0.03, 0.08), (0.028, 0.082), (0.0, 0.08)], (-0.08, -0.075, shelf_top), segs=16)
+    for n, (dx, dy, lean) in enumerate([(-0.01, 0.004, -0.02), (0.008, -0.006, 0.015), (0.0, 0.01, 0.0)]):
+        base = Vector((-0.08 + dx, -0.075 + dy, shelf_top + 0.05))
+        tip = base + Vector((lean, -0.004, 0.11 + n * 0.012))
+        brushes.tube([base, tip], 0.004, segs=6, round_ends=True)
+        ferrules.tube([tip - (tip - base).normalized() * 0.004, tip + (tip - base).normalized() * 0.014], 0.0055, segs=8)
+        bristles.blob(tip + (tip - base).normalized() * 0.024, 0.009, subdiv=1, lump=0.1, scale=(1.0, 0.6, 1.4))
+    paper = k.part("Papier", "paper", bevel=0.0015, vary=0.0)
+    z = shelf_top
+    for n, col in enumerate(PAPER):
+        paper.box((0.09 + n * 0.004, -0.075 + (n % 2) * 0.004, z + 0.002), (0.14, 0.085, 0.004), step=0.3, dent=0.0,
+                  turn=(0, 0, (n - 1.5) * 3), tint=F.lin(col))
+        z += 0.004
+    folder = k.part("Falzbein", "bone", bevel=0.002)
+    folder.box((0.09, -0.08, z + 0.003), (0.15, 0.022, 0.006), step=0.3, dent=0.0, turn=(0, 0, 8))
+    twine = k.part("Bindfaden", "twine", bevel=0.0)
+    twine.blob((0.25, -0.072, shelf_top + 0.027), 0.032, subdiv=2, lump=0.06, scale=(1.0, 1.0, 0.92))
+    k.collider((0, -0.01, 0), (0.72, 0.02, 0.5))
+    k.collider((0, -0.075, shelf_z - 0.02), (0.66, 0.11, 0.06))
+    k.collider((0, -0.045, 0.08), (0.66, 0.05, 0.32))
+
+
+# --- Werkstattregal mit Leim und Papier ---
+
+def build_workshop_shelf(k):
+    """Offenes Regal: unten gerollte Papiere, in der Mitte Leimtöpfe, Pinseldose und Garn, oben Kästchen und Papier –
+    die Platte oben ist frei zum Abstellen."""
+    wood(k)
+    k.mat("zinc", (0.66, 0.68, 0.66), grain="smooth", rough=0.5, metal=0.4, vary=0.05)
+    k.mat("glue_pot", (0.45, 0.3, 0.2), grain="paint", rough=0.6, vary=0.08)
+    k.mat("enamel", (0.9, 0.88, 0.82), grain="paint", rough=0.45, vary=0.05)
+    k.mat("paper", (1, 1, 1), grain="paint", rough=0.85, vary=0.03)
+    k.mat("thread", (1, 1, 1), grain="fabric", rough=0.9, vary=0.04)
+    k.mat("box_wood", (0.58, 0.42, 0.28), grain="wood", rough=0.65, vary=0.07, bump=0.1)
+    W, D, H = 0.7, 0.32, 1.1
+    side_t, board_t, top_t, back_t = 0.025, 0.022, 0.025, 0.012
+    inner = W - 2 * side_t
+    case = k.part("Korpus", "wood", bevel=0.004)
+    for x in (-1, 1):
+        case.box((x * (W / 2 - side_t / 2), 0, (H - top_t) / 2), (side_t, D, H - top_t), step=0.3, dent=0.001)
+    case.box((0, 0, H - top_t / 2), (W, D, top_t), step=0.3, dent=0.001)
+    case.box((0, D / 2 - back_t / 2, (H - top_t) / 2), (inner + 0.006, back_t, H - top_t - 0.004), step=0.3, dent=0.0006)
+    case.box((0, -D / 2 + 0.03, 0.035), (inner + 0.006, 0.02, 0.07), step=0.3, dent=0.0006)       # Sockelblende
+    levels = (0.08, 0.45, 0.8)
+    for z in levels:
+        case.box((0, -back_t / 2, z), (inner + 0.008, D - back_t, board_t), step=0.3, dent=0.0008)
+    tops = [z + board_t / 2 for z in levels]
+    # unten: drei Papierrollen (zwei liegen, eine obenauf)
+    rolls = k.part("Papierrollen", "paper", bevel=0.0, vary=0.0)
+    r = 0.03
+    zr = tops[0] + r
+    dz = math.sqrt((2 * r) ** 2 - 0.0325 ** 2) + 0.0002
+    for y, z, col in ((-0.03, zr, PAPER[0]), (0.035, zr, PAPER[1]), (0.0025, zr + dz, PAPER[2])):
+        rolls.tube([(-0.25, y, z), (0.25, y, z)], r, segs=14, tint=F.lin(col))
+    # Mitte: zwei Leimtöpfe, Pinseldose, zwei Garnrollen
+    pots = k.part("Leimtöpfe", "glue_pot", bevel=0.0)
+    pots.lathe([(0.0, 0.0), (0.04, 0.0), (0.044, 0.012), (0.044, 0.07), (0.046, 0.077), (0.037, 0.079), (0.0, 0.077)],
+               (-0.2, -0.02, tops[1]), segs=18)
+    enamel = k.part("Emailletopf", "enamel", bevel=0.0)
+    enamel.lathe([(0.0, 0.0), (0.035, 0.0), (0.038, 0.06), (0.04, 0.064), (0.0, 0.062)], (-0.09, 0.03, tops[1]), segs=18)
+    can = k.part("Pinseldose", "zinc", bevel=0.0)
+    can.lathe([(0.0, 0.0), (0.03, 0.0), (0.03, 0.09), (0.028, 0.092), (0.0, 0.09)], (0.04, -0.03, tops[1]), segs=16)
+    sticks = k.part("Pinselstiele", "wood", bevel=0.0)
+    for dx, dy, lean in ((-0.01, 0.004, -0.02), (0.01, -0.006, 0.015), (0.0, 0.01, 0.004)):
+        base = Vector((0.04 + dx, -0.03 + dy, tops[1] + 0.05))
+        sticks.tube([base, base + Vector((lean, 0.0, 0.13))], 0.0045, segs=6, round_ends=True)
+    spools = k.part("Garnrollen", "box_wood", bevel=0.0)
+    thread = k.part("Garn", "thread", bevel=0.0, vary=0.0)
+    for x, col in ((0.17, (0.62, 0.2, 0.18)), (0.23, (0.3, 0.46, 0.34))):
+        prof = [(0.0, 0.0), (0.022, 0.0), (0.022, 0.006), (0.012, 0.006), (0.012, 0.044), (0.022, 0.044), (0.022, 0.05), (0.0, 0.05)]
+        spools.lathe(prof, (x, 0.0, tops[1]), segs=16)
+        thread.lathe([(0.0, 0.0065), (0.0185, 0.0065), (0.0185, 0.0435), (0.0, 0.0435)], (x, 0.0, tops[1]), segs=16, tint=F.lin(col))
+    # oben: zwei Holzkästchen übereinander und ein Papierstapel
+    boxes = k.part("Kästchen", "box_wood", bevel=0.004)
+    boxes.box((-0.17, 0.0, tops[2] + 0.04), (0.24, 0.2, 0.08), step=0.3, dent=0.0006)
+    boxes.box((-0.17, 0.0, tops[2] + 0.08 + 0.006), (0.25, 0.21, 0.012), step=0.3, dent=0.0004)       # Deckel
+    boxes.box((-0.15, 0.01, tops[2] + 0.092 + 0.03), (0.16, 0.14, 0.06), step=0.3, dent=0.0006)
+    paper = k.part("Papier", "paper", bevel=0.0015, vary=0.0)
+    z = tops[2]
+    for n in range(7):
+        col = PAPER[n % len(PAPER)]
+        paper.box((0.14 + (n % 3) * 0.004, -0.01 + (n % 2) * 0.005, z + 0.003), (0.26, 0.2, 0.006), step=0.3, dent=0.0,
+                  turn=(0, 0, (n - 3) * 1.5), tint=F.lin(col))
+        z += 0.006
+    k.collider((0, 0, H / 2), (W, D, H))
+    k.surface((0, 0, H), (W - 0.04, D - 0.04))
+
+
+# --- Alter Spiegel (verhängt) ---
+
+def build_mirror_covered(k):
+    """Standspiegel: zwei Pfosten auf Kufen, dazwischen der Rahmen mit Bogenaufsatz an Messingzapfen; ein Tuch ist darüber
+    gelegt und reicht vorn bis knapp über den unteren Rahmen (dort blitzt das Glas hervor). Gehört zur Geschichte."""
+    wood(k, WALNUT)
+    k.mat("brass", (0.8, 0.62, 0.32), grain="smooth", rough=0.35, metal=0.65, vary=0.05)
+    k.mat("mirror", (0.78, 0.82, 0.84), grain="smooth", rough=0.06, metal=0.85, vary=0.02, bump=0.0)
+    k.mat("cloth", (0.88, 0.84, 0.74), grain="fabric", rough=0.95, vary=0.05, bump=0.2)
+    px, post = 0.3, 0.04
+    stand = k.part("Gestell", "wood", bevel=0.006)
+    for x in (-px, px):
+        stand.box((x, 0, 0.025), (0.055, 0.38, 0.05), step=0.2, dent=0.001)                       # Kufe
+        stand.box((x, 0, 0.045 + 1.105 / 2), (post, post, 1.105), step=0.25, dent=0.001)        # Pfosten
+        stand.lathe([(0.0, 0.0), (0.016, 0.0), (0.024, 0.02), (0.022, 0.034), (0.01, 0.046), (0.012, 0.052), (0.0, 0.056)],
+                    (x, 0, 1.148), segs=14)                                                      # Knauf
+    stand.box((0, 0, 0.16), (2 * px - post + 0.01, 0.03, 0.035), step=0.25, dent=0.0008)        # Steg unten
+    fw, fh, fz, depth, bar = 0.5, 0.98, 0.75, 0.04, 0.045
+    frame = k.part("Rahmen", "wood", bevel=0.005)
+    F.frame(frame, (0, depth / 2, fz), fw, fh, depth, bar, normal_y=-1)
+    top = fz + fh / 2
+    arch = [(-0.2 + 0.4 * i / 16, 0.08 * (1 - ((-0.2 + 0.4 * i / 16) / 0.2) ** 2)) for i in range(17)]
+    outline = [(-0.2, -0.004), (0.2, -0.004)] + list(reversed(arch[1:-1]))
+    frame.slab(outline, 0.03, Matrix.Translation((0, 0.015, top)) @ Matrix.Rotation(math.radians(90), 4, "X"), dent=0.0)
+    glass = k.part("Spiegelglas", "mirror", bevel=0.0, settle=False)
+    glass.box((0, 0.006, fz), (fw - 2 * bar + 0.01, 0.006, fh - 2 * bar + 0.01), step=0.5, dent=0.0)
+    back = k.part("Rückwand", "wood", bevel=0.002)
+    back.box((0, 0.014, fz), (fw - 2 * bar + 0.02, 0.01, fh - 2 * bar + 0.02), step=0.5, dent=0.0)
+    pins = k.part("Zapfen", "brass", bevel=0.0)
+    for s in (-1, 1):
+        pins.tube([(s * (fw / 2 - 0.004), 0, 0.8), (s * (px - post / 2 + 0.004), 0, 0.8)], 0.01, segs=10)
+        F.knob(pins, (s * (px + post / 2), 0, 0.8), r=0.016, normal=(s, 0, 0))
+    # Tuch: hinten bis 0,78 m herab, über den Aufsatz, vorn bis knapp über den unteren Rahmen; Falten nur nach außen
+    half = 0.265
+    crest = lambda x: 0.08 * max(0.0, 1.0 - (x / 0.2) ** 2)
+
+    def at(u, v):
+        x = -half + 2 * half * u
+        lift = top + crest(x) + 0.012
+        fold = 0.5 + 0.5 * math.sin(u * math.pi * 7 + 0.6) * math.cos(u * math.pi * 3)
+        cap = 0.034
+        back_len = lift - cap - 0.78
+        front_len = lift - cap - (0.5 + 0.035 * math.sin(u * math.pi * 2.3 + 0.5))
+        arc = math.pi * cap
+        total = back_len + arc + front_len
+        s = v * total
+        if s < back_len:
+            depth_in = (back_len - s) / back_len
+            y = cap + 0.006 + 0.02 * depth_in ** 2 + 0.012 * depth_in * fold
+            return Vector((x * (1 + 0.03 * depth_in), y, 0.78 + s))
+        s -= back_len
+        if s < arc:
+            a = s / cap
+            return Vector((x, (cap + 0.006) * math.cos(a), lift - cap + cap * math.sin(a)))
+        s -= arc
+        depth_in = s / front_len
+        y = -(cap + 0.006) - 0.03 * depth_in ** 2 - 0.018 * depth_in * fold
+        return Vector((x * (1 + 0.03 * depth_in), y, lift - cap - s))
+
+    cloth = k.part("Tuch", "cloth", bevel=0.0, vary=0.03)
+    drape(cloth, 40, 90, at, 0.006)
+    k.collider((0, 0, 0.66), (2 * px + 0.06, 0.38, 1.32))
+
+
+ITEMS = [
+    dict(id="workbench", name="Werkbank", category="table", sub="desk", price=140, top_height=0.62,
+         desc="Schwere Werkbank mit Vorderzange – darauf hat Herr Quast vierzig Jahre lang Bücher repariert.",
+         styles=STYLE, place="floor", build=build_workbench, variants=wood_variants()),
+    dict(id="book_press", name="Buchpresse", category="deco", sub="figure", price=85,
+         desc="Gusseiserne Stockpresse mit Handrad – zwei frisch geleimte Bücher liegen gerade darin.",
+         styles=STYLE, place=["surface", "floor"], build=build_book_press,
+         variants=[("black", "Schwarz", {"iron": IRON}), ("green", "Maschinengrün", {"iron": (0.2, 0.32, 0.26)}),
+                   ("red", "Rot", {"iron": (0.45, 0.14, 0.12)})]),
+    dict(id="tool_rack", name="Werkzeugbrett", category="deco", sub="storage", price=60,
+         desc="Brett für die Wand: Hammer, Schere und Garnrollen an Holzstiften, darunter Leimtopf, Pinsel und Papier.",
+         styles=STYLE, place="wall", build=build_tool_rack, variants=wood_variants()),
+    dict(id="workshop_shelf", name="Werkstattregal", category="shelf", sub="deco_shelf", price=110,
+         desc="Offenes Regal voller Papierrollen, Leimtöpfe, Pinsel, Garn und Kästchen – oben ist Platz zum Abstellen.",
+         styles=STYLE, place="floor", build=build_workshop_shelf, variants=wood_variants()),
+    dict(id="mirror_covered", name="Alter Spiegel", category="deco", sub="figure", price=0,
+         desc="Ein alter Standspiegel aus Herrn Quasts Werkstatt, mit einem Tuch verhängt. Warum wohl?",
+         styles=STYLE, place="floor", essential=True, build=build_mirror_covered,
+         variants=[("linen", "Leinen", {"cloth": (0.88, 0.84, 0.74)}), ("rose", "Altrosa", {"cloth": (0.8, 0.62, 0.6)}),
+                   ("sage", "Salbei", {"cloth": (0.6, 0.68, 0.58)})]),
+]
