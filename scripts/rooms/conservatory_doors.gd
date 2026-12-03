@@ -53,6 +53,18 @@ func setup(half_width: float, height: float, thickness: float) -> void:
 	_update_prompt()
 
 
+## Nur die beiden Flügel, geschlossen und ohne Kollision (Vorschau in der App „Fassade“) – Lage wie in setup.
+static func closed_leaves(half_width: float) -> Node3D:
+	var root := Node3D.new()
+	for side: float in [-1.0, 1.0]:
+		var leaf := LEAF.instantiate() as Node3D
+		leaf.position = Vector3(side * (half_width - 0.002), 0.0, 0.0)
+		if side < 0.0:
+			leaf.rotation.y = PI
+		root.add_child(leaf)
+	return root
+
+
 func _on_interacted(_who: Node) -> void:
 	set_open(not is_open)
 

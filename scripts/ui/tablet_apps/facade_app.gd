@@ -13,6 +13,9 @@ extends TabletApp
 ##   (FacadeDesign.build_draft). Der Entwurf bleibt erhalten, wenn ich das Tablet einfach zumache, und
 ##   wird mit dem Spielstand gespeichert.
 ##
+## - Reiter „Glasanbau“ (seit Zettel 03b der Oase, nur wenn der Laden einen hat): Streben, Schnörkel und Stufen; statt der Fassade
+##   zeigt das Polaroid dann den Glasanbau, der langsam hin- und herschwenkt (TurntablePreview.show_conservatory).
+##
 ## Neue Wahl-Möglichkeiten brauchen keinen Code: neue Datenblätter in data/facade/ (FacadeOption),
 ## data/return_slots/ oder data/counters/. Eine neue Kategorie: in PAGES eine Reihe ergänzen.
 
@@ -30,10 +33,15 @@ const PAGES := [
 	{"id": "outside", "name": "Draußen", "icon": "fac_awning",
 		"rows": [["awning", "Markise"], ["fabric", "Stoff"], ["deco_steps", "Pflanzen auf der Treppe"],
 			["deco_walk", "Pflanzen auf dem Gehweg"], ["deco_seat", "Sitzgelegenheit"]]},
+	{"id": "conservatory", "name": "Glasanbau", "icon": "fac_conservatory",
+		"rows": [["conservatory_frame", "Streben"], ["conservatory_trim", "Verzierungen"], ["conservatory_steps", "Stufen innen"]]},
 	{"id": "letterbox", "name": "Briefkasten", "icon": "fac_slot", "rows": [["slot", "Einwurf außen"], ["slot_inside", "Innen"]]},
 	{"id": "counter", "name": "Theke", "icon": "cat_counter", "rows": [["counter", "Theke"]]},
 ]
 const TILE_SIZE := Vector2(112, 112)
+## So breit dürfen die Reiter zusammen sein (Bildschirm des Tablets) und so breit ist einer höchstens
+const TABS_WIDTH := 830.0
+const TAB_WIDTH := 100.0
 const PLANT_FOLDER := "res://scenes/world/plants/"
 ## Blickrichtungen für die Fotos der Fassaden-Teile (zum Modell hin gesehen von dort)
 const VIEW_DOOR := Vector3(-0.35, 0.12, -1.0)    # Türblatt von der Straße
@@ -42,6 +50,8 @@ const VIEW_FRONT := Vector3(0.55, 0.45, 1.0)     # Markise, Kasten, Ampel, Pflan
 const INSIDE_CHOICES := [["match", "Passend zum Einwurf"], ["neutral", "Neutrale Klappe"]]
 
 var _page := "wall"
+## Hat der Laden einen Glasanbau (Reiter „Glasanbau“)? Beim Öffnen der App nachgesehen.
+var _has_conservatory := false
 var _tabs: HBoxContainer
 var _scroll: ScrollContainer
 var _rows: VBoxContainer
@@ -151,22 +161,26 @@ func side_view_changed(shown: bool) -> void:
 		_detail_preview.set_active(shown and _detail_page())
 
 
-## Zweites Polaroid (drehendes Modell) nur beim Briefkasten und bei der Theke.
+## Zweites Polaroid (drehendes Modell) beim Briefkasten und bei der Theke; beim Glasanbau nur dieses (schwenkt).
 func _detail_page() -> bool:
-	return _page in ["letterbox", "counter"]
+	return _page in ["letterbox", "counter", "conservatory"]
 
 
-## Ein großes Fassaden-Polaroid – beim Briefkasten und bei der Theke zwei untereinander, leicht überlappend.
+## Ein großes Polaroid (Fassade, beim Glasanbau der Glasanbau) – beim Briefkasten und bei der Theke zwei untereinander, leicht
+## überlappend.
 func _layout_side() -> void:
 	if _side == null:
 		return
 	var area := _side.size
 	var ratio := Polaroid.height_for(1.0)
+	var alone := _page == "conservatory"
+	_polaroid_facade.visible = not alone
 	_polaroid_detail.visible = _detail_page()
-	if not _detail_page():
+	if not _detail_page() or alone:
 		var big := minf(area.x * 0.94, area.y * 0.86 / ratio)
-		_polaroid_facade.size = Vector2(big, big * ratio)
-		_polaroid_facade.position = Vector2((area.x - big) / 2.0, (area.y - big * ratio) / 2.0)
+		var single := _polaroid_detail if alone else _polaroid_facade
+		single.size = Vector2(big, big * ratio)
+		single.position = Vector2((area.x - big) / 2.0, (area.y - big * ratio) / 2.0)
 		return
 	var overlap := 0.04
 	var width := minf(area.x * 0.9, area.y / (ratio * 2.0 - overlap))
@@ -196,7 +210,10 @@ func _update_previews() -> void:
 	_detail_preview.set_active(_detail_page())
 	if not _detail_page():
 		return
-	if _page == "counter":
+	if _page == "conservatory":
+		_polaroid_detail.caption = "Unser Glasanbau"
+		_detail_preview.show_conservatory(design)
+	elif _page == "counter":
 		_polaroid_detail.caption = "Theke"
 		_detail_preview.show_counter(Catalog.get_counter(str(design.get("counter", ""))))
 	else:
@@ -214,6 +231,9 @@ func app_opened() -> void:
 	var room := get_tree().root.find_child("GroundFloorRoom", true, false) as Node3D
 	if room:
 		_facade_preview.prepare(room)
+	_has_conservatory = room is Room and (room as Room).conservatory != null
+	if _page == "conservatory" and not _has_conservatory:
+		_page = "wall"
 
 
 func _on_unlocks_changed() -> void:
@@ -236,7 +256,7 @@ func refresh() -> void:
 	_build_tabs()
 	var scroll := _scroll.scroll_vertical
 	clear(_rows)
-	for page: Dictionary in PAGES:
+	for page: Dictionary in _pages():
 		if page.id == _page:
 			for row: Array in page.rows:
 				_build_row(row[0], row[1])
@@ -255,16 +275,28 @@ func show_page(id: String) -> void:
 	request_refresh()
 
 
+## Die Reiter, die es gerade gibt (den Glasanbau nur, wenn der Laden einen hat).
+func _pages() -> Array:
+	return PAGES.filter(_page_available)
+
+
+func _page_available(page: Dictionary) -> bool:
+	return page.id != "conservatory" or _has_conservatory
+
+
 func _build_tabs() -> void:
 	clear(_tabs)
-	for page: Dictionary in PAGES:
+	var pages := _pages()
+	var separation := float(_tabs.get_theme_constant("separation"))
+	var width := minf(TAB_WIDTH, (TABS_WIDTH - separation * (pages.size() - 1)) / pages.size())
+	for page: Dictionary in pages:
 		var tab := _PageTab.new()
 		TabletSounds.own_sound(tab)
 		tab.name = page.id
 		tab.icon_key = page.icon
 		tab.word = page.name
 		tab.selected = page.id == _page
-		tab.colors(style)
+		tab.colors(style, width)
 		tab.pressed.connect(show_page.bind(page.id))
 		_tabs.add_child(tab)
 
@@ -348,6 +380,7 @@ func _build_row(key: String, title: String) -> void:
 		tile.weather = entry.get("weather", 0.0)
 		tile.round_top = entry.get("round", false)
 		tile.quoin_sample = entry.get("quoin")
+		tile.trim_color = entry.get("trim", Color.WHITE)
 		tile.locked = entry.get("locked", false)
 		tile.dots = entry.dots
 		tile.selected = entry.ids.has(chosen)
@@ -425,7 +458,14 @@ func _facade_entries(category: String, chosen: String) -> Array[Dictionary]:
 func _describe_picture(entry: Dictionary, option: FacadeOption, category: String) -> void:
 	entry.kind = FacadeTile.Kind.PHOTO
 	var draft := FacadeDesign.get_draft()
-	if category in ["window_ground", "window"]:
+	if category in ["conservatory_frame", "conservatory_trim"]:
+		# Glasanbau gezeichnet: Streben und Schnörkel – die eine Farbe aus der Kachel, die andere aus dem Entwurf
+		entry.kind = FacadeTile.Kind.CONSERVATORY
+		var frame := option if category == "conservatory_frame" else FacadeDesign.get_option("conservatory_frame", draft)
+		var trim := option if category == "conservatory_trim" else FacadeDesign.get_option("conservatory_trim", draft)
+		entry.color = frame.get_swatch() if frame else Color(0.92, 0.91, 0.86)
+		entry.trim = trim.get_swatch() if trim else entry.color
+	elif category in ["window_ground", "window"]:
 		# Fensterform gezeichnet (Umriss, Rahmen, Sprossen, Erker) in der Rahmenfarbe des Entwurfs
 		entry.kind = FacadeTile.Kind.WINDOW
 		entry.window = option
@@ -569,15 +609,15 @@ class _PageTab:
 	var _accent_text := Color.BLACK
 	var _font: Font
 
-	func colors(app_style: TabletAppStyle) -> void:
+	func colors(app_style: TabletAppStyle, width: float) -> void:
 		_text_color = app_style.text
 		_accent = app_style.accent
 		_accent_text = app_style.accent_text
 		_font = app_style.font
 		focus_mode = Control.FOCUS_NONE
-		# 8 Reiter müssen auf den Bildschirm des Tablets passen (seit Etappe 6f schmaler – vorher rutschte „Theke“
-		# rechts heraus und die Leiste unten wurde breiter als das Tablet)
-		custom_minimum_size = Vector2(100, 78)
+		# Alle Reiter müssen auf den Bildschirm des Tablets passen (seit Etappe 6f schmaler – vorher rutschte „Theke“
+		# rechts heraus und die Leiste unten wurde breiter als das Tablet; seit dem Glasanbau nach der Anzahl)
+		custom_minimum_size = Vector2(width, 78)
 		tooltip_text = word
 		for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
 			var box := StyleBoxFlat.new()
@@ -593,4 +633,8 @@ class _PageTab:
 		var icon_size := 34.0
 		CatalogIcons.draw(self, icon_key, Rect2(Vector2((size.x - icon_size) / 2.0, 8.0), Vector2(icon_size, icon_size)), color)
 		var font: Font = _font if _font else get_theme_default_font()
-		draw_string(font, Vector2(0.0, size.y - 12.0), word, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, color)
+		# Lange Wörter („Obergeschoss“) etwas kleiner, damit sie in den schmalen Reiter passen
+		var font_size := 14
+		while font_size > 11 and font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > size.x - 4.0:
+			font_size -= 1
+		draw_string(font, Vector2(0.0, size.y - 12.0), word, HORIZONTAL_ALIGNMENT_CENTER, size.x, font_size, color)

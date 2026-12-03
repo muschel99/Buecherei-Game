@@ -9,7 +9,7 @@ extends Button
 ## Ein Farbtupfer wurde angetippt (id der Wahl).
 signal dot_chosen(id: String)
 
-enum Kind { PHOTO, MATERIAL, PAINT, FRAME, DOOR, NONE, FULLNESS, SHOPFRONT, WINDOW, DOOR_LIGHTS, QUOINS, FASCIA }
+enum Kind { PHOTO, MATERIAL, PAINT, FRAME, DOOR, NONE, FULLNESS, SHOPFRONT, WINDOW, DOOR_LIGHTS, QUOINS, FASCIA, CONSERVATORY }
 
 const DOT_SIZE := 17.0
 const DOT_ROW := 24.0
@@ -34,6 +34,8 @@ var round_top := false
 var weather: float = 0.0
 ## Ecksteine (QUOINS): Material der Steine (null = ohne)
 var quoin_sample: Material
+## Glasanbau (CONSERVATORY): Farbe der Schnörkel (color = Streben)
+var trim_color: Color = Color.WHITE
 ## Gesperrt: ausgegraut mit Schloss, nicht wählbar
 var locked := false
 var selected := false
@@ -149,6 +151,8 @@ func _draw() -> void:
 			_draw_quoins(rect)
 		Kind.FASCIA:
 			_draw_fascia(rect)
+		Kind.CONSERVATORY:
+			_draw_conservatory(rect)
 	if weather > 0.0 and kind in [Kind.PAINT, Kind.FRAME, Kind.DOOR, Kind.FASCIA, Kind.MATERIAL]:
 		_draw_weathering(rect.grow(-4.0))
 	if locked:
@@ -180,6 +184,58 @@ func _draw_paint(rect: Rect2) -> void:
 	var panel := chip.grow(-chip.size.x * 0.18)
 	draw_rect(panel, color.darkened(0.25), false, 2.0)
 	draw_rect(panel.grow(-3.0), color.lightened(0.12), false, 1.0)
+
+
+## Glasanbau von vorn (seit Zettel 03b der Oase): Backstein-Brüstung, Glas zwischen Pfosten in der Farbe der Streben (color),
+## Walmdach aus Glas; Schnörkel in trim_color – Bögen in den Oberlichtern, Zierbögen unter der Traufe, Zierkamm mit Spitzen.
+func _draw_conservatory(rect: Rect2) -> void:
+	var area := rect.grow(-4.0)
+	_rounded(area, Color(0.9, 0.86, 0.78), 10)
+	var glass := Color(0.66, 0.78, 0.8)
+	var line := maxf(2.0, area.size.x / 40.0)
+	# Backstein-Brüstung und Rasen
+	draw_rect(Rect2(_at(area, 0.06, 0.9), Vector2(area.size.x * 0.88, area.size.y * 0.05)), Color(0.45, 0.6, 0.36))
+	draw_rect(Rect2(_at(area, 0.14, 0.8), Vector2(area.size.x * 0.72, area.size.y * 0.1)), Color(0.6, 0.38, 0.27))
+	draw_rect(Rect2(_at(area, 0.13, 0.785), Vector2(area.size.x * 0.74, area.size.y * 0.025)), Color(0.86, 0.8, 0.68))
+	# Wände: Glas, Pfosten, Kämpfer
+	var wall := Rect2(_at(area, 0.14, 0.44), Vector2(area.size.x * 0.72, area.size.y * 0.345))
+	draw_rect(wall, glass)
+	draw_rect(wall, color, false, line)
+	var transom_y := _at(area, 0.0, 0.54).y
+	draw_line(Vector2(wall.position.x, transom_y), Vector2(wall.end.x, transom_y), color, line * 0.8)
+	for k in 4:
+		var x0 := wall.position.x + wall.size.x * k / 4.0
+		var x1 := wall.position.x + wall.size.x * (k + 1) / 4.0
+		if k > 0:
+			draw_line(Vector2(x0, wall.position.y), Vector2(x0, wall.end.y), color, line)
+		# Bogen im Oberlicht
+		draw_arc(Vector2((x0 + x1) / 2.0, transom_y), (x1 - x0) / 2.0 - line, PI, TAU, 12, trim_color, line * 0.6, true)
+	# Dach: Glas als Trapez, Kanten und Grate in der Farbe der Streben
+	var roof := PackedVector2Array([_at(area, 0.08, 0.44), _at(area, 0.33, 0.24), _at(area, 0.67, 0.24), _at(area, 0.92, 0.44)])
+	draw_colored_polygon(roof, glass.lightened(0.15))
+	draw_polyline(roof, color, line, true)
+	draw_line(roof[0], roof[3], color, line * 1.4)
+	for u: float in [0.42, 0.5, 0.58]:
+		draw_line(_at(area, u, 0.24), _at(area, 0.5 + (u - 0.5) * 2.4, 0.44), color, line * 0.6)
+	# Zierbögen unter der Traufe
+	for k in 8:
+		var u := 0.08 + 0.84 * (k + 0.5) / 8.0
+		draw_arc(_at(area, u, 0.44), area.size.x * 0.84 / 16.0, 0.0, PI, 8, trim_color, line * 0.6, true)
+	# Zierkamm auf dem First mit Kugeln und Spitzen an den Enden
+	var ridge_y := _at(area, 0.0, 0.24).y
+	for k in 6:
+		var x := _at(area, 0.35 + 0.3 * k / 5.0, 0.0).x
+		draw_line(Vector2(x, ridge_y), Vector2(x, ridge_y - area.size.y * 0.06), trim_color, line * 0.55)
+		draw_circle(Vector2(x, ridge_y - area.size.y * 0.07), line * 0.6, trim_color)
+	for u: float in [0.33, 0.67]:
+		var base := _at(area, u, 0.24)
+		draw_line(base, base - Vector2(0.0, area.size.y * 0.13), trim_color, line * 0.8)
+		draw_circle(base - Vector2(0.0, area.size.y * 0.09), line * 1.1, trim_color)
+
+
+## Punkt im Feld area: u, v von 0 bis 1 (links oben bis rechts unten).
+static func _at(area: Rect2, u: float, v: float) -> Vector2:
+	return area.position + Vector2(u * area.size.x, v * area.size.y)
 
 
 ## Sprossenfenster in der Rahmenfarbe auf heller Wand.

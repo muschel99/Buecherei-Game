@@ -3,6 +3,8 @@ extends SubViewport
 ## Polaroid 2 der App „Fassade“ (seit Etappe 6b): ein Modell dreht sich langsam auf einem runden Sockel
 ## – die gewählte Theke (show_counter) oder ein Stück Hauswand mit dem Briefkasten (show_letterbox):
 ## außen der Einwurf auf der Fassade (Anstrich bzw. Stein des Erdgeschosses), innen das Gegenstück.
+## Seit Zettel 03b der Oase auch der Glasanbau (show_conservatory): Er schwenkt nur hin und her (dahinter steht die Hauswand),
+## je Richtung GameConfig.facade_conservatory_swing Grad.
 ## Eigene kleine Welt mit warmem Licht wie im Fotostudio; eine Umdrehung dauert
 ## GameConfig.facade_turntable_period Sekunden.
 
@@ -18,12 +20,17 @@ const WALL_TOP := 1.42
 const WALL_THICKNESS := 0.2
 ## Blickrichtung der Kamera (leicht von oben)
 const VIEW_DIRECTION := Vector3(0.0, 0.32, 1.0)
+## Glasanbau: flacher von vorn (man sieht durchs Glas bis zu den Stufen)
+const VIEW_CONSERVATORY := Vector3(0.0, 0.2, 1.0)
 const FIELD_OF_VIEW := 32.0
 
 var _pivot: Node3D
 var _camera: Camera3D
 var _plinth: MeshInstance3D
 var _key := ""
+## Hin und her statt im Kreis: so weit (Bogenmaß, 0 = dreht sich ganz), Zeit seit dem Start
+var _swing := 0.0
+var _swing_time := 0.0
 
 
 func _init() -> void:
@@ -80,6 +87,10 @@ func set_active(active: bool) -> void:
 
 
 func _process(delta: float) -> void:
+	if _swing > 0.0:
+		_swing_time += delta
+		_pivot.rotation.y = sin(_swing_time * TAU / maxf(GameConfig.facade_turntable_period, 1.0)) * _swing
+		return
 	_pivot.rotate_y(TAU / maxf(GameConfig.facade_turntable_period, 1.0) * delta)
 
 
@@ -126,6 +137,27 @@ func show_letterbox(slot: ReturnSlotData, inside_path: String, outside_material:
 	_frame_camera()
 
 
+## Zeigt den Glasanbau nach dem Entwurf (Streben, Schnörkel, Stufen) von der Gartenseite; er schwenkt nur hin und her.
+func show_conservatory(design: Dictionary) -> void:
+	var key := "conservatory|%s|%s|%s" % [design.get("conservatory_frame", ""), design.get("conservatory_trim", ""),
+		design.get("conservatory_steps", "")]
+	if key == _key:
+		return
+	var keep_time := _key.begins_with("conservatory|")   # beim Umfärben nicht von vorn schwenken
+	_key = key
+	_clear(0.0)
+	var model := Conservatory.make_preview(design)
+	# Mitte des Modells auf die Drehachse
+	var bounds := FurnitureUtils.get_local_aabb(model)
+	model.position = -Vector3(bounds.get_center().x, 0.0, bounds.get_center().z)
+	_pivot.add_child(model)
+	_swing = deg_to_rad(GameConfig.facade_conservatory_swing)
+	if not keep_time:
+		_swing_time = 0.0
+	_plinth.visible = false   # das Stück Garten ist der Sockel
+	_frame_swing(VIEW_CONSERVATORY)
+
+
 ## Material für die Außenseite aus dem Entwurf: Naturstein oder der Anstrich des Erdgeschosses.
 static func outside_material_for(design: Dictionary) -> Material:
 	var ground := FacadeDesign.get_option("ground", design)
@@ -136,12 +168,14 @@ static func outside_material_for(design: Dictionary) -> Material:
 	return FurnitureUtils.tinted_material(base, paint.color if paint else Color(0.13, 0.25, 0.18))
 
 
-## Leert den Drehteller; start = Drehung, mit der es losgeht.
+## Leert den Drehteller; start = Drehung, mit der es losgeht (dreht sich wieder ganz).
 func _clear(start: float = 0.0) -> void:
 	for child in _pivot.get_children():
 		_pivot.remove_child(child)
 		child.queue_free()
 	_pivot.rotation = Vector3(0.0, start, 0.0)
+	_swing = 0.0
+	_plinth.visible = true
 
 
 func _box(box_size: Vector3, center: Vector3, material: Material) -> MeshInstance3D:
@@ -152,6 +186,29 @@ func _box(box_size: Vector3, center: Vector3, material: Material) -> MeshInstanc
 	mesh_instance.material_override = material
 	mesh_instance.position = center
 	return mesh_instance
+
+
+## Kamera für ein Modell, das nur hin und her schwenkt (±_swing): in jeder Lage ganz im Bild, aber möglichst groß. view = Richtung
+## von der Mitte zur Kamera.
+func _frame_swing(view: Vector3) -> void:
+	var bounds := FurnitureUtils.get_local_aabb(_pivot)
+	var target := Vector3(0.0, bounds.get_center().y, 0.0)
+	var back := view.normalized()
+	var basis := Basis.looking_at(-back, Vector3.UP)
+	# Bildwinkel senkrecht (fov) und waagerecht (das Polaroid zeigt etwa ein Quadrat), mit etwas Rand
+	var tan_half := tan(deg_to_rad(FIELD_OF_VIEW / 2.0)) * 0.92
+	var distance := 0.0
+	var depth := 0.0
+	for k in 9:
+		var turn := Basis(Vector3.UP, lerpf(-_swing, _swing, k / 8.0))
+		for i in 8:
+			var q := turn * bounds.get_endpoint(i) - target
+			var toward := q.dot(back)
+			distance = maxf(distance, toward + maxf(absf(q.dot(basis.x)), absf(q.dot(basis.y))) / tan_half)
+			depth = maxf(depth, absf(toward))
+	_camera.transform = Transform3D(basis, target + back * distance)
+	_camera.near = maxf(distance - depth * 1.5, 0.05)
+	_camera.far = distance + depth * 2.0
 
 
 ## Kamera so, dass das Modell beim Drehen nie aus dem Bild ragt; der Sockel liegt darunter.

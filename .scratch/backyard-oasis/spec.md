@@ -72,4 +72,6 @@ diesem Plan aufgegangen.
 - 01.12.2026: Glasanbau umgebaut nach ihrem Test (Zettel 03, Kommentar): ebenerdig mit halbrunden Stufen innen, breiter Bogen
   als Durchgang, größer und zur Seite gerückt mit der Ecke des Hinterzimmers darin, zwei abgeschrägte Ecken, Walmdach, Tür auf
   der Schräge zur Gasse. Neu: Zettel 03b (Farbe der Streben und Stufen in der App „Fassade“ wählen).
-- **Nächster Schritt:** Zettel 03b (Glasanbau anpassen) – oder Garten gehört zur Bücherei (Zettel 04), je nach ihrem Test.
+- 03.12.2026: Zettel 03b erledigt – in der App „Fassade“ ein Reiter „Glasanbau“: Farbe der Streben, der Verzierungen (eigenes
+  Material „Wintergarten Zier“ im Modell) und Material der Stufen; Polaroid mit dem schwenkenden Glasanbau.
+- **Nächster Schritt:** Garten gehört zur Bücherei (Zettel 04) – vorher ihr Test der Farben des Glasanbaus.

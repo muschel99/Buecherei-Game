@@ -507,6 +507,11 @@ _subresources={
 "use_external/fallback_path": "res://assets/materials/storybook/wintergarten_weiss.tres",
 "use_external/path": "res://assets/materials/storybook/wintergarten_weiss.tres"
 },
+"Wintergarten Zier": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/storybook/wintergarten_zier.tres",
+"use_external/path": "res://assets/materials/storybook/wintergarten_zier.tres"
+},
 "Wolle Blau": {
 "use_external/enabled": true,
 "use_external/path": "res://assets/materials/storybook/wolle_blau.tres"

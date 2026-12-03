@@ -2039,8 +2039,8 @@ Seit dem 24.11.2026 „rückwärts“ (Wunsch der Entwicklerin): erst alles im f
 und Freischaltungen in der Story zum Schluss (Zettel 07).
 Wünsche aus der Testrunde: `.scratch/testrunde-8d/` (Garten-Umbau, Theke, Haltungen, Hauptmenü, Deko in der Gasse, Häuser und
 Bäume rund um den Garten).
-**Nächster Schritt:** Glasanbau anpassen (Zettel 03b: Farbe der Streben und Stufen in der App „Fassade“) – oder Garten gehört
-zur Bücherei (Zettel 04: dort gestalten, Gäste lesen im Garten), je nach ihrem Test.
+**Nächster Schritt:** Garten gehört zur Bücherei (Zettel 04: dort gestalten, Gäste und Katzen kommen hinein, Gäste lesen im
+Garten) – vorher ihr Test des Glasanbaus (Farben in der App „Fassade“).
 
 - [x] Mehr Draußen-Sachen (Zettel 01), in vier Runden – zusammen 41 neue Sachen:
   - [x] Runde 1 – Regale, Auslagen und Schilder: Bücherkisten (drei Obstkisten), Bücherkarren mit Speichenrädern,
@@ -2119,7 +2119,11 @@ zur Bücherei (Zettel 04: dort gestalten, Gäste lesen im Garten), je nach ihrem
   steht mit darin; zwei abgeschrägte Ecken wie an der Ladentür; Walmdach aus Glas (kurzer First zur Hauswand mit Zierkamm und
   Spitze), gedrechselte Ecksäulen, alles weiß; Doppeltür auf der schrägen Ecke zur Gasse mit Stein und Kiesweg; Besucher gehen
   die Stufen hinunter, Möbel stehen auf dem tieferen Boden; Möbel aus dem alten Anbau kommen ins Lager
-- [ ] Glasanbau anpassen (Zettel 03b): Farbe der Streben (weiß, schwarz …) und Stufen innen in der App „Fassade“ wählen
+- [x] Glasanbau anpassen (Zettel 03b): neuer Reiter „Glasanbau“ in der App „Fassade“ – Farbe der Streben (Weiß, Creme, Schwarz,
+  Dunkelgrün, Salbei, Taubenblau), der Verzierungen (Zierkamm, Spitzen, Zierbögen, Bögen in den Oberlichtern: Weiß, Creme,
+  Schwarz, Dunkelgrün, Messing – so geht auch „weiß mit schwarzen Schnörkeln“) und Material der Stufen innen (Sandstein, Marmor,
+  Schiefer, Terrakotta, Eiche, Nussbaum); erst Entwurf, „Bauen“ färbt um (auch die Türflügel); das Polaroid zeigt den Glasanbau,
+  der langsam hin- und herschwenkt
 - [ ] Projekt Glasanbau (Story): reparieren lassen (kaputter Zustand vorher, Zettel 07)
 - [ ] Projekt Gasse und Torbogen (Story): aufräumen lassen → der Garten gehört zur Bücherei, gestalten, Gäste kommen hinein
   (Reihenfolge mit dem Glasanbau frei wählbar)

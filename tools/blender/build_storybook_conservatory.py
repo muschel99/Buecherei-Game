@@ -11,6 +11,9 @@ First zur Hauswand mit Zierkamm und gedrechselter Spitze; rechts liegt es unter 
 Stirnbrett mit kleinen Bögen, Dachrinne, zwei Fallrohre. Innen ein Boden aus Terrakotta-Fliesen auf Höhe des Gartens; vom
 Durchgang (breiter, flacher Bogen in der Rückwand der Bücherei) führen halbrunde Sandsteinstufen hinunter. Die Doppeltür
 mit Fächer-Oberlicht sitzt auf der linken schrägen Ecke (zur Gasse), davor ein flacher Stein im Rasen.
+Zum Umfärben im Spiel (Zettel 03b, App „Fassade“, Reiter „Glasanbau“) haben Streben, Schnörkel und Stufen eigene Materialien:
+„Wintergarten Weiß“ (Rahmen, Pfosten, Säulen, Sparren, Türflügel), „Wintergarten Zier“ (Zierkamm, Spitze, Knäufe, Zierbögen und
+Zapfen am Stirnbrett, Bögen in den Oberlichtern) und „Stufen Wintergarten“.
 
 Aufruf (Terminal, im Projektordner):
     godot --headless --path . res://scenes/tools/export_layout.tscn      (Maße: GameConfig.conservatory_*)
@@ -399,8 +402,11 @@ def intervals(poly2d, u):
 def mats(M):
     mk = SC.make_material
     M["brick"] = mk("Ziegel Braun", (0.6, 0.38, 0.27), grain="brick", rough=0.92, vary=0.07, bump=0.28, color2=(0.57, 0.5, 0.42))
-    # Rahmen, Pfosten, Dach: ein Material (das Spiel kann es später umfärben)
+    # Rahmen, Pfosten, Dach: ein Material (das Spiel färbt es um, App „Fassade“, Reihe „Streben“)
     M["white"] = mk("Wintergarten Weiß", (0.92, 0.91, 0.86), grain="paint", rough=0.7, vary=0.04, bump=0.1)
+    # Schnörkel (Zierkamm, Spitze, Knäufe, Zierbögen, Zapfen, Bögen in den Oberlichtern): eigenes Material, sieht zuerst aus wie
+    # die Streben – das Spiel färbt es getrennt um (Reihe „Verzierungen“, z. B. weiß mit schwarzen Schnörkeln)
+    M["trim"] = mk("Wintergarten Zier", (0.92, 0.91, 0.86), grain="paint", rough=0.7, vary=0.04, bump=0.1)
     M["tile"] = mk("Fliesen Terrakotta", (0.71, 0.39, 0.25), grain="stone", rough=0.85, vary=0.1, bump=0.15)
     M["grout"] = mk("Fliesen Fuge", (0.55, 0.49, 0.42), rough=0.95, vary=0.04)
     # Stufen innen: eigener Name (das Spiel kann sie später anders belegen), aussehen wie Sandstein
@@ -511,7 +517,7 @@ def walls(M, C):
     Hauswand; Abschlussleiste am Hinterzimmer."""
     w = Body("Wände Holz", M["white"], C["windows"], seed=30, vary=0.04, bevel=0.006)
     g = Body("Wände Glas", M["glass"], C["windows"], seed=31, vary=0.0)
-    arch = Body("Oberlichter Bögen", M["white"], C["windows"], seed=32, vary=0.03)
+    arch = Body("Oberlichter Bögen", M["trim"], C["windows"], seed=32, vary=0.03)
     j1, j2, mid = door_span()
     left = CENTER[:2] + [seg_point_plan(DOOR_SEG, j1)]
     right = [seg_point_plan(DOOR_SEG, j2)] + CENTER[2:]
@@ -605,6 +611,7 @@ def roof(M, C):
     Hauswand und am Hinterzimmer, Wandbalken am Hinterzimmer."""
     w = Body("Dach Holz", M["white"], C["roof"], seed=40, vary=0.04, bevel=0.005)
     g = Body("Dach Glas", M["glass"], C["roof"], seed=41, vary=0.0)
+    zier = Body("Dach Zierwerk", M["trim"], C["roof"], seed=43, vary=0.03, bevel=0.003)
     regs = regions()
     lines = ridges(regs)
     for i, reg in enumerate(regs):
@@ -651,20 +658,21 @@ def roof(M, C):
         gbox(w, (front[0] - 0.025, front[0] + 0.025), (top - (GLASS_T + RAFTER[1]) / COS - 0.08, top + 0.045), (z_wall, front[1] + 0.02),
              step=0.8, dent=0.0008)
         w.tube([B(front[0], top + 0.075, z_wall + 0.002), B(front[0], top + 0.075, front[1] + 0.03)], 0.038, segs=12, round_ends=True)
-        crest(w, front[0], top + 0.11, z_wall + 0.1, front[1] - 0.06)
+        crest(zier, front[0], top + 0.11, z_wall + 0.1, front[1] - 0.06)
         # Spitze vorn auf dem First (dort treffen sich die Grate)
-        w.lathe([(0.0, 0.0), (0.058, 0.0), (0.058, 0.07), (0.03, 0.095), (0.038, 0.14), (0.024, 0.18), (0.056, 0.25), (0.024, 0.33),
+        zier.lathe([(0.0, 0.0), (0.058, 0.0), (0.058, 0.07), (0.03, 0.095), (0.038, 0.14), (0.024, 0.18), (0.056, 0.25), (0.024, 0.33),
                  (0.014, 0.38), (0.0, 0.48)], tuple(B(front[0], top - 0.005, front[1] + 0.02)), segs=14)
     # kleine Knäufe, wo sich drei Flächen treffen (außer am First)
     for pt in junctions(lines):
         if ridge and math.hypot(*sub(pt, ridge[0])) < 0.05:
             continue
         y = roof_height(pt)
-        w.lathe([(0.0, 0.0), (0.05, 0.0), (0.052, 0.025), (0.034, 0.05), (0.026, 0.075), (0.032, 0.105), (0.0, 0.17)],
+        zier.lathe([(0.0, 0.0), (0.05, 0.0), (0.052, 0.025), (0.034, 0.05), (0.026, 0.075), (0.032, 0.105), (0.0, 0.17)],
                 tuple(B(pt[0], y - 0.005, pt[1])), segs=12)
-    fascia(w, M, C)
+    fascia(w, zier)
     w.build()
     g.build()
+    zier.build()
     gutter(M, C)
     flashing(M, C)
     return top
@@ -724,8 +732,8 @@ def crest(body, x, y0, z0, z1):
         body.blob(tuple(B(x, bar_top + 0.16, z)), 0.016, subdiv=1, lump=0.0, scale=(1.0, 1.0, 1.4))
 
 
-def fascia(w, M, C):
-    """Stirnbrett unter der Traufe ringsum (auf Gehrung), darunter kleine Zierbögen; Zapfen an den vier Ecken."""
+def fascia(w, zier):
+    """Stirnbrett unter der Traufe ringsum (auf Gehrung, Körper w), darunter kleine Zierbögen; Zapfen an den vier Ecken (Körper zier)."""
     y_top = EAVES - TAN * (WALL / 2 + OVER) + RAFTER[1] / COS
     y_bot = y_top - 0.19
     vband(w, EAVE, 0.004, 0.021, y_bot, y_top, dent=0.0006)
@@ -742,9 +750,9 @@ def fascia(w, M, C):
             x = 0.02 + step * (k + 0.5)
             r = step / 2
             pts = [(x - r * math.cos(math.pi * j / 8), 0.004 - 0.045 * math.sin(math.pi * j / 8)) for j in range(9)]
-            w.slab(list(reversed(pts)), 0.015, m, dent=0.0)
+            zier.slab(list(reversed(pts)), 0.015, m, dent=0.0)
     for p in EAVE[1:5]:
-        w.lathe([(0.0, -0.17), (0.016, -0.12), (0.03, -0.06), (0.026, -0.02), (0.034, 0.0), (0.0, 0.0)], tuple(B(p[0], y_bot - 0.004, p[1])),
+        zier.lathe([(0.0, -0.17), (0.016, -0.12), (0.03, -0.06), (0.026, -0.02), (0.034, 0.0), (0.0, 0.0)], tuple(B(p[0], y_bot - 0.004, p[1])),
                 segs=12)
 
 

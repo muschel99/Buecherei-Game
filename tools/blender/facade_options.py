@@ -13,6 +13,9 @@ Kategorien (in der App „Fassade“):
     awning / fabric            Markise und Stoff
     box / basket / plants / fullness  Blumenkästen, Ampeln, Pflanzenmischung, Fülle
     deco                       Deko draußen vor der Tür
+    conservatory_frame / conservatory_trim / conservatory_steps
+                               Glasanbau hinter der Bücherei (seit Zettel 03b der Oase): Farbe der Streben, der Schnörkel
+                               (Farbe oder Material, z. B. Messing) und Material der Stufen innen
 Jede Option ist frei („unlocked“) oder gesperrt – zum Start frei: die alte Fassade, Backstein beige oder
 rot, mit oder ohne Ecksteine. Preise in Talern – nur Änderungen kosten etwas.
 """
@@ -135,6 +138,26 @@ DECO = [("deco_steps", "pots", "Töpfe auf der Treppe", "deco_steps_pots", 90),
         ("deco_seat", "bench", "Bank", "deco_seat_bench", 160),
         ("deco_seat", "chair", "Kleiner Stuhl", "deco_seat_chair", 70)]
 # (der Bereich „Schild“ mit dem Aufsteller ist seit Etappe 6f vorerst entfernt)
+
+# Glasanbau (Zettel 03b der Oase, Wunsch der Entwicklerin: „die Farbe von den Streben, schwarz-weiß, und auch die Treppe“).
+# Alles frei wählbar (der Glasanbau selbst wird später von der Geschichte freigeschaltet); Weiß und Sandstein wie im Modell.
+CONS_WHITE = (0.92, 0.91, 0.86)
+CONS_FRAMES = [("white", "Weiß", CONS_WHITE, 0), ("cream", "Creme", (0.88, 0.83, 0.7), 120), ("black", "Schwarz", (0.11, 0.11, 0.12), 120),
+               ("green", "Dunkelgrün", (0.13, 0.25, 0.18), 120), ("sage", "Salbei", (0.45, 0.55, 0.45), 120),
+               ("blue", "Taubenblau", (0.36, 0.46, 0.6), 120)]
+CONS_TRIMS = [("white", "Weiß", CONS_WHITE, 0), ("cream", "Creme", (0.88, 0.83, 0.7), 40), ("black", "Schwarz", (0.11, 0.11, 0.12), 40),
+              ("green", "Dunkelgrün", (0.13, 0.25, 0.18), 40)]
+# Schnörkel aus Metall (Material statt Farbe)
+CONS_TRIM_MATS = [("brass", "Messing", 80, dict(color=(0.8, 0.62, 0.32), grain="smooth", rough=0.35, metal=0.65, vary=0.05, bump=0.0))]
+# Stufen: (id, Name, Preis, Material) – Sandstein wie „Stufen Wintergarten“ im Modell
+CONS_STEPS = [
+    ("sandstone", "Sandstein", 0, dict(color=(0.85, 0.77, 0.62), grain="stone", rough=0.9, vary=0.1, bump=0.3)),
+    ("marble", "Marmor", 90, dict(color=(0.91, 0.9, 0.87), grain="stone", rough=0.4, vary=0.06, bump=0.08)),
+    ("slate", "Schiefer", 90, dict(color=(0.36, 0.38, 0.42), grain="stone", rough=0.75, vary=0.08, bump=0.25)),
+    ("terracotta", "Terrakotta", 90, dict(color=(0.71, 0.39, 0.25), grain="stone", rough=0.85, vary=0.1, bump=0.15)),
+    ("oak", "Eiche", 90, dict(color=(0.62, 0.44, 0.28), grain="wood", rough=0.8, vary=0.08, bump=0.25)),
+    ("walnut", "Nussbaum", 90, dict(color=(0.38, 0.25, 0.17), grain="wood", rough=0.75, vary=0.08, bump=0.25)),
+]
 DECO_NONE = {"deco_steps": "Treppe frei", "deco_walk": "Gehweg frei", "deco_seat": "Kein Sitzplatz"}
 
 
@@ -197,6 +220,14 @@ def options():
         out.append((cat, "none", name, 0, 0, True, dict(swatch=(0.9, 0.9, 0.88))))
     for k, (cat, oid, name, scene, price) in enumerate(DECO):
         out.append((cat, oid, name, 10 + k * 10, price, False, dict(scene=M % scene)))
+    for k, (oid, name, col, price) in enumerate(CONS_FRAMES):
+        out.append(("conservatory_frame", oid, name, k * 10, price, True, dict(color=col)))
+    for k, (oid, name, col, price) in enumerate(CONS_TRIMS):
+        out.append(("conservatory_trim", oid, name, k * 10, price, True, dict(color=col)))
+    for k, (oid, name, price, vals) in enumerate(CONS_TRIM_MATS):
+        out.append(("conservatory_trim", oid, name, 100 + k * 10, price, True, dict(material="facade_cons_trim_" + oid, swatch=vals["color"])))
+    for k, (oid, name, price, vals) in enumerate(CONS_STEPS):
+        out.append(("conservatory_steps", oid, name, k * 10, price, True, dict(material="facade_cons_steps_" + oid, swatch=vals["color"])))
     return out
 
 
@@ -211,12 +242,12 @@ def _material_text(name, v):
             'shader_parameter/base_color = Color(%.3f, %.3f, %.3f, 1)\nshader_parameter/second_color = Color(%.3f, %.3f, %.3f, 1)\n'
             'shader_parameter/third_color = Color(%.3f, %.3f, %.3f, 1)\nshader_parameter/grain = %d\n'
             'shader_parameter/stripe_width = %.3f\nshader_parameter/vary = %.3f\nshader_parameter/blot_scale = %.3f\n'
-            'shader_parameter/bump_strength = %.3f\nshader_parameter/rough = %.3f\nshader_parameter/metal = 0.0\n'
+            'shader_parameter/bump_strength = %.3f\nshader_parameter/rough = %.3f\nshader_parameter/metal = %s\n'
             'shader_parameter/emission_color = Color(0, 0, 0, 1)\nshader_parameter/emission_energy = 0.0\nshader_parameter/glow = 0.0\n'
             'shader_parameter/pattern = %d\nshader_parameter/pattern_size = %.3f\nshader_parameter/wind_strength = %.3f\n'
             'shader_parameter/weather = %.3f\nshader_parameter/weather_color = Color(%.3f, %.3f, %.3f, 1)\n'
             % (MARK, name, name, c[0], c[1], c[2], c2[0], c2[1], c2[2], c3[0], c3[1], c3[2], GRAIN[v.get("grain", "plaster")],
-               v.get("stripes", 0.0), v.get("vary", 0.08), v.get("scale", 4.0), v.get("bump", 0.25), v.get("rough", 0.85),
+               v.get("stripes", 0.0), v.get("vary", 0.08), v.get("scale", 4.0), v.get("bump", 0.25), v.get("rough", 0.85), ("%.3f" % v["metal"]) if v.get("metal") else "0.0",
                PATTERN.get(v.get("pattern"), 0), v.get("pattern_size", 0.04), v.get("wind", 0.0), v.get("weather", 0.0),
                wc[0], wc[1], wc[2]))
 
@@ -243,7 +274,9 @@ def write_all():
            [("facade_ground_stone_" + oid, vals) for oid, _, vals in STONES] + \
            [("facade_quoin_" + oid, vals) for oid, _, _, vals in QUOINS] + \
            [("facade_fascia_" + oid, vals) for oid, _, vals in FASCIA_MATS] + \
-           [("facade_fabric_" + oid, vals) for oid, _, vals in FABRICS]
+           [("facade_fabric_" + oid, vals) for oid, _, vals in FABRICS] + \
+           [("facade_cons_trim_" + oid, vals) for oid, _, _, vals in CONS_TRIM_MATS] + \
+           [("facade_cons_steps_" + oid, vals) for oid, _, _, vals in CONS_STEPS]
     for name, vals in mats:
         path = os.path.join(MAT_DIR, name + ".tres")
         if _is_generated(path):

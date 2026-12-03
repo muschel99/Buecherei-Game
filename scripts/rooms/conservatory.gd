@@ -16,11 +16,22 @@ extends Node3D
 ## - Doppeltür auf der linken schrägen Ecke (ConservatoryDoors, E), Kollision (Boden, Wände, Schräge über die Stufen, Schwelle),
 ##   Wände zum Aufhängen (Rückwand der Bücherei, Ziegelhaut des Hinterzimmers), Sperrzonen vor dem Durchgang, auf den Stufen und
 ##   hinter der Tür.
+## - Farben nach der App „Fassade“ (Zettel 03b der Oase, Reiter „Glasanbau“): Streben, Schnörkel und Stufen haben im Modell eigene
+##   Materialien (DESIGN_SURFACES); apply_design ersetzt sie nach der gebauten Wahl (FacadeDesign.changed) – auch an den Türflügeln.
+##   make_preview baut daraus das Modell fürs Polaroid der App.
 ## Maße: GameConfig.conservatory_* ; den Rest bringt das Modell mit (Punkt „GameSpot_conservatory_room“, Modell-Koordinaten:
 ## Ursprung auf der Rückwand des Ladens (LIBRARY_BACK_Z) bei x = 0, x wie im Laden).
 
 const MODEL := preload("res://assets/models/world/conservatory.glb")
 const TRIM_MAT := preload("res://assets/materials/wood_dark.tres")
+## Material im Modell (Blender-Name) → Kategorie der App „Fassade“ (FacadeDesign), die es ersetzt
+const DESIGN_SURFACES := {"Wintergarten Weiß": "conservatory_frame", "Wintergarten Zier": "conservatory_trim",
+	"Stufen Wintergarten": "conservatory_steps"}
+## Vorschau (make_preview): Backstein der Rückwand und des Hinterzimmers, Rasen, warmes Licht im Durchgang
+const PREVIEW_BRICK := preload("res://assets/materials/storybook/ziegel_braun.tres")
+const PREVIEW_LAWN := preload("res://assets/materials/storybook/rasen_garten.tres")
+const PREVIEW_INSIDE := Color(0.38, 0.29, 0.21)
+const PREVIEW_SOIL := Color(0.33, 0.24, 0.17)
 ## Außenkante der Ladenrückwand (z im Raum) und ihre Dicke (Mitte bei 4,1)
 const LIBRARY_BACK_Z := 4.2
 const WALL := 0.2
@@ -99,14 +110,9 @@ func build(owner_room: Room) -> void:
 	model.name = "Model"
 	add_child(model)
 	model.add_to_group(&"outdoor_lit")   # main.gd OUTDOOR_LIT_GROUP
-	var spot := model.find_child("GameSpot_conservatory_room", true, false) as Node3D
-	if spot:
-		var parsed: Variant = JSON.parse_string(str((spot.get_meta("extras", {}) as Dictionary).get("room", "")))
-		if parsed is Dictionary:
-			info = parsed
-	if info.is_empty() or not info.has("passage"):
+	info = _info_of(model)
+	if info.is_empty():
 		push_warning("Glasanbau: Angaben im Modell fehlen (GameSpot_conservatory_room)")
-		info = {}
 		return
 	_outline = _points(info.outline)
 	_build = _points(info.build, LIBRARY_BACK_Z)
@@ -120,6 +126,8 @@ func build(owner_room: Room) -> void:
 	_passage()
 	_colliders()
 	_garden_doors()
+	apply_design(self, FacadeDesign.config)
+	FacadeDesign.changed.connect(_on_design_changed)
 	_glass_without_shadow(self)
 	_daylight()
 	var floor_y := float(info.floor)
@@ -138,6 +146,127 @@ func build(owner_room: Room) -> void:
 	_keep_clear(door_c - outward * (half / 2.0 + float(info.wall) / 2.0 + 0.1), "Hier gehen die Türen zum Garten auf – bitte frei lassen.",
 		Vector3(half * 2.0 + 0.3, 2.0, half + 0.2), yaw)
 	_shader_cuts()
+
+
+## Die Angaben des Punkts „GameSpot_conservatory_room“ im Modell (leer = fehlen).
+static func _info_of(model: Node3D) -> Dictionary:
+	var spot := model.find_child("GameSpot_conservatory_room", true, false) as Node3D
+	if spot == null:
+		return {}
+	var parsed: Variant = JSON.parse_string(str((spot.get_meta("extras", {}) as Dictionary).get("room", "")))
+	return parsed if parsed is Dictionary and (parsed as Dictionary).has("passage") else {}
+
+
+# --- Farben (App „Fassade“, Zettel 03b) ---
+
+func _on_design_changed() -> void:
+	apply_design(self, FacadeDesign.config)
+
+
+## Streben, Schnörkel und Stufen unter root nach der Wahl design (FacadeDesign.config oder ein Entwurf) belegen.
+static func apply_design(root: Node, design: Dictionary) -> void:
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := node as MeshInstance3D
+		if mesh_instance.mesh == null:
+			continue
+		for i in mesh_instance.mesh.get_surface_count():
+			var material := mesh_instance.mesh.surface_get_material(i)
+			if material == null or not DESIGN_SURFACES.has(String(material.resource_name)):
+				continue
+			var option := FacadeDesign.get_option(DESIGN_SURFACES[String(material.resource_name)], design)
+			mesh_instance.set_surface_override_material(i, _design_material(material, option))
+
+
+## Ersatz für ein Material des Modells: eigenes Material der Wahl, sonst das Modell-Material in ihrer Farbe (null = wie im Modell).
+static func _design_material(model_material: Material, option: FacadeOption) -> Material:
+	if option == null:
+		return null
+	if option.material:
+		return option.material
+	if option.color.a > 0.0:
+		return FurnitureUtils.tinted_material(model_material, option.color)
+	return null
+
+
+## Ein ruhiges Modell des Glasanbaus fürs Polaroid der App „Fassade“, gefärbt nach design: der Anbau mit geschlossenen Türen,
+## dahinter die Rückwand der Bücherei mit warmem Licht im Durchgang und das Hinterzimmer als schlichte Backstein-Körper, darunter
+## ein Stück Garten (Rasen auf Erde). Ursprung wie im Modell (auf der Rückwand bei x = 0, Ladenboden).
+static func make_preview(design: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	root.name = "ConservatoryPreview"
+	var model := MODEL.instantiate() as Node3D
+	root.add_child(model)
+	var data := _info_of(model)
+	if data.is_empty():
+		return root
+	var door: Dictionary = data.door
+	var leaves := ConservatoryDoors.closed_leaves(float(door.half))
+	leaves.position = Vector3(float((door.center as Array)[0]), float(door.sill), float((door.center as Array)[1]))
+	leaves.rotation.y = deg_to_rad(float(door.yaw))
+	root.add_child(leaves)
+	var x_min := INF
+	var x_max := -INF
+	var z_max := 0.0
+	for p: Array in data.outline:
+		x_min = minf(x_min, float(p[0]))
+		x_max = maxf(x_max, float(p[0]))
+		z_max = maxf(z_max, float(p[1]))
+	var skin := float(data.skin)
+	var ground := float(data.ground)
+	var top := float(data.top)
+	# Rückwand der Bücherei und Hinterzimmer (bis knapp vor die Ziegelhaut, dort liegen Leisten und Blech des Modells)
+	root.add_child(_preview_box(Vector3(x_min - 0.5, ground - 0.05, -0.35), Vector3(x_max + 0.5, top + 0.9, skin - 0.004), PREVIEW_BRICK))
+	var bump: Array = data.bump
+	root.add_child(_preview_box(Vector3(float(bump[0]), ground - 0.05, skin - 0.01), Vector3(x_max + 0.5, top + 0.15,
+		float(bump[1]) - 0.004), PREVIEW_BRICK))
+	# Durchgang: warmes Licht aus dem Laden (Bogen knapp vor der Wand)
+	var passage: Array = data.passage
+	var px := float(passage[0])
+	var half := float(passage[1])
+	var spring := float(passage[2])
+	var rise := float(passage[3])
+	var outline := PackedVector2Array([Vector2(px - half, 0.0)])
+	for k in ARCH_STEPS + 1:
+		var a := PI - PI * k / ARCH_STEPS
+		outline.append(Vector2(px + half * cos(a), spring + rise * sin(a)))
+	outline.append(Vector2(px + half, 0.0))
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_normal(Vector3.BACK)
+	var triangles := Geometry2D.triangulate_polygon(outline)
+	for t in range(0, triangles.size(), 3):
+		for j in 3:
+			var q := outline[triangles[t + j]]
+			tool.add_vertex(Vector3(q.x, q.y, skin - 0.002))
+	var glow := MeshInstance3D.new()
+	glow.mesh = tool.commit()
+	var lit := StandardMaterial3D.new()
+	lit.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lit.albedo_color = PREVIEW_INSIDE
+	lit.cull_mode = BaseMaterial3D.CULL_DISABLED
+	glow.material_override = lit
+	root.add_child(glow)
+	# Ein Stück Garten darunter: Rasen auf Erde (deckt das Fundament ab)
+	var lawn_a := Vector3(x_min - 0.5, ground - 0.06, -0.35)
+	var lawn_b := Vector3(x_max + 0.5, ground - 0.002, z_max + 0.7)
+	root.add_child(_preview_box(lawn_a, lawn_b, PREVIEW_LAWN))
+	var soil := StandardMaterial3D.new()
+	soil.albedo_color = PREVIEW_SOIL
+	soil.roughness = 1.0
+	root.add_child(_preview_box(Vector3(lawn_a.x + 0.02, ground - 0.3, lawn_a.z + 0.02), Vector3(lawn_b.x - 0.02, ground - 0.058,
+		lawn_b.z - 0.02), soil))
+	apply_design(root, design)
+	return root
+
+
+static func _preview_box(a: Vector3, b: Vector3, material: Material) -> MeshInstance3D:
+	var mesh_instance := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = (b - a).abs()
+	mesh_instance.mesh = box
+	mesh_instance.material_override = material
+	mesh_instance.position = (a + b) / 2.0
+	return mesh_instance
 
 
 ## Zahlenpaare aus den Angaben → Punkte (z um dz verschoben).

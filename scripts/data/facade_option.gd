@@ -13,7 +13,9 @@ extends Resource
 @export var id: String = ""
 @export var display_name: String = ""
 ## Wofür die Option ist (seit Etappe 6c): wall, quoins, ground, ground_color, fascia, window_ground, window,
-## frame_color, door, door_lights, door_color, awning, fabric, box, basket, plants, fullness, deco.
+## frame_color, door, door_lights, door_color, awning, fabric, box, basket, plants, fullness, deco_…; dazu der Glasanbau
+## (seit Zettel 03b der Oase): conservatory_frame (Streben, color), conservatory_trim (Schnörkel, color oder material),
+## conservatory_steps (Stufen, material).
 @export var category: String = ""
 ## Frei wählbar (true) oder gesperrt, bis die Geschichte sie freischaltet (FacadeDesign.unlock).
 @export var unlocked: bool = false

@@ -329,6 +329,16 @@ static func draw(canvas: CanvasItem, key: String, rect: Rect2, color: Color) -> 
 			p.poly([[7, 21], [7, 9], [8, 6], [12, 4.5], [16, 6], [17, 9], [17, 21]])
 			p.line(4, 21, 20, 21)
 			p.circle(14.5, 13.5, 0.9, true)
+		"fac_conservatory":
+			# Glasanbau: Walmdach mit Spitze, Wand mit Pfosten und Oberlicht-Bögen
+			p.poly([[3, 11], [8, 6], [16, 6], [21, 11]], true)
+			p.line(12, 6, 12, 3)
+			p.rect(4, 11, 16, 10)
+			p.line(4, 14, 20, 14)
+			for x in [9.33, 14.67]:
+				p.line(x, 11, x, 21)
+			for x in [6.67, 12.0, 17.33]:
+				p.arc(x, 14, 2.0, PI, TAU)
 		"fac_slot":
 			p.rect(4, 5, 16, 14)
 			p.rect(7.5, 9, 9, 2.6)

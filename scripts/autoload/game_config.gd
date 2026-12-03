@@ -1015,6 +1015,9 @@ var facade_turntable_period: float = 16.0
 ## … und so groß rechnet die Vorschau ihre Bilder (Pixel; das Polaroid zeigt sie verkleinert, das macht
 ## sie ruhig und scharf).
 var facade_preview_size: Vector2i = Vector2i(720, 600)
+## Polaroid des Glasanbaus (Reiter „Glasanbau“, Zettel 03b der Oase): so weit schwenkt er je Richtung hin und her (Grad; dahinter
+## steht die Hauswand, darum keine ganze Drehung). Eine Schwenkbewegung hin und zurück dauert facade_turntable_period Sekunden.
+var facade_conservatory_swing: float = 32.0
 ## Vorschau-Fenster mit TAA (wie das Spiel): so viele Bilder nach einer Änderung zeichnen, bis es scharf ist (Testrunde 7b)
 var preview_taa_frames := 10
 ## Blick auf die Bücherei von gegenüber: Abstand von der schrägen Wand (m), Höhe der Kamera über dem
