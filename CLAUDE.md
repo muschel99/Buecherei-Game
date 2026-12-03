@@ -160,7 +160,7 @@ screenshots/         Testbilder (nicht in Git)
   Figuren `build_chibi.py`, Hauptmenü-Garten `build_title_garden.py`, Hauptmenü-Buch `build_title_book.py`, Möbel
   `tools/build_furniture.sh [ids]`, Briefkasten/Telefonzelle/Straßenuhr/Mülleimer `build_storybook_street_furniture.py`,
   Lieferkartons `build_storybook_boxes.py`, Garten `build_storybook_backyard.py`, Holzhäuschen `build_storybook_cottage.py`,
-  Glasanbau `build_storybook_conservatory.py`,
+  Glasanbau `build_storybook_conservatory.py`, Torbogen mit Gartentor in der Gasse `build_storybook_alley_gate.py`,
   Park hinter dem Torhaus `build_storybook_park.py` (Plätze: `GameConfig.street_parks`).
 - **Neu gebaute .glb:** Die Scripts schreiben die `.glb.import` ohne die bisherige `uid=` – alte Zeile aus Git zurückholen
   (`git show HEAD:<datei>.import`), dann `godot --headless --path . --import`.

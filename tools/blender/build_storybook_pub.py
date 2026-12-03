@@ -82,6 +82,10 @@ def side_matrix(y, z, turn=0.0):
 
 # --- Mauern, Gesims, Dach ---
 
+# Torbogen mit Gartentor in der Gasse (Zettel 04b der Oase, build_storybook_alley_gate.py): sein linker Pfeiler steht an dieser
+# Seitenwand (Gasse) 6,41–6,83 m hinter der Hausfront (Bücherei-Rückseite 4,2 + 0,13 Abstand, Hausfront bei -2,08), 3,67 m hoch
+# mit Abdeckung – dort wächst kein Efeu (u = -Tiefe, v = Höhe; 10 cm Rand)
+ARCH_HOLE = (-6.97, -0.1, -6.28, 3.95)
 SIDE_WINDOWS = [("Seitenfenster Gaststube", 2.2, 0.8, 1.1, 1.6), ("Seitenfenster oben 1", 1.6, WIN_Z0, 0.9, 1.4),
                 ("Seitenfenster oben 2", 4.6, WIN_Z0, 0.9, 1.4)]
 
@@ -621,6 +625,7 @@ def pub_ivy(M, C):
         holes.append((x + HW - WIN_W / 2 - 0.14, WIN_Z0 - 0.45, x + HW + WIN_W / 2 + 0.14, WIN_Z0 + WIN_H + WIN_RISE + 0.3))
     for _, y, z, w, h in SIDE_WINDOWS:
         holes.append((-(y + w / 2 + 0.13), z - 0.17, -(y - w / 2 - 0.13), z + h + 0.25))
+    holes.append(ARCH_HOLE)
 
     def front_off(u, v):
         """Wie weit die Ladenfront an dieser Stelle vor der Backsteinwand steht (der Efeu liegt darauf)."""

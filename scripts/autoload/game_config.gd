@@ -219,6 +219,15 @@ var alley_garden_extra_width: float = 3.2
 var alley_garden_depth: float = 6.0
 ## Höhe der Hauswände entlang der Gassen (Rückseiten der Häuser, seit Etappe 4g).
 var alley_wall_height: float = 7.0
+## Torbogen mit Gartentor in der Gasse (seit Zettel 04b der Oase, AlleyGate): so weit hinter der Rückwand der Bücherei stehen die
+## Vorderseiten der Pfeiler (m; an der Ecke stehen Sockel, Gesimsband und Schildbalken der Fassade bis 12 cm vor). Ändert sich das,
+## auch das Efeu-Loch am Pub (build_storybook_pub.py, ARCH_HOLE) anpassen.
+var alley_gate_setback: float = 0.13
+## Hat die Spielfigur das Tor zugemacht, geht es für Spaziergänger und Katzen auf, die so nah davor oder dahinter sind (m), und
+## so lange nach dem Letzten wieder zu (Sekunden); so lange dauert das Auf- bzw. Zugehen (Sekunden).
+var alley_gate_reach: float = 2.2
+var alley_gate_hold_time: float = 1.5
+var alley_gate_swing_time: float = 1.1
 ## Der große Garten hinter Bücherei und Pub (seit Etappe 8d, „Die Oase hinter der Bücherei“, Skizze der Entwicklerin; x/z
 ## unter "Outside", + x = Richtung Modeladen). Nur durch die Gasse erreichbar (keine Türen anderer Häuser). Rechts endet er an der
 ## Gartenmauer hinter dem Pub-Nachbarn (Kante = rechte Seite des Pubs), links an einer Mauer bei backyard_left_x, hinten bei

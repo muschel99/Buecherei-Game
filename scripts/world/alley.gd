@@ -74,6 +74,7 @@ func _ready() -> void:
 		_build_backyard_walls()
 		_build_bench()
 		_build_cottage()
+		_build_gate()
 		_build_garden_life()
 		# der Garten gehört zur Bücherei: Draußen-Deko auf dem Rasen (Zettel 04 der Oase, Room.outdoor nimmt die Fläche an)
 		var garden := GardenArea.new()
@@ -398,6 +399,14 @@ func _rect_minus(piece: Rect2, hole: Rect2) -> Array[Rect2]:
 
 
 ## Rückseite des Hauses hinter der Gasse (Pub), z unter "Outside".
+## Torbogen mit Gartentor zwischen Bücherei und Pub – der Eingang in den Garten (seit Zettel 04b der Oase).
+func _build_gate() -> void:
+	var gate := AlleyGate.new()
+	gate.name = "AlleyGate"
+	gate.position = StreetLayout.alley_gate_origin()
+	add_child(gate)
+
+
 func _neighbor_back() -> float:
 	var first_house: String = GameConfig.alley_house_types[0] if not GameConfig.alley_house_types.is_empty() else ""
 	return StreetLayout.recess_z() + (HouseTypes.depth_of(first_house) if first_house != "" else 0.0)

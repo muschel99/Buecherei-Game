@@ -90,5 +90,9 @@ diesem Plan aufgegangen.
 - 03.12.2026: Testrunde Zettel 06 erledigt – das Hinterzimmer ist Herrn Quasts alte Buchwerkstatt (`furniture_workshop.py`:
   Werkbank, Buchpresse, Werkzeugbrett, Werkstattregal, verhängter Spiegel; ältere Spielstände über `BackRoom.add_workshop`);
   geschlafen wird nur noch im Holzhäuschen.
-- **Nächster Schritt:** Rest der Testrunde (Plätze der Straßenmöbel – ihre Wahl, Zauber und Funke – Gespräch), Torbogen mit
-  Gartentor (04b), danach Möbel für Garten und Wohnhaus, Zauber (Zettel 06).
+- 03.12.2026: Zettel 04b erledigt – Torbogen mit Gartentor in der Gasse (`AlleyGate`, Modell aus
+  `build_storybook_alley_gate.py`; linker Pfeiler an der Pub-Wand mit Lücke im Efeu, rechter frei 13 cm hinter der Ecke der
+  Bücherei). E öffnet und schließt, zum Start offen; zu → geht für Spaziergänger, Katzen und Gäste von allein auf. Prüfen:
+  `street_life_check … --only=alley_gate,alley_gate_swing,garden --gate_closed --garden_walk`, Testbilder `screenshots.sh … --gate_closed`.
+- **Nächster Schritt:** Rest der Testrunde (Plätze der Straßenmöbel – ihre Wahl, Zauber und Funke – Gespräch), danach Möbel für
+  Garten und Wohnhaus, Zauber (Zettel 06).

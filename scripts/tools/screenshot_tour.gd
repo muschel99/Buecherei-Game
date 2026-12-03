@@ -28,7 +28,7 @@ extends Node
 ##   --focus_vehicle    dasselbe für das nächste Fahrzeug (Fahrrad, Auto, Lieferwagen)
 ##   --focus_cat, --focus_bird  dasselbe für die nächste Katze bzw. den nächsten sitzenden Vogel (seit Etappe 6g);
 ##                      --cats = Katzen kommen gleich und oft (--enter=<0..1>), --door_open = Ladentür offen
-##                      (--garden_door_open = Gartentür des Glasanbaus offen),
+##                      (--garden_door_open = Gartentür des Glasanbaus offen, --gate_closed = Gartentor in der Gasse zu),
 ##                      --bird_area=ground|birdhouse|lamp|perch = Vögel nur dorthin, --no_animals = ohne Tiere
 ##   --focus_cross      dasselbe für einen Passanten, der gerade über die Straße geht
 ##   --focus_fish       dasselbe für den nächsten Fisch im Bach (bleibt für die Bilder stehen)
@@ -426,6 +426,11 @@ func _vec(text: String) -> Vector3:
 ## Straßenleben vorbereiten: Zufall festlegen, Testlieferung, vorspulen (in festen Schritten,
 ## so schnell der Rechner kann). Die Kamera steht dabei am ersten Blickpunkt.
 func _prepare_street_life() -> void:
+	if _args.has("gate_closed"):
+		# Gartentor in der Gasse zu (seit Zettel 04b der Oase; sonst steht es offen)
+		var gate := get_tree().root.find_child("AlleyGate", true, false) as AlleyGate
+		if gate:
+			gate.set_wanted_open(false, true)
 	var life := get_tree().get_first_node_in_group(StreetLife.GROUP) as StreetLife
 	if life == null:
 		return

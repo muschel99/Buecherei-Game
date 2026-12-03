@@ -223,7 +223,7 @@ func _process(_delta: float) -> void:
 		_smoother.apply(Engine.get_physics_interpolation_fraction())
 
 
-## Alles, was sich bewegt: Passanten (auch drinnen), Fahrzeuge, Vögel, Katzen.
+## Alles, was sich bewegt: Passanten (auch drinnen), Fahrzeuge, Vögel, Katzen, die Flügel des Gartentors in der Gasse.
 func _smoothed_nodes() -> Array:
 	var nodes: Array = []
 	nodes.append_array(_walkers)
@@ -234,6 +234,8 @@ func _smoothed_nodes() -> Array:
 		nodes.append_array(birds.get_birds())
 	if cats:
 		nodes.append_array(cats.get_cats())
+	for gate in get_tree().get_nodes_in_group(AlleyGate.GROUP):
+		nodes.append_array((gate as AlleyGate).moving_nodes())   # Flügel des Gartentors (seit Zettel 04b der Oase)
 	return nodes
 
 
@@ -257,6 +259,9 @@ func step(delta: float) -> void:
 		cats.step(delta)
 	if unblock:
 		unblock.step(delta)
+	# Gartentor in der Gasse (seit Zettel 04b der Oase): geht im selben Takt auf, in dem die Leute gehen (auch beim Vorspulen)
+	for gate in get_tree().get_nodes_in_group(AlleyGate.GROUP):
+		(gate as AlleyGate).step(delta)
 	_spawn_walkers(delta)
 	_spawn_vehicles(delta)
 	_lod_timer -= delta

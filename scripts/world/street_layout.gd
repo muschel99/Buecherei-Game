@@ -97,6 +97,12 @@ static func alley_far_x() -> float:
 	return HOUSE_LEFT - GameConfig.alley_width
 
 
+## Torbogen mit Gartentor in der Gasse (AlleyGate, seit Zettel 04b der Oase): Mitte der Öffnung auf dem Boden an der Vorderseite
+## der Pfeiler (zur Gasse).
+static func alley_gate_origin() -> Vector3:
+	return Vector3((HOUSE_LEFT + alley_far_x()) / 2.0, 0.0, HOUSE_BACK + GameConfig.alley_gate_setback)
+
+
 static func alley_end_z() -> float:
 	return recess_z() + GameConfig.alley_depth
 

@@ -2040,7 +2040,7 @@ und Freischaltungen in der Story zum Schluss (Zettel 07).
 Wünsche aus der Testrunde: `.scratch/testrunde-8d/` (Garten-Umbau, Theke, Haltungen, Hauptmenü, Deko in der Gasse, Häuser und
 Bäume rund um den Garten).
 **Nächster Schritt:** Rest der Testrunde nach Zettel 04 (`.scratch/testrunde-oase-04/`: Plätze der Straßenmöbel – ihre Wahl,
-Zauber und Funke – Gespräch), Torbogen mit Gartentor (04b), danach Möbel für Garten und Wohnhaus (Zettel 06).
+Zauber und Funke – Gespräch), danach Möbel für Garten und Wohnhaus (Zettel 06).
 
 - [x] Mehr Draußen-Sachen (Zettel 01), in vier Runden – zusammen 41 neue Sachen:
   - [x] Runde 1 – Regale, Auslagen und Schilder: Bücherkisten (drei Obstkisten), Bücherkarren mit Speichenrädern,
@@ -2151,8 +2151,10 @@ Zauber und Funke – Gespräch), Torbogen mit Gartentor (04b), danach Möbel fü
     Holzhäuschen (ältere Spielstände: altes Bett ins Lager); Maklerin, Aufgabe und Tipp angepasst
   - [ ] Telefonzelle, Briefkasten, Uhr und Mülleimer an bessere Plätze (Zettel 07, ihre Wahl)
   - [ ] Zauber, Story und der Funke; stimmigerer Stil (Zettel 08, Gespräch)
-  - [ ] Torbogen in der Gasse mit Gartentor (`.scratch/backyard-oasis/issues/04b`); Kleidung und Frisuren der Passanten
-    (`.scratch/outfits/`, wartet auf ihre Bilder)
+  - [x] Torbogen in der Gasse mit Gartentor (Zettel 04b): gemauerter Bogen aus Backstein mit Sandstein-Keilsteinen und
+    Schlussstein zwischen Bücherei und Pub, zwei Flügel aus grünem Schmiedeeisen, darüber ein Oberlicht-Gitter wie eine Sonne,
+    Efeu vom Pub her auf der Mauer; E öffnet und schließt, ist es zu, geht es für Spaziergänger, Katzen und Gäste von allein auf
+  - [ ] Kleidung und Frisuren der Passanten (`.scratch/outfits/`, wartet auf ihre Bilder)
 - [ ] Projekt Glasanbau (Story): reparieren lassen (kaputter Zustand vorher, Zettel 07)
 - [ ] Projekt Gasse und Torbogen (Story): aufräumen lassen → der Garten gehört zur Bücherei, gestalten, Gäste kommen hinein
   (Reihenfolge mit dem Glasanbau frei wählbar)

@@ -17,7 +17,10 @@ extends Node
 ## --cat_log (jeden Schritt der Katzen ausgeben), --hunt (Jagd und Spielzeug erzwingen), --throw (alle 15 s wirft die
 ## Spielfigur ein Spielzeug in Richtung der nächsten Katze), --garden (Vögel und Katzen in den Gartenhof der Baumgasse),
 ## --sills (Katzen gehen fast immer auf Fensterbänke), --garden_decor (Gartenmöbel in den großen Garten stellen, GardenStaging; seit
-## Zettel 04 der Oase), --garden_read (mit --visitors: jeder Gast liest, und zwar im Garten; Katzen gehen oft in den Garten).
+## Zettel 04 der Oase), --garden_read (mit --visitors: jeder Gast liest, und zwar im Garten; Katzen gehen oft in den Garten),
+## --gate_closed (das Gartentor in der Gasse ist zu, AlleyGate: es muss für alle von allein aufgehen; seit Zettel 04b der Oase),
+## --gate_log (jedes Auf- und Zugehen des Gartentors ausgeben, mit wem und wo), --garden_walk (alle Spaziergänger und Katzen,
+## die an der Gasse vorbeikommen, gehen in den Garten – viel Betrieb am Gartentor).
 
 const STEP := 1.0 / 30.0
 const TURN_SPEED := deg_to_rad(40.0)
@@ -138,6 +141,15 @@ func _run() -> void:
 		if outdoor:
 			print("Gartenmöbel aufgestellt: %d" % GardenStaging.place(outdoor))
 		await get_tree().physics_frame
+	AlleyGate.debug = _args.has("gate_log")
+	if _args.has("garden_walk"):
+		GameConfig.passerby_garden_chance = 1.0
+		GameConfig.cat_garden_chance = 1.0
+	if _args.has("gate_closed"):
+		var gate := _main.find_child("AlleyGate", true, false) as AlleyGate
+		if gate:
+			gate.set_wanted_open(false, true)
+			print("Gartentor zu")
 	if _args.has("garden_read"):
 		GameConfig.visitor_read_chance = 1.0
 		GameConfig.visitor_garden_chance = 1.0
@@ -234,6 +246,10 @@ func _spots() -> Dictionary:
 		"plaza": {"pos": Vector3(StreetLayout.alley_row_end_x() + 3.0, y, StreetLayout.HOUSE_FRONT - 0.6)},
 		"alley_end": {"pos": Vector3(alley_x, y, StreetLayout.alley_end_z() - 0.5)},
 		"garden": {"pos": Vector3(0.0, y, 13.4)},
+		# vor dem Torbogen in der Gasse und dahinter, wo die Flügel des Gartentors schwingen (Zettel 04b der Oase) – beide neben
+		# der Laufspur der Spaziergänger (x ≈ -4,85), sonst warten sie dort hinter der Spielfigur
+		"alley_gate": {"pos": StreetLayout.alley_gate_origin() + Vector3(0.6, y, -1.3)},
+		"alley_gate_swing": {"pos": StreetLayout.alley_gate_origin() + Vector3(0.6, y, 1.0)},
 		"garden_door": {"pos": Vector3(0.4, -0.45, 8.0)},  # im Glasanbau neben der Gartentür (Zettel 04 der Oase)
 		"garden_swing": {"pos": Vector3(-1.67, -0.45, 9.02)},  # draußen vor der Gartentür, wo die Flügel aufgehen
 		"opposite_alley_end": {"pos": Vector3((opp.x + opp.y) / 2.0, y, StreetLayout.opposite_alley_end_z() + 0.5)},
@@ -361,6 +377,9 @@ func _measure() -> void:
 				_report.solid.append("%s in %s bei %s (%s): %s" % [a.name, collider.get_path(), a.pos, _spot_name, a.debug_text()] + " | nah: %s, Karton bei %s" % [
 					_life.obstacles_near(a, 1.0).map(func(o): return "%s@%s" % [o.kind, o.pos]),
 					_life.to_local((collider as Node3D).global_position)])
+				if AlleyGate.debug and String(collider.get_path()).contains("AlleyGate"):
+					var gate := _main.find_child("AlleyGate", true, false) as AlleyGate
+					print("  im Gartentor: %s bei %s – %s" % [a.name, gate.to_local(a.global_position).snapped(Vector3.ONE * 0.01), gate.debug_state()])
 		# Tritt jemand beim Gehen auf der Stelle (nicht wegen der Spielfigur)?
 		var walking: bool = a.get_action_type() == "walk" or (a.get_action_type() == "leave" and not a.get_action().get("gate", false))
 		if walking and a.velocity2.length() < 0.15 and a.pos.distance_to(player) > 2.0:
@@ -489,6 +508,9 @@ func _print_report() -> void:
 			garden.garden_furniture().size(), garden.garden_seats().size(), garden.nav_ready(),
 			int(_life.library.counts.get("garden", 0)) if _life.library else 0, _life.stat_garden_furniture,
 			_life.cats.garden_furniture_sits if _life.cats else 0])
+		var gate := _main.find_child("AlleyGate", true, false) as AlleyGate
+		if gate:
+			print("Gartentor in der Gasse (seit Zettel 04b der Oase): %s, von allein aufgegangen %d" % ["offen" if gate.is_open() else "zu", gate.auto_opens])
 	if _life.library:
 		var t := Lending.today
 		print("Bücherei (seit 7): Besucher %d, ausgeliehen %d, nichts gefunden %d, neue Ausweise %d, Einnahmen %d, %s" % [

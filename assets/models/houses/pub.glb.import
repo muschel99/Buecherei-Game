@@ -80,6 +80,10 @@ _subresources={
 "use_external/enabled": true,
 "use_external/path": "res://assets/materials/storybook/blatt_dunkelgruen.tres"
 },
+"Blatt Dunkelgrün immergrün": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/storybook/blatt_dunkelgruen_immergruen.tres"
+},
 "Blatt Efeu": {
 "use_external/enabled": true,
 "use_external/path": "res://assets/materials/storybook/blatt_efeu.tres"
@@ -89,13 +93,21 @@ _subresources={
 "use_external/fallback_path": "res://assets/materials/storybook/blatt_efeu_frisch.tres",
 "use_external/path": "res://assets/materials/storybook/blatt_efeu_frisch.tres"
 },
+"Blatt Efeu hell": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/storybook/blatt_efeu_hell.tres"
+},
+"Blatt Efeu hell frisch": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/storybook/blatt_efeu_hell_frisch.tres",
+"use_external/path": "res://assets/materials/storybook/blatt_efeu_hell_frisch.tres"
+},
 "Blatt Efeu jung": {
 "use_external/enabled": true,
 "use_external/path": "res://assets/materials/storybook/blatt_efeu_jung.tres"
 },
 "Blatt Efeu jung frisch": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://assets/materials/storybook/blatt_efeu_jung_frisch.tres",
 "use_external/path": "res://assets/materials/storybook/blatt_efeu_jung_frisch.tres"
 },
 "Blatt Gelbgrün": {
