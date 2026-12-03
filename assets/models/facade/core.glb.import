@@ -101,15 +101,15 @@ _subresources={
 "use_external/fallback_path": "res://assets/materials/storybook/zimmer_warm_1.tres",
 "use_external/path": "res://assets/materials/storybook/zimmer_warm_1.tres"
 },
+"facade_back_wall": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/storybook/facade_back_wall.tres",
+"use_external/path": "res://assets/materials/storybook/facade_back_wall.tres"
+},
 "facade_fascia": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/materials/storybook/facade_fascia.tres",
 "use_external/path": "res://assets/materials/storybook/facade_fascia.tres"
-},
-"facade_upper_wall": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://assets/materials/storybook/facade_upper_wall.tres",
-"use_external/path": "res://assets/materials/storybook/facade_upper_wall.tres"
 }
 }
 }

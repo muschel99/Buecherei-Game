@@ -1,5 +1,5 @@
 # 03 – Rückseite der Bücherei
-Status: ready-for-agent
+Status: done
 
 - Fehler: Links neben dem Glasanbau hat die weiße Steinreihe unten am Haus (Sockel) ein Loch.
 - Die Rückseite (zum Garten) sieht noch nicht schön aus; sie soll sich in der App „Fassade“ mitgestalten lassen (passend zur
@@ -21,3 +21,14 @@ kurzen Stein, `build_storybook_library.py plinth`). Der Rest (Gestalten in der A
   Reiter „Glasanbau“ (`back_wall`: wie die Fassade, Backstein gekalkt, rot, beige, Putz …; Datenblätter über
   `facade_options.py`, eigene Rolle im Kern statt `facade_upper_wall`, Kern neu bauen; FacadeDesign CATEGORIES/DEFAULTS, App
   PAGES, Polaroid `Conservatory.make_preview`). (3) Unten im Glasanbau (unter Glas, wettergeschützt) keine Putzflecken.
+
+03.12.2026: Erledigt.
+- Oben an der Rückseite zwei Fenster aus der Fassade (`FacadeLayout.BACK_WINDOWS`, 1,2 m links und rechts der Mitte): Form,
+  Rahmenfarbe, Gardinen, warmer Raum dahinter und Blumenkästen wie vorn (Reiter „Obergeschoss“ und „Pflanzen“). Die festen
+  Fenster mit den rosa Vorhängen sind aus dem Garten-Modell entfernt.
+- Neue Reihe „Rückwand“ im Reiter „Glasanbau“ (Kategorie `back_wall`): Wie die Fassade (Start), Backstein gekalkt (neu, passt
+  zu den weißen Streben), Backstein rot/beige (frei), braun, Putz weiß/creme/rosé (gesperrt). Gilt oben und unten; das
+  Polaroid des Glasanbaus zeigt sie mit.
+- Unter dem Glas verwittert nichts: rechts von der linken Außenkante des Anbaus bleibt die Rückwand unten sauber (keine
+  Putzflecken mehr im Glasanbau; `LibraryFacade.sheltered`, eigene Rolle `facade_back_wall` im Kern).
+

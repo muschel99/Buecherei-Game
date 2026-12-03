@@ -13,7 +13,7 @@ Teile, die das Spiel nach der Wahl in der App „Fassade“ zusammensetzt (Libra
     box_<art>             Blumenkasten: wood, zinc, terracotta, wicker (mit „FacadeSpot_box“)
     basket_<art>          Ampel mit Wandarm: bowl (Tonschale), wire (Draht und Moos), wicker (Weide)
 
-Austauschbare Flächen haben Rollen-Materialien (facade_paint, facade_paint_dark, facade_upper_wall,
+Austauschbare Flächen haben Rollen-Materialien (facade_paint, facade_paint_dark, facade_upper_wall, facade_back_wall,
 facade_quoin, facade_frame, facade_awning, facade_door, facade_stone) – das Spiel färbt bzw. ersetzt sie.
 Dazu schreibt das Script die Materialien der Auswahl (Wandputz/Stein/Holz, Markisenstoffe) und die
 Datenblätter data/facade/*.tres (FacadeOption).
@@ -65,6 +65,9 @@ def role_materials(M):
     M["green"] = mk("facade_paint", (0.13, 0.25, 0.18), grain="paint", rough=0.7, vary=0.06, bump=0.12)
     M["green_dark"] = mk("facade_paint_dark", (0.09, 0.18, 0.13), grain="paint", rough=0.7, vary=0.05, bump=0.12)
     M["h_wall"] = mk("facade_upper_wall", (0.6, 0.38, 0.27), grain="brick", rough=0.92, vary=0.07, bump=0.28, color2=(0.57, 0.5, 0.42))
+    # Rückwand des Ladens (zum Garten, unten im Glasanbau): eigene Rolle, seit sie sich in der App „Fassade“ eigens wählen lässt
+    # (Testrunde nach Zettel 04 der Oase, Reiter „Glasanbau“ → „Rückwand“)
+    M["h_back"] = mk("facade_back_wall", (0.6, 0.38, 0.27), grain="brick", rough=0.92, vary=0.07, bump=0.28, color2=(0.57, 0.5, 0.42))
     M["quoin"] = mk("facade_quoin", (0.85, 0.77, 0.62), grain="stone", rough=0.9, vary=0.1, bump=0.3)
     M["h_join"] = mk("facade_frame", (0.9, 0.86, 0.76), grain="paint", rough=0.72, vary=0.06, bump=0.12)
     M["awning"] = mk("facade_awning", (0.93, 0.88, 0.78), grain="fabric", rough=0.95, vary=0.04, stripes=0.13, color2=(0.62, 0.2, 0.18), wind=0.035)

@@ -24,6 +24,10 @@ const LEAF_W := 1.0
 const LEAF_H := 2.2
 const CASING := 0.05
 const MULLION := 0.04
+## Fenster oben an der Rückseite zum Garten (Mitte entlang der Wand ab der linken hinteren Ecke; seit der Testrunde nach Zettel 04
+## der Oase wie die vorderen – vorher klebte das Garten-Modell dort zwei feste Fenster auf). Nicht näher an die linke Ecke: der
+## warme Raum hinter dem Fenster stieße sonst an den des hinteren linken Seitenfensters.
+const BACK_WINDOWS: Array[float] = [2.0, 4.4]
 ## Briefkasten-Platte (Mitte entlang der Schräge, Höhe, Breite x Höhe) – bleibt frei
 const SLOT_U := 2.555
 const SLOT_Y := 1.0
@@ -45,7 +49,7 @@ static func segment_length(segment: String) -> float:
 	return OUTLINE[i].distance_to(OUTLINE[(i + 1) % OUTLINE.size()])
 
 
-## Fensterplätze oben: [Wand, Mitte entlang der Wand] – Schräge 1, vorn 2, links 3 (wie window_slots()).
+## Fensterplätze oben: [Wand, Mitte entlang der Wand] – Schräge 1, vorn 2, links 3 (wie window_slots()), hinten 2.
 static func upper_slots() -> Array:
 	var slots := []
 	for segment in ["diag", "front", "left"]:
@@ -53,6 +57,8 @@ static func upper_slots() -> Array:
 		var n := maxi(1, int(length / 2.0))
 		for k in n:
 			slots.append([segment, length * (k + 0.5) / n])
+	for u: float in BACK_WINDOWS:
+		slots.append(["back", u])
 	return slots
 
 

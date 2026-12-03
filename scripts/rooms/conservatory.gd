@@ -198,7 +198,7 @@ static func _design_material(model_material: Material, option: FacadeOption) -> 
 
 
 ## Ein ruhiges Modell des Glasanbaus fürs Polaroid der App „Fassade“, gefärbt nach design: der Anbau mit geschlossenen Türen,
-## dahinter die Rückwand der Bücherei mit warmem Licht im Durchgang und das Hinterzimmer als schlichte Backstein-Körper, darunter
+## dahinter die Rückwand der Bücherei (gewählte Rückwand) mit warmem Licht im Durchgang und das Hinterzimmer als schlichte Backstein-Körper, darunter
 ## ein Stück Garten (Rasen auf Erde). Ursprung wie im Modell (auf der Rückwand bei x = 0, Ladenboden).
 static func make_preview(design: Dictionary) -> Node3D:
 	var root := Node3D.new()
@@ -223,11 +223,15 @@ static func make_preview(design: Dictionary) -> Node3D:
 	var skin := float(data.skin)
 	var ground := float(data.ground)
 	var top := float(data.top)
-	# Rückwand der Bücherei und Hinterzimmer (bis knapp vor die Ziegelhaut, dort liegen Leisten und Blech des Modells)
-	root.add_child(_preview_box(Vector3(x_min - 0.5, ground - 0.05, -0.35), Vector3(x_max + 0.5, top + 0.9, skin - 0.004), PREVIEW_BRICK))
+	# Rückwand der Bücherei (in der gewählten Wand, seit der Testrunde nach Zettel 04 der Oase) und Hinterzimmer (bis knapp vor
+	# die Ziegelhaut, dort liegen Leisten und Blech des Modells)
+	var back_wall := LibraryFacade.sheltered(LibraryFacade.back_wall_material(design))
+	root.add_child(_preview_box(Vector3(x_min - 0.5, ground - 0.05, -0.35), Vector3(x_max + 0.5, top + 0.9, skin - 0.004),
+		back_wall if back_wall else PREVIEW_BRICK))
 	var bump: Array = data.bump
+	var bump_wall := LibraryFacade.sheltered(LibraryFacade.back_wall_material(design), true)
 	root.add_child(_preview_box(Vector3(float(bump[0]), ground - 0.05, skin - 0.01), Vector3(x_max + 0.5, top + 0.15,
-		float(bump[1]) - 0.004), PREVIEW_BRICK))
+		float(bump[1]) - 0.004), bump_wall if bump_wall else PREVIEW_BRICK))
 	# Durchgang: warmes Licht aus dem Laden (Bogen knapp vor der Wand)
 	var passage: Array = data.passage
 	var px := float(passage[0])

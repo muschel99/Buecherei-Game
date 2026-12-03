@@ -2039,8 +2039,8 @@ Seit dem 24.11.2026 „rückwärts“ (Wunsch der Entwicklerin): erst alles im f
 und Freischaltungen in der Story zum Schluss (Zettel 07).
 Wünsche aus der Testrunde: `.scratch/testrunde-8d/` (Garten-Umbau, Theke, Haltungen, Hauptmenü, Deko in der Gasse, Häuser und
 Bäume rund um den Garten).
-**Nächster Schritt:** Rest der Testrunde nach Zettel 04 (`.scratch/testrunde-oase-04/`: Rückseite der Bücherei, Werkstatt im
-Hinterzimmer, Plätze der Straßenmöbel, Zauber und Funke), danach Möbel für Garten und Wohnhaus (Zettel 06).
+**Nächster Schritt:** Rest der Testrunde nach Zettel 04 (`.scratch/testrunde-oase-04/`: Werkstatt im Hinterzimmer, Plätze der
+Straßenmöbel, Zauber und Funke), danach Möbel für Garten und Wohnhaus (Zettel 06).
 
 - [x] Mehr Draußen-Sachen (Zettel 01), in vier Runden – zusammen 41 neue Sachen:
   - [x] Runde 1 – Regale, Auslagen und Schilder: Bücherkisten (drei Obstkisten), Bücherkarren mit Speichenrädern,
@@ -2143,7 +2143,9 @@ Hinterzimmer, Plätze der Straßenmöbel, Zauber und Funke), danach Möbel für 
   - [x] Glühwürmchen nur noch am Wasser und am Baum mit der Rundbank (nicht mehr an Brücke und Glasanbau)
   - [x] Steinreihe unten an der Rückseite der Bücherei ohne Loch
   - [x] Holzhäuschen und die Möbel auf seiner Veranda nur für die Spielfigur (Gäste, Spaziergänger und Katzen nutzen sie nicht)
-  - [ ] Rückseite der Bücherei in der App „Fassade“ mitgestalten (Zettel 03)
+  - [x] Rückseite der Bücherei in der App „Fassade“ mitgestalten (Zettel 03): oben zwei Fenster wie vorn (Form, Rahmenfarbe,
+    Gardinen, Blumenkästen nach der Wahl der Fassade); neue Reihe „Rückwand“ im Reiter „Glasanbau“ (wie die Fassade,
+    Backstein gekalkt, rot, beige, braun, Putz weiß/creme/rosé); im Glasanbau keine Putzflecken mehr an der Wand
   - [ ] Hinterzimmer wird Herrn Quasts alte Werkstatt mit dem Spiegel, Geräte frei umstellbar (Zettel 06)
   - [ ] Telefonzelle, Briefkasten, Uhr und Mülleimer an bessere Plätze (Zettel 07, ihre Wahl)
   - [ ] Zauber, Story und der Funke; stimmigerer Stil (Zettel 08, Gespräch)

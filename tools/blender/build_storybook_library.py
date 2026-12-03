@@ -187,7 +187,7 @@ def plinth(M, C, rnd):
 
 def back_skin(M, C):
     """Rückseite des Ladens (zum Hof): Ziegel-Haut auf der Wand, damit alles zusammenpasst."""
-    b = Body("Rückwand Ziegel", M["h_wall"], C["walls"], seed=30, vary=0.03)
+    b = Body("Rückwand Ziegel", M.get("h_back", M["h_wall"]), C["walls"], seed=30, vary=0.03)
     T.wall_run(b, *BACK, 0.0, TOP, thick=0.04, inset=-0.04, step=0.6)
     b.build()
 

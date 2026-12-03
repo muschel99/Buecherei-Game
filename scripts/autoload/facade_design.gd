@@ -4,7 +4,8 @@ extends Node
 ## erst mit „Bauen“ (build_draft). Wird mit dem Spielstand gespeichert.
 ##
 ## Seit Zettel 03b der Oase gehört auch der Glasanbau hinter der Bücherei dazu: Farbe der Streben, der Schnörkel und Material
-## der Stufen (Kategorien conservatory_*; Conservatory färbt sich danach um).
+## der Stufen (Kategorien conservatory_*; Conservatory färbt sich danach um). Seit der Testrunde nach Zettel 04 der Oase auch die
+## Rückwand der Bücherei zum Garten („back_wall“: wie die Fassade oder eigene Wahl; LibraryFacade.back_wall_material).
 ##
 ## Dazu gehört, was innen am Rückgabekasten sitzt ("slot_inside": "match" = das passende Gegenstück
 ## zum gewählten Einwurf, "neutral" = eine schlichte Klappe). Einwurf und Theke selbst merken sich
@@ -29,7 +30,7 @@ signal unlocks_changed
 ## Kategorien in der Reihenfolge der App.
 const CATEGORIES: Array[String] = ["wall", "quoins", "ground", "ground_color", "fascia", "window_ground", "window", "frame_color",
 	"door", "door_lights", "door_color", "awning", "fabric", "box", "basket", "plants", "fullness",
-	"deco_steps", "deco_walk", "deco_seat", "conservatory_frame", "conservatory_trim", "conservatory_steps"]
+	"deco_steps", "deco_walk", "deco_seat", "conservatory_frame", "conservatory_trim", "conservatory_steps", "back_wall"]
 ## Deko vor der Bücherei (seit Etappe 6d): vier frei kombinierbare Bereiche, je mit „none“
 ## (seit Etappe 6f ohne den Bereich „Schild“ – der Aufsteller ist vorerst ganz entfernt)
 const DECO_AREAS: Array[String] = ["deco_steps", "deco_walk", "deco_seat"]
@@ -42,7 +43,8 @@ const DEFAULTS := {"wall": "old_brick", "quoins": "none", "ground": "wall", "gro
 	"fascia": "weathered", "window_ground": "sash", "window": "sash", "frame_color": "weathered_cream", "door": "panelled",
 	"door_lights": "transom", "door_color": "weathered_green", "awning": "none", "fabric": "stripes_red", "box": "none",
 	"basket": "none", "plants": "colorful", "fullness": "lush", "deco_steps": "none", "deco_walk": "none", "deco_seat": "none",
-	"conservatory_frame": "white", "conservatory_trim": "white", "conservatory_steps": "sandstone", "slot_inside": "match"}
+	"conservatory_frame": "white", "conservatory_trim": "white", "conservatory_steps": "sandstone", "back_wall": "same",
+	"slot_inside": "match"}
 ## Spielstände vor Etappe 6c (Version 1) bekommen die neue Startfassade.
 const SAVE_VERSION := 2
 

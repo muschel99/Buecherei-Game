@@ -16,6 +16,8 @@ Kategorien (in der App „Fassade“):
     conservatory_frame / conservatory_trim / conservatory_steps
                                Glasanbau hinter der Bücherei (seit Zettel 03b der Oase): Farbe der Streben, der Schnörkel
                                (Farbe oder Material, z. B. Messing) und Material der Stufen innen
+    back_wall                  Rückwand der Bücherei zum Garten (seit der Testrunde nach Zettel 04 der Oase): wie die Fassade,
+                               gekalkter Backstein oder eine der Wände von vorn
 Jede Option ist frei („unlocked“) oder gesperrt – zum Start frei: die alte Fassade, Backstein beige oder
 rot, mit oder ohne Ecksteine. Preise in Talern – nur Änderungen kosten etwas.
 """
@@ -158,6 +160,14 @@ CONS_STEPS = [
     ("oak", "Eiche", 90, dict(color=(0.62, 0.44, 0.28), grain="wood", rough=0.8, vary=0.08, bump=0.25)),
     ("walnut", "Nussbaum", 90, dict(color=(0.38, 0.25, 0.17), grain="wood", rough=0.75, vary=0.08, bump=0.25)),
 ]
+# Rückwand der Bücherei zum Garten (seit der Testrunde nach Zettel 04 der Oase, Reiter „Glasanbau“): „Wie die Fassade“ oder eine
+# eigene Wand – neu ist gekalkter Backstein (passt zu den weißen Streben), sonst dieselben Materialien wie vorn (facade_wall_<id>).
+# (id, Name, frei, Preis, Material-Werte oder None = Material des Mauerwerks vorn)
+BACK_LIMEWASH = dict(color=(0.9, 0.87, 0.81), grain="brick", color2=(0.74, 0.71, 0.66), bump=0.3, rough=0.95, vary=0.1)
+BACK_WALLS = [("same", "Wie die Fassade", True, 0, None), ("limewash", "Backstein gekalkt", True, 90, BACK_LIMEWASH),
+              ("brick_red", "Backstein rot", True, 80, None), ("brick_beige", "Backstein beige", True, 80, None),
+              ("brick_brown", "Backstein braun", False, 80, None), ("render_white", "Weißer Putz", False, 100, None),
+              ("render_cream", "Creme-Putz", False, 100, None), ("render_rose", "Rosé-Putz", False, 100, None)]
 DECO_NONE = {"deco_steps": "Treppe frei", "deco_walk": "Gehweg frei", "deco_seat": "Kein Sitzplatz"}
 
 
@@ -228,6 +238,16 @@ def options():
         out.append(("conservatory_trim", oid, name, 100 + k * 10, price, True, dict(material="facade_cons_trim_" + oid, swatch=vals["color"])))
     for k, (oid, name, price, vals) in enumerate(CONS_STEPS):
         out.append(("conservatory_steps", oid, name, k * 10, price, True, dict(material="facade_cons_steps_" + oid, swatch=vals["color"])))
+    walls = {oid: vals for oid, _, _, _, vals in WALLS}
+    for k, (oid, name, free, price, vals) in enumerate(BACK_WALLS):
+        extra = {}
+        if oid == "limewash":
+            extra = dict(material="facade_back_" + oid, swatch=vals["color"])
+        elif oid != "same":
+            extra = dict(material="facade_wall_" + oid, swatch=walls[oid]["color"])
+        else:
+            extra = dict(swatch=walls["old_brick"]["color"])
+        out.append(("back_wall", oid, name, k * 10, price, free, extra))
     return out
 
 
@@ -276,7 +296,8 @@ def write_all():
            [("facade_fascia_" + oid, vals) for oid, _, vals in FASCIA_MATS] + \
            [("facade_fabric_" + oid, vals) for oid, _, vals in FABRICS] + \
            [("facade_cons_trim_" + oid, vals) for oid, _, _, vals in CONS_TRIM_MATS] + \
-           [("facade_cons_steps_" + oid, vals) for oid, _, _, vals in CONS_STEPS]
+           [("facade_cons_steps_" + oid, vals) for oid, _, _, vals in CONS_STEPS] + \
+           [("facade_back_limewash", BACK_LIMEWASH)]
     for name, vals in mats:
         path = os.path.join(MAT_DIR, name + ".tres")
         if _is_generated(path):

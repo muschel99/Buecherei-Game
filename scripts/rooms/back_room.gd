@@ -32,6 +32,8 @@ const LINING := 0.025
 const ARCHITRAVE := 0.08
 
 var room: Room
+## Mauerwerk der Außenhaut (färbt sich nach der Wahl „Rückwand“ um)
+var _skins: Array[MeshInstance3D] = []
 
 
 ## Innenfläche (x/z im Raum des Ladens): rechts neben dem Laden, ab der Außenseite der rechten Ladenwand.
@@ -340,9 +342,10 @@ func _beam(x0: float, x1: float, height: float) -> void:
 	add_child(beam)
 
 
-## Außenhaut des Teils hinter dem Modegeschäft (von außen sieht man ihn kaum, aber er soll wie gebaut sein): Backstein bis
+## Außenhaut des Teils hinter dem Modegeschäft (von außen sieht man ihn kaum, aber er soll wie gebaut sein): Mauerwerk bis
 ## unter den Boden draußen, Sandsteinsockel, Flachdach aus Zink mit Tropfkante, Aufsatz um das Dachfenster. Vorn stößt das
-## Dach an die Rückwand des Modegeschäfts.
+## Dach an die Rückwand des Modegeschäfts. Das Mauerwerk folgt der Wahl „Rückwand“ der App „Fassade“ (seit der Testrunde nach
+## Zettel 04 der Oase; es steht im Glasanbau), ohne Verwitterung.
 func _exterior(x0: float, x1: float, _z0: float, z1: float, height: float, sky_center: Vector3, sky: Vector2) -> void:
 	var ground := -GameConfig.shop_floor_rise - 0.12
 	var top := height + 0.2
@@ -353,12 +356,16 @@ func _exterior(x0: float, x1: float, _z0: float, z1: float, height: float, sky_c
 	var front := FASHION_BACK_Z
 	var wall_h := top - ground
 	# Backstein: hinten, rechts (ab der Rückseite des Modegeschäfts), links (ab der Rückseite des Ladens)
-	_mesh_box("BrickBack", Vector3((outer_x0 + outer_x1) / 2.0, ground + wall_h / 2.0, outer_z1 + skin / 2.0),
-		Vector3(outer_x1 - outer_x0 + skin * 2.0, wall_h, skin), BRICK_MAT)
-	_mesh_box("BrickRight", Vector3(outer_x1 + skin / 2.0, ground + wall_h / 2.0, (front + outer_z1) / 2.0),
-		Vector3(skin, wall_h, outer_z1 - front), BRICK_MAT)
-	_mesh_box("BrickLeft", Vector3(outer_x0 - skin / 2.0, ground + wall_h / 2.0, (LIBRARY_BACK_Z + outer_z1) / 2.0),
-		Vector3(skin, wall_h, outer_z1 - LIBRARY_BACK_Z), BRICK_MAT)
+	_skins = [
+		_mesh_box("BrickBack", Vector3((outer_x0 + outer_x1) / 2.0, ground + wall_h / 2.0, outer_z1 + skin / 2.0),
+			Vector3(outer_x1 - outer_x0 + skin * 2.0, wall_h, skin), BRICK_MAT),
+		_mesh_box("BrickRight", Vector3(outer_x1 + skin / 2.0, ground + wall_h / 2.0, (front + outer_z1) / 2.0),
+			Vector3(skin, wall_h, outer_z1 - front), BRICK_MAT),
+		_mesh_box("BrickLeft", Vector3(outer_x0 - skin / 2.0, ground + wall_h / 2.0, (LIBRARY_BACK_Z + outer_z1) / 2.0),
+			Vector3(skin, wall_h, outer_z1 - LIBRARY_BACK_Z), BRICK_MAT)]
+	_on_facade_changed()
+	if not FacadeDesign.changed.is_connected(_on_facade_changed):
+		FacadeDesign.changed.connect(_on_facade_changed)
 	var plinth_h := GameConfig.shop_floor_rise + 0.12 + 0.35
 	var p := 0.06
 	_mesh_box("PlinthBack", Vector3((outer_x0 + outer_x1) / 2.0, ground + plinth_h / 2.0, outer_z1 + p / 2.0),
@@ -394,6 +401,14 @@ func _exterior(x0: float, x1: float, _z0: float, z1: float, height: float, sky_c
 			[Vector3(sky_center.x - sky.x / 2.0 - t / 2.0, cy, sky_center.z), Vector3(t, SKYLIGHT_CURB, sky.y)],
 			[Vector3(sky_center.x + sky.x / 2.0 + t / 2.0, cy, sky_center.z), Vector3(t, SKYLIGHT_CURB, sky.y)]]:
 		_mesh_box("SkylightCurb", curb[0], curb[1], ZINC_MAT)
+
+
+## Mauerwerk der Außenhaut nach der Wahl „Rückwand“ (FacadeDesign).
+func _on_facade_changed() -> void:
+	var material := LibraryFacade.sheltered(LibraryFacade.back_wall_material(FacadeDesign.config), true)
+	for skin: MeshInstance3D in _skins:
+		if is_instance_valid(skin):
+			skin.material_override = material if material else BRICK_MAT
 
 
 func _mesh_box(box_name: String, center: Vector3, size: Vector3, material: Material) -> MeshInstance3D:

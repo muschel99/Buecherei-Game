@@ -517,7 +517,7 @@ def back_door(M, C, name, m, rnd):
 
 def house_backs(M, C, rnd):
     """Rückseiten der Häuser, die an den Garten grenzen (aus layout.json): Modeladen (über dem Hinterzimmer), sein Nachbar,
-    Pub und dessen Nachbar; dazu zwei Fenster oben an der Rückwand der Bücherei."""
+    Pub und dessen Nachbar."""
     for i, (x0, x1, back_z, eaves) in enumerate(L["house_backs"]):
         pub = abs(x1 - FAR_X) < 0.01
         if x0 >= BR_X0 - 0.01 and x0 < BR_X1:
@@ -530,10 +530,8 @@ def house_backs(M, C, rnd):
             house_skin(M, C, "Rückseite Pub", x0, x1, back_z, eaves, rnd, wall="plaster_a", kind="plaster")
         else:
             house_skin(M, C, "Rückseite Nachbar %d" % i, x0, x1, back_z, eaves, rnd, wall=("brick_a", "brick_b")[i % 2])
-    # Bücherei oben: zwei Fenster mit Vorhängen auf der Ziegelwand (das Erdgeschoss bekommt später den Glasanbau)
-    p0, p1 = facing(G(LIB_X, LIB_BACK + 0.005), G(-LIB_X, LIB_BACK + 0.005), G(0.0, LIB_BACK + 3.0))
-    for k, x in enumerate((1.6, 4.8)):
-        surface_window(M, C, "Bücherei hinten Fenster %d" % k, T.wall_matrix(p0, p1, x, 4.0, 0.0), 0.9, 1.35, rnd, curtain="curtain_b")
+    # (Die Fenster oben an der Rückwand der Bücherei baut seit der Testrunde nach Zettel 04 der Oase die Fassade selbst –
+    # FacadeLayout.BACK_WINDOWS, in der Form, Farbe und mit den Blumenkästen, die man in der App „Fassade“ wählt.)
 
 
 def town_house(M, C, name, a, b, depth, eaves, wall, roof, rnd, gable=False, garden=None, sides=True, attic=True):

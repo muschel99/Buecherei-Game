@@ -34,7 +34,8 @@ const PAGES := [
 		"rows": [["awning", "Markise"], ["fabric", "Stoff"], ["deco_steps", "Pflanzen auf der Treppe"],
 			["deco_walk", "Pflanzen auf dem Gehweg"], ["deco_seat", "Sitzgelegenheit"]]},
 	{"id": "conservatory", "name": "Glasanbau", "icon": "fac_conservatory",
-		"rows": [["conservatory_frame", "Streben"], ["conservatory_trim", "Verzierungen"], ["conservatory_steps", "Stufen innen"]]},
+		"rows": [["conservatory_frame", "Streben"], ["conservatory_trim", "Verzierungen"], ["conservatory_steps", "Stufen innen"],
+			["back_wall", "Rückwand"]]},
 	{"id": "letterbox", "name": "Briefkasten", "icon": "fac_slot", "rows": [["slot", "Einwurf außen"], ["slot_inside", "Innen"]]},
 	{"id": "counter", "name": "Theke", "icon": "cat_counter", "rows": [["counter", "Theke"]]},
 ]
@@ -492,8 +493,8 @@ func _describe_picture(entry: Dictionary, option: FacadeOption, category: String
 		entry.variant = option.id
 		var paint := FacadeDesign.get_option("ground_color", draft)
 		entry.color = paint.color if paint else Color(0.13, 0.25, 0.18)
-	elif category == "ground":
-		# „Mauerwerk wie oben“: Probe der gewählten Wand
+	elif category in ["ground", "back_wall"]:
+		# „Mauerwerk wie oben“ bzw. Rückwand „Wie die Fassade“: Probe der gewählten Wand
 		entry.kind = FacadeTile.Kind.MATERIAL
 		entry.material = _wall_sample(draft)
 	elif category in ["ground_color", "frame_color", "door_color", "fascia"]:

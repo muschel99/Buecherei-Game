@@ -84,5 +84,8 @@ diesem Plan aufgegangen.
   unter den Stufen, Gartentür nach außen (Prüfstelle `garden_swing`, Bildtour `--garden_door_open`), alte Gartenmöbel im Anbau ins
   Lager, Glühwürmchen nur am Wasser und am Baum, Loch in der Steinreihe zu, Veranda nur für die Spielfigur. Neu: Zettel 04b
   (Torbogen mit Gartentor in der Gasse).
-- **Nächster Schritt:** Rest der Testrunde (Rückseite der Bücherei, Werkstatt im Hinterzimmer, Plätze der Straßenmöbel, Zauber
-  und Funke), danach Möbel für Garten und Wohnhaus, Zauber (Zettel 06).
+- 03.12.2026: Testrunde Zettel 03 erledigt – Rückseite der Bücherei: oben zwei Fenster aus der Fassade
+  (`FacadeLayout.BACK_WINDOWS`), Reihe „Rückwand“ im Reiter „Glasanbau“ (Kategorie `back_wall`, Rolle `facade_back_wall` im
+  Kern), im Glasanbau keine Putzflecken (`LibraryFacade.sheltered`).
+- **Nächster Schritt:** Rest der Testrunde (Werkstatt im Hinterzimmer, Plätze der Straßenmöbel, Zauber und Funke), danach Möbel
+  für Garten und Wohnhaus, Zauber (Zettel 06).

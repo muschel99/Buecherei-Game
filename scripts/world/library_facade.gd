@@ -12,7 +12,8 @@ extends Node3D
 ##   Gardinen passen immer zusammen. Dazu Fensterbänke, Stürze, Bögen, Ecksteine, die Briefkasten-Platte.
 ## - Markisen, Kästen, Ampeln an Ankerpunkten; Pflanzen aus der gewählten Mischung; Deko vor der Tür.
 ## - Rollen-Flächen der Modelle werden gefärbt bzw. ersetzt: facade_paint (+ _dark) = Anstrich unten,
-##   facade_frame = Fensterrahmen, facade_upper_wall = Wand, facade_stone = Naturstein, facade_awning =
+##   facade_frame = Fensterrahmen, facade_upper_wall = Wand, facade_back_wall = Rückwand unten (eigene Wahl, unter dem Glas des
+##   Glasanbaus ohne Verwitterung), facade_stone = Naturstein, facade_awning =
 ##   Markisenstoff, facade_quoin = Ecksteine, facade_fascia = Schild-Balken.
 ## - follow_design = true (die echte Fassade im Raum): folgt FacadeDesign, passt die Wandlöcher, die
 ##   Innenfarbe und die Fensterbänke des Ladens an und gibt Türblatt und Türfarbe an die Ladentür. Für
@@ -298,11 +299,13 @@ func _build_ground(openings: Array[Dictionary]) -> void:
 		_slot_board(holder, masonry)
 
 
-## Wand oben: Mauerwerk auf allen fünf Seiten, Löcher in der Form der Fenster.
+## Wand oben: Mauerwerk auf allen fünf Seiten, Löcher in der Form der Fenster (hinten die eigene Wahl der Rückwand).
 func _build_upper(openings: Array[Dictionary]) -> void:
 	var holder := _holder("UpperWalls")
-	var material := _material_of("wall", MATERIALS.wall)
+	var front_material := _material_of("wall", MATERIALS.wall)
+	var back_material := back_wall_material(config)
 	for segment: String in FacadeLayout.SEGMENT_INDEX:
+		var material := back_material if segment == "back" else front_material
 		var length := FacadeLayout.segment_length(segment)
 		var holes := _holes_on(openings, segment, ["upper"])
 		var mesh := OpeningMesh.new()
@@ -514,6 +517,34 @@ func _ground_material() -> Material:
 	return _material_of("wall", MATERIALS.wall)
 
 
+## Material der Rückwand zum Garten (seit der Testrunde nach Zettel 04 der Oase eigens wählbar, Kategorie „back_wall“ im Reiter
+## „Glasanbau“): „same“ = wie das Mauerwerk der Fassade. Auch fürs Polaroid des Glasanbaus (Conservatory.make_preview).
+static func back_wall_material(design: Dictionary) -> Material:
+	var chosen := FacadeDesign.get_option("back_wall", design)
+	if chosen and chosen.material:
+		return chosen.material
+	var wall := FacadeDesign.get_option("wall", design)
+	return wall.material if wall and wall.material else load(MATERIALS.wall)
+
+
+## Unten an der Rückwand steht der Glasanbau: unter seinem Glas verwittert nichts (keine Putzflecken innen) – rechts von seiner
+## linken Außenkante bleibt die Wand sauber (weather_clean_side in den Koordinaten des Kerns = des Raums), links davon wie oben.
+## everywhere = ganz ohne Verwitterung (Außenhaut des Hinterzimmers, BackRoom).
+static func sheltered(material: Material, everywhere := false) -> Material:
+	if not material is ShaderMaterial:
+		return material
+	var weather: Variant = (material as ShaderMaterial).get_shader_parameter("weather")
+	if weather == null or float(weather) <= 0.0:
+		return material
+	var edge := -1000.0 if everywhere else GameConfig.conservatory_x.x
+	var key := "sheltered|%d|%.3f" % [material.get_instance_id(), edge]
+	if not _paints.has(key):
+		var copy := material.duplicate() as ShaderMaterial
+		copy.set_shader_parameter("weather_clean_side", Vector4(1.0, 0.0, 0.0, edge))
+		_paints[key] = copy
+	return _paints[key]
+
+
 func _material_of(category: String, fallback_path: String) -> Material:
 	var chosen := option(category)
 	if chosen and chosen.material:
@@ -553,6 +584,7 @@ func _apply_materials(root: Node) -> void:
 		option("ground_color").weather if option("ground_color") else 0.0)
 	var frame := _paint_of("frame_color", MATERIALS.frame)
 	var wall := _material_of("wall", MATERIALS.wall)
+	var back_wall := sheltered(back_wall_material(config))
 	var ground := option("ground")
 	var fabric := option("fabric")
 	var quoin := _material_of("quoins", MATERIALS.quoin)
@@ -580,6 +612,8 @@ func _apply_materials(root: Node) -> void:
 					replacement = ground.material if ground and ground.material else null
 				"facade_upper_wall":
 					replacement = wall
+				"facade_back_wall":
+					replacement = back_wall
 				"facade_awning":
 					replacement = fabric.material if fabric and fabric.material else null
 				"facade_quoin":
