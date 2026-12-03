@@ -34,7 +34,8 @@ const BENCH_APPROACH := 1.45
 ## Garten mit Baum am Ende. Ist es da, ersetzt es Hofmauern und Abschluss (die Kollisionen baut
 ## dieses Script weiter selbst).
 ## Seit Etappe 8d der große Garten hinter Bücherei und Pub (tools/blender/build_storybook_backyard.py): die Gasse führt offen
-## hinein; Baum mit Bank und Vogelbad stehen wie zuvor im kleinen Garten.
+## hinein; Baum mit Bank und Vogelbad stehen wie zuvor im kleinen Garten. Seit Zettel 04 der Oase gehört er zur Bücherei: Man
+## stellt dort Draußen-Deko auf (GardenArea, Fläche des Draußen-Raums).
 @export var model_scene: PackedScene = preload("res://assets/models/world/backyard.glb")
 @export var paving_material: Material = preload("res://assets/materials/sidewalk.tres")
 ## Bachwasser im Garten (bewegte Wellen, seit der Testrunde nach 8d) – ersetzt das Material „Wasser Bach“ des Modells
@@ -74,6 +75,12 @@ func _ready() -> void:
 		_build_bench()
 		_build_cottage()
 		_build_garden_life()
+		# der Garten gehört zur Bücherei: Draußen-Deko auf dem Rasen (Zettel 04 der Oase, Room.outdoor nimmt die Fläche an)
+		var garden := GardenArea.new()
+		garden.name = "GardenArea"
+		add_child(garden)
+		garden.setup(model as Node3D, _neighbor_back(),
+			StreetLayout.HOUSE_FRONT + HouseTypes.depth_of(GameConfig.neighbor_house_types[0]))
 	else:
 		_build_yard_walls(library_x, far_x, end)
 	if end_scene and model_scene == null:

@@ -47,6 +47,8 @@ const HIDDEN_MARGIN := 3.0
 const CROSSING_ROOM := 0.65
 ## Halbe Breite des Wegs in den Garten (schmal: man geht dicht an der Bank vorbei).
 const GARDEN_HALF_WIDTH := 0.3
+## … und zwischen Gartenmöbeln (seit Zettel 04 der Oase; das Wegenetz hält schon Abstand)
+const GARDEN_FURNITURE_HALF_WIDTH := 0.12
 ## Abstand der Wege zu Schaufenstern von festen Hindernissen (Körpermitte, m)
 const WINDOW_CLEARANCE := 0.45
 ## Spielfigur: Radius (wie ihre Kollision) und Abstand, den Passanten mindestens halten.
@@ -275,6 +277,8 @@ var stat_pairs := 0
 var stat_hugs := 0
 var stat_together := 0
 var stat_waves := 0
+## … und wie oft jemand zu einem Gartenmöbel ging (seit Zettel 04 der Oase)
+var stat_garden_furniture := 0
 var _chat_tried := {}
 var _chat_scan := 0.0
 var _chat_forget := 60.0
@@ -1698,25 +1702,66 @@ func _plan_walker(start: Dictionary) -> Dictionary:
 
 
 ## In den Garten am Ende der Gasse, auf die Bank setzen, zurück auf den Gehweg: von "join"
-## (auf dem Gehweg vor der Gasse) bis "rejoin" (ein Stück weiter in Laufrichtung).
+## (auf dem Gehweg vor der Gasse) bis "rejoin" (ein Stück weiter in Laufrichtung). Seit Zettel 04 der Oase auch auf Bänke und
+## Stühle, die im Garten aufgestellt sind: der Weg dorthin führt um alle Möbel herum (GardenArea.find_path).
 func _garden_actions(seat: SeatPoint, join: Vector2, rejoin: Vector2) -> Array[Dictionary]:
 	var alley := StreetPaths.library_alley_points()
-	var approach: Vector2 = seat.get_meta("approach")
-	var turn := Vector2(alley[1].x, approach.y)
+	var inside := PackedVector2Array()
+	var face := Vector2.ZERO
+	var half := GARDEN_HALF_WIDTH
+	if seat.has_meta("approach"):
+		# Rundbank am Baum: die Gasse hinauf, quer hinüber
+		var approach: Vector2 = seat.get_meta("approach")
+		inside = PackedVector2Array([Vector2(alley[1].x, approach.y), approach])
+		face = seat.get_meta("face")
+	else:
+		inside = garden_seat_way(seat)
+		if inside.is_empty():
+			return []
+		stat_garden_furniture += 1
+		var forward := seat.global_basis.z
+		face = Vector2(forward.x, forward.z).normalized()
+		half = GARDEN_FURNITURE_HALF_WIDTH   # zwischen Möbeln: schmal
+	var points_in := PackedVector2Array([join, alley[2], alley[1]])
+	points_in.append_array(inside)
+	var points_out := inside.duplicate()
+	points_out.reverse()
+	points_out.append_array(PackedVector2Array([alley[1], alley[2], rejoin]))
 	# Schmaler Streifen: im Garten geht man dicht an der Bank vorbei
-	var way_in := StreetPaths.alley_route(PackedVector2Array([join, alley[2], alley[1], turn, approach]), GARDEN_HALF_WIDTH)
-	var way_out := StreetPaths.alley_route(PackedVector2Array([approach, turn, alley[1], alley[2], rejoin]), GARDEN_HALF_WIDTH)
+	var way_in := StreetPaths.alley_route(points_in, half)
+	var way_out := StreetPaths.alley_route(points_out, half)
 	var sit_time := _rng.randf_range(GameConfig.passerby_garden_time.x, GameConfig.passerby_garden_time.y)
 	var actions: Array[Dictionary] = [
-		{"type": "walk", "route": way_in, "to": way_in.length(), "alley": "garden_in", "half": GARDEN_HALF_WIDTH},
-		{"type": "sit", "seat": seat, "spot": _to_local2(seat.global_position), "face": seat.get_meta("face"), "time": sit_time,
+		{"type": "walk", "route": way_in, "to": way_in.length(), "alley": "garden_in", "half": half},
+		{"type": "sit", "seat": seat, "spot": _to_local2(seat.global_position), "face": face, "time": sit_time,
 			"height": to_local(seat.global_position).y},
-		{"type": "walk", "route": way_out, "to": way_out.length(), "alley": "garden_out"},
+		{"type": "walk", "route": way_out, "to": way_out.length(), "alley": "garden_out", "half": half},
 	]
 	return actions
 
 
-## Ein freier Sitzplatz im Garten (zufällig) oder null – die Plätze an der Straße plant _plan_walker.
+## Weg im Garten vom Ende der Gasse bis vor einen Sitzplatz auf einem Gartenmöbel (x/z unter „Outside“), leer = keiner.
+func garden_seat_way(seat: SeatPoint) -> PackedVector2Array:
+	var garden := _garden_area()
+	if garden == null or not garden.nav_ready():
+		return PackedVector2Array()
+	var approach := garden.seat_approach(seat)
+	if approach == Vector2.INF:
+		return PackedVector2Array()
+	var entry := Vector2(StreetPaths.library_alley_points()[1].x, _garden_entry_z())
+	return garden.find_path(entry, approach)
+
+
+## Wo man aus der Gasse auf den Rasen des Gartens kommt (z, hinter dem Pub).
+func _garden_entry_z() -> float:
+	var first: String = GameConfig.alley_house_types[0] if not GameConfig.alley_house_types.is_empty() else ""
+	return StreetLayout.recess_z() + (HouseTypes.depth_of(first) if first != "" else 0.0) + 0.5
+
+
+func _garden_area() -> GardenArea:
+	return get_tree().get_first_node_in_group(GardenArea.GROUP) as GardenArea
+
+
 ## Sitzt (oder setzt sich gleich) jemand auf einem Platz direkt daneben?
 func _seat_taken_near(entry: Dictionary) -> bool:
 	for other in _street_seats:
@@ -1726,16 +1771,27 @@ func _seat_taken_near(entry: Dictionary) -> bool:
 	return false
 
 
+## Ein freier Sitzplatz im Garten (zufällig) oder null – die Plätze an der Straße plant _plan_walker. Seit Zettel 04 der Oase auch
+## Plätze auf Gartenmöbeln, zu denen ein Weg führt.
 func _free_seat() -> SeatPoint:
 	var free := _seats.filter(func(seat: SeatPoint) -> bool: return is_instance_valid(seat) and seat.is_free() and not seat is StreetSeat)
+	var garden := _garden_area()
+	if garden and garden.nav_ready():
+		for seat in garden.garden_seats():
+			if seat.is_free() and not garden_seat_way(seat).is_empty():
+				free.append(seat)
 	return free[_rng.randi() % free.size()] if not free.is_empty() else null
 
 
-## Sitzplatz wieder freigeben (aufgestanden, umgedreht oder verschwunden).
+## Sitzplatz wieder freigeben (aufgestanden, umgedreht oder verschwunden) – auch auf Gartenmöbeln.
 func release_seat(walker: Passerby) -> void:
-	for seat in _seats:
-		if is_instance_valid(seat) and seat.occupant == walker:
-			seat.occupant = null
+	var seats: Array[SeatPoint] = _seats.duplicate()
+	var garden := _garden_area()
+	if garden:
+		seats.append_array(garden.garden_seats())
+	for seat_any: Variant in seats:
+		if is_instance_valid(seat_any) and (seat_any as SeatPoint).occupant == walker:
+			(seat_any as SeatPoint).occupant = null
 
 
 ## Nie rückwärts: "to" frühestens bei "cursor" (in Laufrichtung dir).

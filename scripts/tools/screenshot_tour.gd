@@ -52,6 +52,7 @@ extends Node
 ##   --spots            Plätze der Tiere aus data/animals/spots.json als kleine Kugeln zeigen (seit Etappe 6g:
 ##                      rot = Dach, gelb = Gesims, blau = unten, grün = Katze, weiß = Vogelhäuschen; seit 6h
 ##                      türkis = dünne Kante, pink = Rand von Kasten/Topf, dunkelgrün = Efeu)
+##   --garden           ein paar Draußen-Sachen in den großen Garten stellen (GardenStaging, seit Zettel 04 der Oase)
 ##   --indoor           ohne Straße draußen (Häuser, Pflanzen, Passanten) – schnell, für Bilder vom Laden
 ## Die Spielfigur bleibt stehen, wo sie ist; gespeichert wird nichts.
 
@@ -454,6 +455,12 @@ func _prepare_street_life() -> void:
 		var first: Dictionary = views[views.keys()[0]]
 		_camera.global_position = first.pos
 		_camera.look_at(first.target, Vector3.UP)
+	if _args.has("garden"):
+		# Gartenmöbel aufstellen (seit Zettel 04 der Oase: der Garten gehört zur Bücherei)
+		var outdoor := get_tree().root.find_child("OutdoorArea", true, false) as Room
+		if outdoor:
+			GardenStaging.place(outdoor)
+			await get_tree().physics_frame
 	var seconds := float(_args.get("simulate", 0.0))
 	if _args.has("visitors") and life.library:
 		# Bücherei-Besucher (seit Testrunde 7b): Regale und Sessel aufstellen, Regale füllen, Besuche sofort fällig; mit

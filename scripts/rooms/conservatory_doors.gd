@@ -1,7 +1,8 @@
 class_name ConservatoryDoors
 extends Node3D
 ## Doppeltür des Glasanbaus in den Garten (Etappe 8d, Zettel 03 der Oase; seit dem Umbau auf der linken schrägen Ecke zur Gasse):
-## zwei Glasflügel, die zusammen mit E auf- und zugehen und nach innen in den Wintergarten schwingen. Die Flügel kommen aus
+## zwei Glasflügel, die zusammen mit E auf- und zugehen und nach innen in den Wintergarten schwingen. Bücherei-Gäste, die im Garten
+## lesen, öffnen sie selbst (GardenDoorLink, seit Zettel 04 der Oase). Die Flügel kommen aus
 ## assets/models/world/conservatory_door.glb (ein Flügel, Scharnier bei x = 0, Blatt nach -x; beide Seiten gleich – der linke ist
 ## um 180° gedreht). Baut sich selbst (Conservatory.build setzt Lage und Drehung): Ursprung in der Mitte der Türöffnung auf der
 ## Schwelle, +z = draußen (Garten), -z = drinnen.
@@ -10,13 +11,16 @@ const LEAF := preload("res://assets/models/world/conservatory_door.glb")
 const OPEN_ANGLE := 95.0
 
 var is_open := false
+## Halbe lichte Breite der Öffnung (m, aus setup) – Bücherei-Gäste gehen mitten hindurch (GardenDoorLink)
+var half_width := 0.6
 var _hinges: Array[Node3D] = []
 var _interactable: Interactable
 var _tween: Tween
 
 
-## half_width = halbe lichte Breite der Öffnung, height = lichte Höhe, thickness = Dicke der Flügel.
-func setup(half_width: float, height: float, thickness: float) -> void:
+## half = halbe lichte Breite der Öffnung, height = lichte Höhe, thickness = Dicke der Flügel.
+func setup(half: float, height: float, thickness: float) -> void:
+	half_width = half
 	for side: float in [-1.0, 1.0]:
 		var hinge := Node3D.new()
 		hinge.name = "HingeLeft" if side < 0.0 else "HingeRight"
@@ -54,15 +58,28 @@ func setup(half_width: float, height: float, thickness: float) -> void:
 
 
 ## Nur die beiden Flügel, geschlossen und ohne Kollision (Vorschau in der App „Fassade“) – Lage wie in setup.
-static func closed_leaves(half_width: float) -> Node3D:
+static func closed_leaves(half: float) -> Node3D:
 	var root := Node3D.new()
 	for side: float in [-1.0, 1.0]:
 		var leaf := LEAF.instantiate() as Node3D
-		leaf.position = Vector3(side * (half_width - 0.002), 0.0, 0.0)
+		leaf.position = Vector3(side * (half - 0.002), 0.0, 0.0)
 		if side < 0.0:
 			leaf.rotation.y = PI
 		root.add_child(leaf)
 	return root
+
+
+## Wie weit die Flügel offen sind (0 = zu, 1 = ganz offen).
+func open_amount() -> float:
+	if _hinges.is_empty():
+		return 0.0
+	return clampf(absf(_hinges[0].rotation.y) / deg_to_rad(OPEN_ANGLE), 0.0, 1.0)
+
+
+## Steht diese Stelle (Welt) im Schwenkbereich der Flügel (drinnen vor der Tür)?
+func in_swing(point: Vector3) -> bool:
+	var local := to_local(point)
+	return local.z < 0.25 and local.z > -(half_width + 0.35) and absf(local.x) < half_width + 0.3
 
 
 func _on_interacted(_who: Node) -> void:

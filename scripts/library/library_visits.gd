@@ -16,6 +16,9 @@ extends Node
 ## Einrichtung ändert (Room.layout_changed). Das Hinterzimmer gehört nicht dazu – Besucher gehen nie hinein. Der Glasanbau
 ## (seit Etappe 8d) gehört dazu: Besucher gehen durch den Durchgang, stöbern an Regalen und lesen dort (Room.visitor_area).
 ## Alle Schritte im Laden werden erst geplant, wenn der Besucher wirklich dort ist (Schritt "call").
+## Der Garten gehört zur Bücherei (seit Zettel 04 der Oase): Wer lesen will, geht manchmal (GameConfig.visitor_garden_chance) durch
+## die Gartentür des Glasanbaus hinaus (GardenDoorLink), setzt sich auf eine Bank oder einen Stuhl im Garten (Wege um die Möbel:
+## GardenArea), liest und kommt danach wieder herein zur Theke.
 
 ## Gruppe aller Besucher, solange sie in der Bücherei sind (das Bett prüft sie: mit Besuchern schläft man nicht)
 const VISITOR_GROUP := &"library_visitors"
@@ -25,6 +28,9 @@ const GROUP := &"library_visits"
 const PATH_HALF_WIDTH := 0.1
 ## Halbe Breite der Wege auf dem Gehweg (zur Treppe und zurück): dort weicht man anderen aus
 const STREET_HALF_WIDTH := 0.5
+## Halbe Breite der Wege im Garten (seit Zettel 04 der Oase): Platz zum Ausweichen; Möbel umgeht man selbst (das Wegenetz hält
+## Abstand, die Möbel haben Hindernis-Kreise)
+const GARDEN_HALF_WIDTH := 0.35
 ## Abstand der Wartenden in der Schlange (m)
 const QUEUE_GAP := 0.75
 
@@ -32,6 +38,9 @@ var life: StreetLife
 var room: Room
 var door: Door
 var door_link: LibraryDoorLink
+## Gartentür des Glasanbaus und der Garten (seit Zettel 04 der Oase; null ohne Glasanbau bzw. Garten)
+var garden_link: GardenDoorLink
+var garden: GardenArea
 ## Wartende an der Theke (der Erste steht vorn)
 var queue: Array[Passerby] = []
 
@@ -83,6 +92,11 @@ func setup(street_life: StreetLife, seed_value: int = -1) -> void:
 		door_link = LibraryDoorLink.new(door)
 		door_link.name = "LibraryDoorLink"
 		add_child(door_link)
+	if room.conservatory and room.conservatory.doors:
+		garden_link = GardenDoorLink.new(room.conservatory.doors, life.get_player())
+		garden_link.name = "GardenDoorLink"
+		add_child(garden_link)
+	garden = get_tree().get_first_node_in_group(GardenArea.GROUP) as GardenArea
 	room.layout_changed.connect(func() -> void: _grid_dirty = true)
 	add_to_group(GROUP)
 	_floor = life.to_local(room.global_position).y
@@ -95,6 +109,8 @@ func is_ready() -> bool:
 func step(delta: float) -> void:
 	if door_link:
 		door_link.step(delta)
+	if garden_link:
+		garden_link.step(delta)
 	_update_counter()
 	_update_wish_bubbles(delta)
 	_tidy_floor_baskets(delta)
@@ -273,9 +289,12 @@ func _after_browsing(walker: Passerby) -> Array:
 	var actions: Array = []
 	var read_chance := 1.0 if _style(walker) == "liest" else (0.0 if _style(walker) == "zielstrebig" else GameConfig.visitor_read_chance)
 	if _rng.randf() < read_chance:
-		var seat := _free_seat(walker)
+		# im Garten lesen (seit Zettel 04 der Oase) – sonst drinnen auf einem freien Platz
+		var outside: Array = _garden_read_actions(walker) if _rng.randf() < GameConfig.visitor_garden_chance else []
+		var seat := _free_seat(walker) if outside.is_empty() else null
 		if debug:
-			print("  %s setzt sich: %s" % [walker.name, seat.get_path() if seat else "kein Platz"])
+			print("  %s setzt sich: %s" % [walker.name, "im Garten" if not outside.is_empty() else (seat.get_path() if seat else "kein Platz")])
+		actions.append_array(outside)
 		if seat:
 			seat.occupant = walker
 			var face3 := seat.global_basis.z
@@ -484,9 +503,16 @@ func _above_floor(world: Vector3) -> float:
 	return world.y - room.global_position.y - room.floor_offset(world)
 
 
-## Bodenhöhe für Besucher an der Stelle p (unter StreetLife) gegenüber dem Ladenboden (Passerby.floor_offset).
+## Bodenhöhe für Besucher an der Stelle p (unter StreetLife) gegenüber dem Ladenboden (Passerby.floor_offset): im Glasanbau tiefer,
+## im Garten auf Höhe des Gehwegs (seit Zettel 04 der Oase).
 func _visitor_floor_offset(p: Vector2) -> float:
-	return room.floor_offset(life.to_global(Vector3(p.x, _floor, p.y)))
+	var world := life.to_global(Vector3(p.x, _floor, p.y))
+	var offset := room.floor_offset(world)
+	if offset != 0.0 or room.is_walkable(world):
+		return offset
+	if garden and garden.on_lawn(world):
+		return -_floor
+	return 0.0
 
 
 ## Höhe des Fachs, in dem ein Buch steht (über dem Boden des Raums).
@@ -785,6 +811,83 @@ func _seat_approach(seat: SeatPoint) -> Dictionary:
 		if _to2(free).distance_to(_to2(aside)) < 0.45:
 			return {"pos": free}
 	return {}
+
+
+# --- Im Garten lesen (seit Zettel 04 der Oase) ---
+
+## Steht dieser Sitzplatz auf einem Gartenmöbel (Draußen-Raum, im Garten)?
+func _is_garden_seat(seat: SeatPoint) -> bool:
+	return garden != null and garden.outdoor != null and garden.outdoor.is_ancestor_of(seat)
+
+
+## Punkte an der Gartentür (unter StreetLife): drinnen hinter dem Schwenkbereich der Flügel, Mitte der Türöffnung, draußen hinter
+## der kleinen Schräge vor der Schwelle.
+func _garden_door_points() -> Dictionary:
+	var doors := room.conservatory.doors
+	return {"inside": _to2(doors.to_global(Vector3(0.0, 0.0, -(doors.half_width + 0.4)))), "middle": _to2(doors.global_position),
+		"outside": _to2(doors.to_global(Vector3(0.0, 0.0, 1.05)))}
+
+
+## Hinaus in den Garten, auf einen freien Platz (Bank, Stuhl) setzen und lesen, zurück durch die Gartentür – leer, wenn es keinen
+## erreichbaren Platz gibt (keine Gartenmöbel, Wegenetz noch nicht fertig, Tür fehlt).
+func _garden_read_actions(walker: Passerby) -> Array:
+	if garden_link == null or garden == null or not garden.nav_ready():
+		return []
+	var p := _garden_door_points()
+	var outside_g := _garden2(p.outside)
+	var seats := garden.garden_seats()
+	seats.shuffle()
+	# wer gern liest, nimmt lieber einen Platz am Tisch
+	if _style(walker) == "liest":
+		seats.sort_custom(func(a: SeatPoint, b: SeatPoint) -> bool: return _table_in_front(a) != null and _table_in_front(b) == null)
+	for seat in seats:
+		if not seat.is_free():
+			continue
+		var approach := garden.seat_approach(seat)
+		var way := garden.find_path(outside_g, approach) if approach != Vector2.INF else PackedVector2Array()
+		var points := PackedVector2Array()
+		for g in way:
+			points.append(_from_garden2(g))
+		var route_out := _route(points, GARDEN_HALF_WIDTH)
+		if route_out == null:
+			continue
+		points.reverse()
+		var route_back := _route(points, GARDEN_HALF_WIDTH)
+		seat.occupant = walker
+		var face3 := seat.global_basis.z
+		var sit := {"type": "sit", "seat": seat, "spot": _to2(seat.global_position), "face": Vector2(face3.x, face3.z).normalized(),
+			"floor": _floor, "read": true, "height": life.to_local(seat.global_position).y,
+			"time": _rng.randf_range(GameConfig.visitor_read_time.x, GameConfig.visitor_read_time.y) *
+				(1.5 if _style(walker) == "liest" else 1.0)}
+		var table: Variant = _table_in_front(seat)
+		if table is Vector3:
+			sit.read_table = table
+		_note("garden")
+		return [
+			_call(_go_to.bind(life.to_global(Vector3(p.inside.x, _floor, p.inside.y)))),
+			{"type": "door", "door": garden_link, "from_pos": p.inside, "to_pos": p.outside, "middle": p.middle, "push": false,
+				"fixed_path": true},
+			{"type": "walk", "route": route_out, "to": route_out.length()},
+			sit,
+			_call(func(w: Passerby) -> Array:
+				if is_instance_valid(seat) and seat.occupant == w:
+					seat.occupant = null
+				return []),
+			{"type": "walk", "route": route_back, "to": route_back.length()},
+			{"type": "door", "door": garden_link, "from_pos": p.outside, "to_pos": p.inside, "middle": p.middle, "push": false,
+				"fixed_path": true},
+		]
+	return []
+
+
+## Punkt unter StreetLife → x/z im Garten und zurück (beide liegen unter „Outside“, sicher ist sicher).
+func _garden2(p: Vector2) -> Vector2:
+	var local := garden.to_local(life.to_global(Vector3(p.x, 0.0, p.y)))
+	return Vector2(local.x, local.z)
+
+
+func _from_garden2(g: Vector2) -> Vector2:
+	return _to2(garden.to_global(Vector3(g.x, 0.0, g.y)))
 
 
 func _in_back_room(point: Vector3) -> bool:
@@ -1091,11 +1194,17 @@ func _table_in_front(seat: SeatPoint) -> Variant:
 	forward = forward.normalized()
 	var best: Variant = null
 	var best_d := 0.8
-	for item in room.get_placed_furniture():
-		if item.data == null or item.data.category != FurnitureData.Category.TABLE:
+	# im Garten (seit Zettel 04 der Oase): Gartentische, Boden auf Höhe des Gehwegs
+	var in_garden := _is_garden_seat(seat)
+	var items: Array[PlacedFurniture] = room.get_placed_furniture()
+	if in_garden:
+		items = garden.garden_furniture()
+	var floor_y := life.to_global(Vector3.ZERO).y if in_garden else room.global_position.y + room.floor_offset(seat.global_position)
+	for item in items:
+		if item.data == null or (item.data.category != FurnitureData.Category.TABLE and item.data.subcategory != "outdoor_table"):
 			continue
 		for surface in FurnitureUtils.find_surfaces(item):
-			var top := surface.get_surface_height() - room.global_position.y - room.floor_offset(seat.global_position)
+			var top := surface.get_surface_height() - floor_y
 			if top < 0.3 or top > 0.7:
 				continue
 			var to := surface.global_position - seat.global_position

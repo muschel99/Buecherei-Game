@@ -74,4 +74,9 @@ diesem Plan aufgegangen.
   der Schräge zur Gasse. Neu: Zettel 03b (Farbe der Streben und Stufen in der App „Fassade“ wählen).
 - 03.12.2026: Zettel 03b erledigt – in der App „Fassade“ ein Reiter „Glasanbau“: Farbe der Streben, der Verzierungen (eigenes
   Material „Wintergarten Zier“ im Modell) und Material der Stufen; Polaroid mit dem schwenkenden Glasanbau.
-- **Nächster Schritt:** Garten gehört zur Bücherei (Zettel 04) – vorher ihr Test der Farben des Glasanbaus.
+- 03.12.2026: Zettel 04 erledigt – der Garten gehört zur Bücherei: Gestaltungsmodus auf dem ganzen Rasen (Wege, Bach, Brücke,
+  Beete und der Platz um die Bank bleiben frei; `scripts/world/garden_area.gd`), Wegenetz im Garten (Spaziergänger und Katzen
+  gehen um Gartenmöbel herum und setzen sich darauf), Bücherei-Gäste gehen durch die Gartentür des Glasanbaus hinaus und lesen
+  auf Gartenmöbeln (`GardenDoorLink`, `GameConfig.visitor_garden_chance`). Prüfen: `street_life_check … --garden_decor
+  --garden_read --visitors=6 --only=garden,garden_door`, Testbilder `screenshots.sh --garden`.
+- **Nächster Schritt:** Möbel für Garten und Wohnhaus, Zauber (Zettel 06) – vorher ihr Test von Zettel 04 und 03b.

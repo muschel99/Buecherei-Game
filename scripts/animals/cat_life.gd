@@ -50,6 +50,8 @@ const SILL_SEAT_REACH := 0.75
 const BLOCK_SIDE := 0.22
 ## Gruppe der Katzenkörbchen-Plätze (Marker „CatSpot“ in Möbeln) und Unterkategorie der Körbchen
 const CAT_SPOT_GROUP := "cat_spots"
+## Abstand zu Möbeln im Garten (m, seit Zettel 04 der Oase)
+const GARDEN_FURNITURE_GAP := 0.2
 
 var street: StreetLife
 ## Zähler für das Prüfwerkzeug
@@ -95,6 +97,8 @@ var _resuming := {}
 var bench_hops := 0
 var court_hunts := 0
 ## Lage von Gasse und Hof (unter "Outside", x/z), siehe _setup_garden; leer = Gasse ohne Garten
+## Prüfwerkzeug: so oft auf ein Gartenmöbel gesprungen (seit Zettel 04 der Oase)
+var garden_furniture_sits := 0
 var _garden := {}
 
 
@@ -1431,7 +1435,18 @@ func _alley_walkable(p: Vector2) -> bool:
 		and p.y <= float(_garden.end) - 0.3
 	# große Wiese vor dem Bach (Leben im ganzen Garten)
 	var lawn := GameConfig.backyard_open_lawn.grow(0.2).has_point(p)
-	return lane or yard or lawn
+	# Möbel im Garten (seit Zettel 04 der Oase): außen herum
+	return (lane or yard or lawn) and not _garden_furniture_at(p)
+
+
+## Steht hier (x/z unter „Outside“) ein Möbelstück im Garten (mit etwas Abstand)?
+func _garden_furniture_at(p: Vector2) -> bool:
+	var garden := _garden_area()
+	return garden != null and garden.furniture_at(p, GARDEN_FURNITURE_GAP)
+
+
+func _garden_area() -> GardenArea:
+	return get_tree().get_first_node_in_group(GardenArea.GROUP) as GardenArea
 
 
 ## Ist der gerade Weg von a nach b (Welt) überall begehbar (alle 0,2 m geprüft)?
@@ -1442,6 +1457,14 @@ func _alley_segment_ok(a: Vector3, b: Vector3) -> bool:
 	for i in n + 1:
 		var q := la.lerp(lb, float(i) / n)
 		if not _alley_walkable(Vector2(q.x, q.z)):
+			return false
+	return true
+
+
+## Sind alle Stücke des Wegs (Welt-Punkte) begehbar?
+func _way_ok(way: Array) -> bool:
+	for i in range(1, way.size()):
+		if not _alley_segment_ok(way[i - 1], way[i]):
 			return false
 	return true
 
@@ -1499,29 +1522,59 @@ func _garden_actions(back: Vector3) -> Array[Dictionary]:
 		var seat := node as SeatPoint
 		if seat and not seat is StreetSeat and seat.is_free() and seat.has_meta("approach") and in_alley(seat.global_position):
 			seats.append(seat)
+	# Bänke und Stühle, die im Garten aufgestellt sind (seit Zettel 04 der Oase): Weg um die Möbel herum
+	var garden := _garden_area()
+	var look2 := Vector2(_outside.to_local(look).x, _outside.to_local(look).z)
+	var furniture_ways := {}
+	if garden and garden.nav_ready():
+		for seat in garden.garden_seats():
+			var approach := garden.seat_approach(seat) if seat.is_free() else Vector2.INF
+			var way := garden.find_path(look2, approach) if approach != Vector2.INF else PackedVector2Array()
+			if not way.is_empty():
+				seats.append(seat)
+				furniture_ways[seat] = way
 	var roll := _rng.randf()
 	if roll < 0.35 and not seats.is_empty():
-		# auf die Rundbank unter dem Baum (wie auf eine Bank an der Straße)
+		# auf die Rundbank unter dem Baum (wie auf eine Bank an der Straße) oder auf ein Gartenmöbel
 		var seat: SeatPoint = seats[_rng.randi() % seats.size()]
-		var approach: Vector2 = seat.get_meta("approach")
-		var lane := _lane_point(approach.y)
-		a.append(_walk([look, lane]))
-		a.append_array(_stop_actions({"kind": "seat", "entry": {"seat": seat, "approach": approach, "face": seat.get_meta("face")}},
-			lane))
-		a.append(_walk([lane, look]))
+		if furniture_ways.has(seat):
+			garden_furniture_sits += 1
+			var way: Array = []
+			for p: Vector2 in furniture_ways[seat]:
+				way.append(_ground(p))
+			var forward := seat.global_basis.z
+			var there: Vector3 = way.back()
+			a.append(_walk(way))
+			a.append_array(_stop_actions({"kind": "seat", "entry": {"seat": seat, "approach": (furniture_ways[seat] as PackedVector2Array)[-1],
+				"face": Vector2(forward.x, forward.z).normalized()}}, there))
+			way.reverse()
+			a.append(_walk(way))
+		else:
+			var approach: Vector2 = seat.get_meta("approach")
+			var lane := _lane_point(approach.y)
+			a.append(_walk([look, lane]))
+			a.append_array(_stop_actions({"kind": "seat", "entry": {"seat": seat, "approach": approach, "face": seat.get_meta("face")}},
+				lane))
+			a.append(_walk([lane, look]))
 	else:
 		var spot: Vector3
+		var way: Array = []
 		var lawn := GameConfig.backyard_open_lawn
-		if roll < 0.55:
-			# ins Gras hinter dem Baum
-			spot = _ground(Vector2(_rng.randf_range(float(_garden.gx) + 1.6, fx - 0.7), _rng.randf_range(tree.y + 1.9, end - 0.5)))
-		elif roll < 0.8:
-			# auf die große Wiese vor dem Bach (von der Gasse aus quer hinüber)
-			spot = _ground(Vector2(_rng.randf_range(lawn.position.x + 0.4, lawn.end.x - 0.4),
-				_rng.randf_range(lawn.position.y + 0.4, lawn.end.y - 0.4)))
-		else:
-			spot = _ground(Vector2(_rng.randf_range(fx + 0.6, lx - 0.9), _rng.randf_range(gz + 1.5, end - 0.8)))
-		var way := _alley_path(look, spot)
+		# eine Stelle, zu der der Weg frei ist (keine Gartenmöbel dazwischen); sonst bleibt sie am Eingang des Hofs
+		for attempt in 8:
+			if roll < 0.55:
+				# ins Gras hinter dem Baum
+				spot = _ground(Vector2(_rng.randf_range(float(_garden.gx) + 1.6, fx - 0.7), _rng.randf_range(tree.y + 1.9, end - 0.5)))
+			elif roll < 0.8:
+				# auf die große Wiese vor dem Bach (von der Gasse aus quer hinüber)
+				spot = _ground(Vector2(_rng.randf_range(lawn.position.x + 0.4, lawn.end.x - 0.4),
+					_rng.randf_range(lawn.position.y + 0.4, lawn.end.y - 0.4)))
+			else:
+				spot = _ground(Vector2(_rng.randf_range(fx + 0.6, lx - 0.9), _rng.randf_range(gz + 1.5, end - 0.8)))
+			way = _alley_path(look, spot)
+			if _way_ok(way):
+				break
+			way = [look]
 		a.append(_walk(way))
 		a.append(_pause())
 		var what := _rng.randf()

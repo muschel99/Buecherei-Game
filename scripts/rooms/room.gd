@@ -28,7 +28,8 @@ var extra_build_areas: Array[Rect2] = []
 @export var floor_height: float = 0.0
 ## Draußen (seit „Draußen gestalten“, Szene scenes/rooms/outdoor_area.tscn): ein Raum ohne Wände, Boden- und Deckenbelag –
 ## nur Möbel (aus der Abteilung „Draußen“, siehe FurnitureData.is_outdoor), ausgelegte Bücher und Spielstand. Was auf dem
-## Boden steht, bekommt Hindernisse für Passanten (StreetObstacle), Sitzplätze für Passanten (StreetSeat).
+## Boden steht, bekommt Hindernisse für Passanten (StreetObstacle), Sitzplätze für Passanten (StreetSeat). Seit Zettel 04 der Oase
+## gehört auch der große Garten dazu (garden, GardenArea: Rasen ohne Wege, Bach, Beete und Bauten).
 @export var outdoor: bool = false
 ## Zuhause (seit Etappe 8d, Holzhäuschen im Garten): ein Innenraum ohne die Besonderheiten der Bücherei (keine abgeschrägte Ecke,
 ## kein Laden, keine Bauteile „Structure“) – Wände (Walls/…) und Boden (FloorCovering) legt das Spiel selbst an, alle Innen-Möbel
@@ -40,6 +41,9 @@ const HOME_GROUP := &"home_rooms"
 ## "size" = Vector2) melden sich so beim Draußen-Raum an.
 var extra_build_frames: Array[Dictionary] = []
 const OUTDOOR_AREA_GROUP := &"outdoor_build_areas"
+## Der große Garten (seit Zettel 04 der Oase, GardenArea): gehört draußen auch zur Fläche – auf dem Rasen, nicht auf Wegen, am
+## Bach oder in Beeten.
+var garden: GardenArea
 
 @onready var furniture_root: Node3D = $Furniture
 ## Die Wände, die in Abschnitten gestrichen werden können (inkl. der schrägen Eingangswand; draußen keine).
@@ -159,6 +163,9 @@ func _ready_outdoor() -> void:
 		if area and size != Vector2.ZERO:
 			extra_build_frames.append({"xform": global_transform.affine_inverse() * area.global_transform,
 				"rect": Rect2(-size / 2.0, size)})
+	garden = get_tree().get_first_node_in_group(GardenArea.GROUP) as GardenArea
+	if garden:
+		garden.attach_room(self)   # Wege im Garten um die Möbel herum
 	for item in get_placed_furniture():
 		_assign_uid(item)
 	layout_changed.connect(SaveManager.request_save)
@@ -518,12 +525,35 @@ func is_inside_build_area(world_position: Vector3) -> bool:
 		var in_frame := (frame.xform as Transform3D).affine_inverse() * local
 		if (frame.rect as Rect2).has_point(Vector2(in_frame.x, in_frame.z)) and absf(in_frame.y) < 0.6:
 			return true
+	if garden and garden.has_build_point(world_position):
+		return true
 	if not build_area.has_point(Vector2(local.x, local.z)):
 		return false
 	# Abgeschnittene Ecke: der Dreiecks-Bereich an der Ecke mit den kleinsten x/z bleibt frei.
 	var along_x := local.x - build_area.position.x
 	var along_z := local.z - build_area.position.y
 	return along_x + along_z >= _corner_cut
+
+
+## Warum hier nichts stehen darf (der Punkt liegt außerhalb der Fläche): im Garten ein genauer Grund (Weg, Bach, Beet …).
+func build_refusal(world_position: Vector3) -> String:
+	var reason := garden.refusal(world_position) if garden else ""
+	if not reason.is_empty():
+		return reason
+	if outdoor:
+		return "Draußen nur vor der Bücherei und im Garten." if garden else "Draußen nur direkt am Haus der Bücherei."
+	return "Das muss im Raum stehen."
+
+
+## Rasen des Gartens als Rechtecke (x/z dieses Raums) – fürs Raster im Gestaltungsmodus; leer ohne Garten.
+func garden_grid_rects() -> Array[Rect2]:
+	var result: Array[Rect2] = []
+	if garden == null:
+		return result
+	for rect in garden.grid_rects():
+		var a := to_local(garden.to_global(Vector3(rect.position.x, 0.0, rect.position.y)))
+		result.append(Rect2(Vector2(a.x, a.z), rect.size))
+	return result
 
 
 ## Nimmt dieser Raum eine feste Ablagefläche außerhalb seiner Fläche an (draußen: die Seiten der Treppe)?

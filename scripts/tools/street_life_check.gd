@@ -16,7 +16,8 @@ extends Node
 ## --cats (Katzen kommen alle paar Sekunden, --enter=<0..1> Chance hineinzugehen; seit Etappe 6g), --no_animals,
 ## --cat_log (jeden Schritt der Katzen ausgeben), --hunt (Jagd und Spielzeug erzwingen), --throw (alle 15 s wirft die
 ## Spielfigur ein Spielzeug in Richtung der nächsten Katze), --garden (Vögel und Katzen in den Gartenhof der Baumgasse),
-## --sills (Katzen gehen fast immer auf Fensterbänke).
+## --sills (Katzen gehen fast immer auf Fensterbänke), --garden_decor (Gartenmöbel in den großen Garten stellen, GardenStaging; seit
+## Zettel 04 der Oase), --garden_read (mit --visitors: jeder Gast liest, und zwar im Garten; Katzen gehen oft in den Garten).
 
 const STEP := 1.0 / 30.0
 const TURN_SPEED := deg_to_rad(40.0)
@@ -132,6 +133,16 @@ func _run() -> void:
 		LibraryVisits.debug = true
 		if _life.library:
 			_life.library.auto_stamp = true
+	if _args.has("garden_decor"):
+		var outdoor := _main.get_node_or_null("OutdoorArea") as Room
+		if outdoor:
+			print("Gartenmöbel aufgestellt: %d" % GardenStaging.place(outdoor))
+		await get_tree().physics_frame
+	if _args.has("garden_read"):
+		GameConfig.visitor_read_chance = 1.0
+		GameConfig.visitor_garden_chance = 1.0
+		GameConfig.cat_garden_chance = 1.0
+		GameConfig.passerby_garden_chance = 0.5
 	if _args.has("hour"):
 		# Uhrzeit fest (seit Testrunde 7b), z. B. --hour=23 für die Nachtruhe
 		GameClock.load_save_data({"day": 1, "minute": float(_args.hour) * 60.0})
@@ -167,12 +178,12 @@ func _run() -> void:
 			_camera.global_rotation = Vector3(-0.05, yaw, 0.0)
 			_life.step(STEP)
 			time += STEP
-			if _args.has("visitors") and fmod(time, 6.0) < STEP:
+			if _args.has("visitors") and fmod(time, float(_args.get("trace", 6.0))) < STEP:
 				for v in get_tree().get_nodes_in_group(LibraryVisits.VISITOR_GROUP):
 					var w := v as Passerby
 					var d := _life.library.door
-					print("  Besucher t=%.0f pos=(%.2f, %.2f) y=%.2f %s phase=%d tür=%s %.2f" % [time, w.pos.x, w.pos.y, w.floor_y,
-						w.get_action_type(), w._phase, d.is_open, d.open_amount()])
+					print("  Besucher %s t=%.0f pos=(%.2f, %.2f) y=%.2f (Welt %.2f) %s phase=%d tür=%s %.2f" % [w.name, time, w.pos.x, w.pos.y,
+						w.floor_y, w.global_position.y, w.get_action_type(), w._phase, d.is_open, d.open_amount()])
 			if _args.has("wishes") and fmod(time, 3.0) < STEP and _life.library:
 				_test_wishes()
 			if _args.has("throw") and fmod(time, 15.0) < STEP and _life.cats:
@@ -222,6 +233,8 @@ func _spots() -> Dictionary:
 		"gate_right": {"pos": _v3(_gate_spot(-0.15, -half + 0.35), y)},
 		"plaza": {"pos": Vector3(StreetLayout.alley_row_end_x() + 3.0, y, StreetLayout.HOUSE_FRONT - 0.6)},
 		"alley_end": {"pos": Vector3(alley_x, y, StreetLayout.alley_end_z() - 0.5)},
+		"garden": {"pos": Vector3(0.0, y, 13.4)},
+		"garden_door": {"pos": Vector3(0.66, -0.45, 7.2)},  # im Glasanbau neben der Gartentür (Zettel 04 der Oase)
 		"opposite_alley_end": {"pos": Vector3((opp.x + opp.y) / 2.0, y, StreetLayout.opposite_alley_end_z() + 0.5)},
 		"opposite_alley_mouth": {"pos": Vector3((opp.x + opp.y) / 2.0, y, StreetLayout.opposite_front_z() - 1.0)},
 	}
@@ -469,6 +482,12 @@ func _print_report() -> void:
 	if _args.has("deliver"):
 		var dm := get_tree().get_first_node_in_group(DeliveryManager.GROUP) as DeliveryManager
 		print("Lieferung (seit 7b): Kartons %d, Plätze in der Deko gesperrt %s" % [dm.get_box_spots().size(), dm._deco_blocked()])
+	var garden := get_tree().get_first_node_in_group(GardenArea.GROUP) as GardenArea
+	if garden:
+		print("Garten (seit Zettel 04 der Oase): Möbel %d, Sitzplätze %d, Wegenetz fertig %s, Gäste im Garten gelesen %d, Spaziergänger auf Gartenmöbeln %d, Katzen auf Gartenmöbeln %d" % [
+			garden.garden_furniture().size(), garden.garden_seats().size(), garden.nav_ready(),
+			int(_life.library.counts.get("garden", 0)) if _life.library else 0, _life.stat_garden_furniture,
+			_life.cats.garden_furniture_sits if _life.cats else 0])
 	if _life.library:
 		var t := Lending.today
 		print("Bücherei (seit 7): Besucher %d, ausgeliehen %d, nichts gefunden %d, neue Ausweise %d, Einnahmen %d, %s" % [

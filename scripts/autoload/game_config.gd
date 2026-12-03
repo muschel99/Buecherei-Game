@@ -1753,6 +1753,9 @@ var visitor_other_genre_chance: float = 0.55
 ## Hinsetzen und lesen (wenn ein Sitzplatz frei ist): Chance, Dauer in Sekunden (echte Zeit).
 var visitor_read_chance: float = 0.35
 var visitor_read_time: Vector2 = Vector2(40.0, 90.0)
+## Lesen im Garten (seit Zettel 04 der Oase): Chance, dass jemand, der lesen will, dafür durch die Gartentür des Glasanbaus hinaus
+## auf eine Bank oder einen Stuhl im Garten geht (wenn dort einer frei und erreichbar ist).
+var visitor_garden_chance: float = 0.5
 ## Wegnetz im Laden: Rastergröße (m) und Abstand zu Möbeln/Wänden (Radius einer Figur, m).
 var visitor_grid_step: float = 0.15
 var visitor_clearance: float = 0.26

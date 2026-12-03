@@ -2039,8 +2039,8 @@ Seit dem 24.11.2026 „rückwärts“ (Wunsch der Entwicklerin): erst alles im f
 und Freischaltungen in der Story zum Schluss (Zettel 07).
 Wünsche aus der Testrunde: `.scratch/testrunde-8d/` (Garten-Umbau, Theke, Haltungen, Hauptmenü, Deko in der Gasse, Häuser und
 Bäume rund um den Garten).
-**Nächster Schritt:** Garten gehört zur Bücherei (Zettel 04: dort gestalten, Gäste und Katzen kommen hinein, Gäste lesen im
-Garten) – vorher ihr Test des Glasanbaus (Farben in der App „Fassade“).
+**Nächster Schritt:** Möbel für Garten und Wohnhaus, Zauber (Zettel 06) – vorher ihr Test: Garten gestalten, Gäste lesen im
+Garten (Zettel 04), Farben des Glasanbaus (Zettel 03b).
 
 - [x] Mehr Draußen-Sachen (Zettel 01), in vier Runden – zusammen 41 neue Sachen:
   - [x] Runde 1 – Regale, Auslagen und Schilder: Bücherkisten (drei Obstkisten), Bücherkarren mit Speichenrädern,
@@ -2088,7 +2088,7 @@ Garten) – vorher ihr Test des Glasanbaus (Farben in der App „Fassade“).
   geradeaus durch den Torbogen; niedrige Sandsteinmauer mit Eisengitter und offenem Tor, Kiesweg zu Bank und Laterne, Beete,
   drei Bäume, hinten eine Efeumauer; die Nachbarhäuser zeigen zum Park fertige Seitenwände mit Fenstern
   (`build_storybook_park.py`, `scenes/world/gate_park.tscn`; welche Plätze: `GameConfig.street_parks`)
-- [ ] Holzhäuschen hinten links im Garten (Zettel 05), im fertigen Zustand:
+- [x] Holzhäuschen hinten links im Garten (Zettel 05), im fertigen Zustand:
   - [x] Schritt 1 – Haus von außen und innen (`build_storybook_cottage.py`, `garden_cottage.glb`): Tiny House mit zwei Gauben
     (eigene kleine Dächer), Bretter als „ästhetische Mischung“ nach den Bildern der Entwicklerin (Türkis und Himmelblau mit
     abblätternder Farbe – neuer Regler `peel` im Bilderbuch-Shader –, Honig, Rotbraun, Silbergrau, Dunkel, Moosgrün), überdachte
@@ -2124,6 +2124,16 @@ Garten) – vorher ihr Test des Glasanbaus (Farben in der App „Fassade“).
   Schwarz, Dunkelgrün, Messing – so geht auch „weiß mit schwarzen Schnörkeln“) und Material der Stufen innen (Sandstein, Marmor,
   Schiefer, Terrakotta, Eiche, Nussbaum); erst Entwurf, „Bauen“ färbt um (auch die Türflügel); das Polaroid zeigt den Glasanbau,
   der langsam hin- und herschwenkt
+- [x] Garten gehört zur Bücherei (Zettel 04, im fertigen Zustand):
+  - [x] Gestalten im Garten: Draußen-Sachen auf dem ganzen Rasen (gehört zum Draußen-Raum, wird gespeichert); frei bleiben die
+    Kieswege, die Brücke, der Bach mit Ufer, die Beete, die Trittsteine, der Platz um Rundbank und Vogeltränke und der Weg
+    zur Gartentür – der Gestaltungsmodus sagt jeweils, warum (`scripts/world/garden_area.gd`)
+  - [x] Spaziergänger und Katzen gehen um die Gartenmöbel herum (Wegenetz im Garten), setzen bzw. legen sich auf Gartenbänke
+    und -stühle
+  - [x] Bücherei-Gäste lesen im Garten: Wer lesen will, geht manchmal (`GameConfig.visitor_garden_chance`) durch die
+    Gartentür des Glasanbaus hinaus – sie öffnen und schließen sie selbst, aber nie vor der Nase der Spielfigur; hat man sie
+    selbst geöffnet, bleibt sie offen –, setzt sich auf eine Bank oder an einen Gartentisch (Buch auf dem Tisch), liest und
+    kommt danach zur Theke
 - [ ] Projekt Glasanbau (Story): reparieren lassen (kaputter Zustand vorher, Zettel 07)
 - [ ] Projekt Gasse und Torbogen (Story): aufräumen lassen → der Garten gehört zur Bücherei, gestalten, Gäste kommen hinein
   (Reihenfolge mit dem Glasanbau frei wählbar)

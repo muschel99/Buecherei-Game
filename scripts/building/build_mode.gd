@@ -754,7 +754,7 @@ func _place_standing(hit: Dictionary) -> String:
 			and (hit.collider as Node).is_in_group(Room.PASS_THROUGH_GROUP):
 		return "Die Mitte der Treppe bleibt frei (Weg zur Tür) – an den Seiten geht es."
 	if not _room.is_inside_build_area(point) and not zone:
-		return "Draußen nur direkt am Haus der Bücherei." if _room.outdoor else "Das muss im Raum stehen."
+		return _room.build_refusal(point)
 	if not on_surface and not data.allows(FurnitureData.PLACE_FLOOR):
 		return "Das gehört auf eine Ablage (Tisch, Regal, Sessel, Fensterbank)."
 	if surface_normal.y < 0.7:
@@ -1018,11 +1018,12 @@ func _create_grid(room: Room) -> MeshInstance3D:
 		turned.transform = grid.transform.affine_inverse() * (frame.xform as Transform3D) * Transform3D(Basis(),
 			Vector3((frame.rect as Rect2).get_center().x, 0.03, (frame.rect as Rect2).get_center().y))
 		grid.add_child(turned)
-	# weitere Flächen (Hinterzimmer, Streifen in der Gasse, Glasanbau auf seinem tieferen Boden) bekommen ihr eigenes Raster, es
+	# weitere Flächen (Hinterzimmer, Streifen in der Gasse, Glasanbau auf seinem tieferen Boden, Garten) bekommen ihr eigenes Raster, es
 	# zeigt sich mit dem Hauptraster
 	var pieces: Array[Rect2] = room.extra_build_areas.duplicate()
 	if room.conservatory:
 		pieces.append_array(room.conservatory.build_rects())
+	pieces.append_array(room.garden_grid_rects())   # Rasen im Garten (seit Zettel 04 der Oase)
 	for extra in pieces:
 		var piece := MeshInstance3D.new()
 		var extra_plane := PlaneMesh.new()

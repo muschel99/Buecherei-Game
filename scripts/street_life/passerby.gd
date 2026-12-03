@@ -1454,6 +1454,16 @@ func _step_pet(delta: float) -> void:
 func _step_sit(delta: float) -> void:
 	var spot: Vector2 = _action.spot
 	var face: Vector2 = _action.face
+	# Das Möbelstück wurde weggeräumt (Gestaltungsmodus, z. B. eine Gartenbank): nicht hinsetzen bzw. aufstehen
+	var chair: Variant = _action.get("seat")
+	if chair != null and not is_instance_valid(chair) and _phase <= 3:
+		if _phase <= 1:
+			_next_action()
+			return
+		if _phase == 3 and _action.get("read", false) and _model and _model.has_method("set_reading"):
+			_model.call("set_reading", false)
+		_phase = 4
+		_phase_time = 0.0
 	# so weit vor dem Sitz hinstellen (vor einem Tisch weniger, Angabe des Sitzplatzes)
 	var front := spot + face * float(_action.get("front", _sit_value("sit_front", SIT_FRONT))) * scale.x
 	var sit_time := _sit_value("sit_time", SIT_TIME)
@@ -1523,7 +1533,8 @@ func _prepare_sit() -> void:
 	if _model and "relaxed_sit" in _model:
 		var chair: Variant = _action.get("seat")
 		_model.set("relaxed_sit", true)
-		var backrest := float(_action.get("backrest", (chair as StreetSeat).backrest if chair is StreetSeat else 0.0))
+		var street_seat: StreetSeat = chair as StreetSeat if is_instance_valid(chair) else null
+		var backrest := float(_action.get("backrest", street_seat.backrest if street_seat else 0.0))
 		_model.set("sit_backrest", backrest)
 		_model.set("sit_leans", randf() < GameConfig.passerby_lean_back_share)
 
