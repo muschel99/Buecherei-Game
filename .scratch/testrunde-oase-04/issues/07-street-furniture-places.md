@@ -1,5 +1,5 @@
 # 07 – Telefonzelle, Briefkasten, Uhr, Mülleimer: bessere Plätze
-Status: needs-info
+Status: done
 
 Die Machart gefällt der Entwicklerin sehr, aber wo sie stehen, stören sie und sind etwas zu viel. Bessere Plätze suchen
 (Vorschlag mit Draufsicht, sie entscheidet). Heute in `scenes/main.tscn` unter `Outside/StreetFurniture`.
@@ -17,3 +17,9 @@ px = 800 + (x+10)·21,05, py = 450 + (z+8)·21,05, dann Markierungen mit ImageMa
 - Empfehlung: T1, B2, U2 und M – dann ist vor der Bücherei und gegenüber ihrer Tür alles frei, die Dinge stehen an den Enden der
   Straße. Alles ist frei kombinierbar; sie kann auch „weg“ sagen.
 - Danach: `scenes/main.tscn` (Outside/StreetFurniture) umsetzen, street_life_check (Ausweichen der Passanten) und Testbilder.
+
+04.12.2026 (Entwicklerin): „Die Straßenitems kannst du so platzieren.“ → Empfehlung umgesetzt.
+
+04.12.2026 (Claude): Erledigt in `scenes/main.tscn` (Outside/StreetFurniture): PhoneBox (16, −13,3), PillarBox (16,8, −7,05),
+StreetClock (−21,5, −7,05, zur Straße gedreht), LitterBinLibrary (13,6, −4,95) neben der Bank an der Hauswand,
+LitterBinOppositeEast entfernt.

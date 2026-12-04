@@ -1,20 +1,72 @@
 # Kleidung und Frisuren für die Figuren
-Status: needs-info
+Status: ready-for-agent (Plan von der Entwicklerin bestätigt am 04.12.2026)
 
 Wunsch der Entwicklerin (03.12.2026): „Die Charaktere, also die Passanten, haben noch gar keine richtige Kleidung. Ich möchte
 wirklich richtig schön detailreiche Kleidungsstücke und richtig schön ästhetische Outfits, die man verschieden zusammenwürfeln
 kann, sodass es passt. Ich schicke dir Bilder (Pinterest) und lasse dich das nachmodellieren. Klamotten und Frisuren könnten
 sehr viel ausmachen – in Richtung Funke.“
 
+04.12.2026: 16 Bilder geschickt („So das sind alle Bilder. Darauf siehst du Frisuren, Männer- und Frauen-Outfits. So in die
+Richtung soll das gehen.“) und: **Violetta**, die Verkäuferin im Blumenladen, ist eine Hauptfigur und bekommt das
+Gärtner-Outfit mit der grünen Latzhose.
+
 ## Heute
 - Grundausstattung aus Etappe 5c (`tools/blender/chibi_outfit.py`, gebaut von `build_chibi.py`): T-Shirt, Pullover, Hose, Rock,
-  Schuhe, vier Frisuren (Bob, Dutt, Zöpfe, kurz) – einfache Hüllen um den Körper, Farben im Spiel frei.
+  Schuhe, vier Frisuren (Bob, Dutt, Zöpfe, kurz) – einfache Hüllen um den Körper, eine Farbe je Stück.
+- Jede der sechs Figuren (Frau/Mann, klein/mittel/groß) trägt alle Stücke in ihrer .glb, `ChibiCharacter` blendet ein
+  (Enums `Top`, `Bottom`, `Hair`); Passanten würfeln in `ChibiPasserbyModel.randomize_look` frei aus Farblisten in GameConfig.
 
-## Was es braucht (Entwurf, wird mit den Bildern genauer)
-- Viele einzelne Teile mit Details (Kragen, Knöpfe, Taschen, Säume, Strick, Karos, Schals, Mützen, Taschen …) im Bilderbuch-Stil.
-- Sie passen zusammen: Oberteile, Unterteile, Kleider, Jacken/Mäntel, Schuhe, Accessoires, Frisuren – das Spiel würfelt
-  stimmige Outfits zusammen (Farben aus abgestimmten Paletten, Jahreszeit beachten).
-- Bewegen sich mit der Figur (Gewichte aus dem Körper), nichts schaut durch, nichts schwebt.
+## Die Bilder (liegen in `Game design/Kleidung/pinterest_2026-12-04_01…16.jpg`, nicht in Git)
+Grundton: gemütlich, Herbst und Winter, Cottagecore und Dark Academia. Erdfarben: Creme, Camel, Braun, Rost, Senf, Oliv,
+Salbeigrün, Weinrot, Jeansblau, Dunkelblau, wenig Schwarz.
+- **Oberteile Frauen:** Bluse mit Puffärmeln und Bubikragen (auch Rüschenkragen, Schleife am Kragen), Zopfstrick-Pullover und
+  -Cardigan (auch mit gestickten Blumentaschen), grobe Strickjacke, Rollkragen, Pullunder über Bluse, Carmen-Bluse kariert,
+  gestreifter Oversize-Pulli, Norweger-Pulli, Top mit Spitze, Spitzen-Langarm unter Trägerkleid, Hoodie.
+- **Unterteile Frauen:** Faltenrock kariert (kurz), A-Linien-Midirock aus Cord oder Jeans, Stufenrock bodenlang (Blümchen,
+  Patchwork), Tweed-Minirock, weite Jeans mit Umschlag, Cargohose, weite Stoffhose, Cordhose, Jogginghose mit Kordel.
+- **Kleider und Latzhosen:** Trägerkleid aus Cord mit Taschen, Kleid mit Streublümchen und Bubikragen, Strickkleid mit Gürtel,
+  Latzhose lang (Jeans, Salbeigrün, Rost-Cord, mit Stickblümchen) und kurz (mit Sonnenblumen).
+- **Jacken und Mäntel:** Trenchcoat mit Gürtel, langer Wollmantel, Caban (Doppelreihe, Goldknöpfe), Teddymantel, Steppmantel,
+  Hemdjacke kariert, Jeansjacke, Sherpa-Jacke.
+- **Schuhe:** Loafer, Mary Janes (Riemchen), Chelsea-Boots, Schnürstiefel, hohe Stiefel, Gummistiefel, Lammfellstiefel,
+  Clogs, Turnschuhe (Leinen), Hausschuhe; dazu Kniestrümpfe, Söckchen mit Rüsche, Strumpfhose, Stulpen.
+- **Accessoires:** Baskenmütze, Strickmütze, Strohhut und breiter Hut mit Band, Ohrenwärmer, Fransenschal kariert, Haarband,
+  Schleifen, Haarklammer, Seidentuch im Haar, runde Brille; Taschen: Umhängetasche (Leder, Satteltasche), Rucksack, Stoffbeutel,
+  Halbmondtasche, gehäkelte Beutel; Regenschirm.
+- **Männer:** Streifen- und Zopfpullover, Hoodie (auch unter Jacke), Hemdjacke kariert, Flanellhemd, Jeansjacke, Sherpa-Jacke,
+  langer Mantel, Rollkragen; Chinos, Cargohose, weite Hose mit Umschlag, Karohose, Jogginghose, Jeans; Turnschuhe, Schnürstiefel;
+  Strickmütze, Kappe, Schal, Hosenträger, Hut.
+- **Frisuren (Übersichtsblatt):** lang glatt, lang gewellt, Stufen, Pony (auch Curtain Bangs), Halboffen, hoher und tiefer
+  Pferdeschwanz, Messy Bun mit losen Strähnen, Zöpfe seitlich (Twintails), Dutt oben/unten, zwei Dutts, Zopfkranz, ein Zopf,
+  zwei Zöpfe, seitlicher Zopf, Bob (glatt, gewellt, mit Pony), Pixie, Locken, kurzer Pferdeschwanz; Männer: kurz verwuschelt,
+  Seitenscheitel, Locken, etwas länger.
 
-## Bilder der Entwicklerin
-- Vorlagen kommen in `Game design/Kleidung/` (nicht in Git – fremde Bilder bleiben auf ihrem PC) oder direkt in den Chat.
+## Plan (bestätigt am 04.12.2026: „Ja so“, in kleinen Schritten)
+1. **Kleiderschrank als Grundlage (kein neues Aussehen):** Jedes Kleidungsstück und jede Frisur wird ein eigenes Datenblatt
+   (`data/clothes/<id>.tres`: Platz am Körper, Schicht, Farbpaletten, Muster, Jahreszeit, Stil) und eine eigene Datei
+   `assets/models/characters/chibi/clothes/<id>.glb` (alle sechs Figuren darin). Die Figur lädt nur, was sie trägt, und hängt es an
+   ihr Skelett. Schichten: Unterteil → Oberteil → Latz/Kleid → Strick/Jacke → Mantel → Schal; jede Schicht etwas weiter außen,
+   damit nichts durchschaut. Strümpfe, Kniestrümpfe und Strumpfhosen werden auf die Beine gemalt (wie heute die Unterwäsche).
+   Neues Stück = Bau-Script-Eintrag + Datenblatt, kein Code. Die heutigen fünf Stücke ziehen um. Probe-Szene „Kleiderschrank“:
+   alle Stücke an allen Figuren nebeneinander.
+2. **Violetta:** feste Hauptfigur im Blumenladen mit dem Gärtner-Outfit: salbeigrüne Latzhose mit Umschlag und Brusttasche,
+   cremefarbene Rüschenbluse mit Puffärmeln, braune Schnürstiefel, zwei geflochtene Zöpfe und der orange Hut mit breiter
+   Krempe – den trägt sie immer, auch im Laden (Wunsch der Entwicklerin). Welche Rolle sie in der Story spielt, überlegen wir
+   noch zusammen (gehört zum Gespräch über Zauber und Funke, `.scratch/testrunde-oase-04/issues/08`).
+3. **Muster im Stoff:** Karo (Tartan), Streifen, Zopfstrick und Rippen, Cord, Jeans mit Naht, Streublümchen, Patchwork – im
+   Shader, mitgezogen mit dem Stoff (die Muster kleben an der Ruhelage, wandern beim Gehen nicht). Farben bleiben frei.
+4. **Erstes Paket Frauen (Herbst):** Puffärmel-Bluse mit Bubikragen, Zopfstrick-Cardigan, Rollkragen, Faltenrock kariert,
+   A-Linien-Midirock, weite Jeans mit Umschlag, Latzhose; Loafer, Mary Janes, Chelsea- und Schnürstiefel; Frisuren lang gewellt,
+   Messy Bun, zwei Zöpfe, Halboffen mit Schleife, Bob mit Pony.
+5. **Erstes Paket Männer:** Streifen- und Zopfpullover, Hoodie, Hemdjacke kariert, Chinos, Cargohose, Jeans mit Umschlag,
+   Turnschuhe, Schnürstiefel; Frisuren verwuschelt, Seitenscheitel, Locken.
+6. **Jacken, Mäntel, Kleider:** Trenchcoat, Wollmantel, Caban, Teddymantel, Jeansjacke; Trägerkleid, Blümchenkleid,
+   Stufenrock, Strickkleid.
+7. **Accessoires:** Mützen und Hüte, Schals mit Fransen, Haarschleifen, Haarband, Brille; Taschen passend zum Outfit.
+8. **Stimmig zusammenwürfeln:** „Looks“ als Datenblätter (z. B. Cottagecore, Dark Academia, Café, Regen, Winter): welche Stücke
+   zusammenpassen und aus welcher Farbpalette. Jahreszeit und Wetter zählen (Regen → Trench, Gummistiefel, Schirm; Winter →
+   Mantel, Schal, Mütze). Stammgäste behalten ihr Outfit (die Entwicklerin kann es festlegen).
+
+Jedes Stück nach der Regel „Würde es in echt funktionieren?“: nichts schaut durch (auch beim Sitzen, Radfahren, Bücken),
+Knöpfe und Taschen sitzen auf dem Stoff, Träger enden an Knöpfen, Säume sind sauber.
+Später möglich: Zöpfe, Pferdeschwänze und Schals schwingen beim Gehen mit.

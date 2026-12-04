@@ -28,3 +28,7 @@ die Oase (Lichterketten, Nebel über dem Bach, Feentür, Glühwürmchen).
    dunkle Gartenmöbel neben warmen Farben, Rasen sehr gleichmäßig grün, Umrisslinien mal da, mal nicht, Licht und Farben
    (warmer Grundton, leichter Dunst in der Ferne). Kleidung und Frisuren (`.scratch/outfits/`) gehören dazu.
 
+
+04.12.2026 (Entwicklerin): „Zur Story bin ich mir noch nicht sicher.“ – Gespräch später. Neu dazu: **Violetta**, die Verkäuferin
+im Blumenladen, wird eine Hauptfigur (Gärtner-Outfit, siehe `.scratch/outfits/spec.md`) – „dann müssen wir uns noch überlegen,
+welche Rolle Violetta in der Story spielen könnte.“

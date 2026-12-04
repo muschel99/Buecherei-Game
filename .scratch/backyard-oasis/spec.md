@@ -94,5 +94,7 @@ diesem Plan aufgegangen.
   `build_storybook_alley_gate.py`; linker Pfeiler an der Pub-Wand mit Lücke im Efeu, rechter frei 13 cm hinter der Ecke der
   Bücherei). E öffnet und schließt, zum Start offen; zu → geht für Spaziergänger, Katzen und Gäste von allein auf. Prüfen:
   `street_life_check … --only=alley_gate,alley_gate_swing,garden --gate_closed --garden_walk`, Testbilder `screenshots.sh … --gate_closed`.
-- **Nächster Schritt:** Rest der Testrunde (Plätze der Straßenmöbel – ihre Wahl, Zauber und Funke – Gespräch), danach Möbel für
-  Garten und Wohnhaus, Zauber (Zettel 06).
+- 04.12.2026: Testrunde Zettel 07 erledigt – Straßenmöbel an den Plätzen ihrer Wahl (T1, B2, U2, M; `scenes/main.tscn`,
+  Outside/StreetFurniture), einer der drei Mülleimer ist weg.
+- **Nächster Schritt:** Kleidung und Frisuren (`.scratch/outfits/spec.md`, Plan bestätigt, Schritt 1); Zauber und Funke
+  (Zettel 08 der Testrunde, Gespräch – sie ist sich noch nicht sicher); danach Möbel für Garten und Wohnhaus, Zauber (Zettel 06).

@@ -2039,8 +2039,8 @@ Seit dem 24.11.2026 „rückwärts“ (Wunsch der Entwicklerin): erst alles im f
 und Freischaltungen in der Story zum Schluss (Zettel 07).
 Wünsche aus der Testrunde: `.scratch/testrunde-8d/` (Garten-Umbau, Theke, Haltungen, Hauptmenü, Deko in der Gasse, Häuser und
 Bäume rund um den Garten).
-**Nächster Schritt:** Rest der Testrunde nach Zettel 04 (`.scratch/testrunde-oase-04/`: Plätze der Straßenmöbel – ihre Wahl,
-Zauber und Funke – Gespräch), danach Möbel für Garten und Wohnhaus (Zettel 06).
+**Nächster Schritt:** Kleidung und Frisuren (`.scratch/outfits/spec.md`, Schritt 1: Kleiderschrank als Grundlage); offen aus der Testrunde nach
+Zettel 04: Zauber und Funke (Gespräch, sie ist sich noch nicht sicher); danach Möbel für Garten und Wohnhaus (Zettel 06).
 
 - [x] Mehr Draußen-Sachen (Zettel 01), in vier Runden – zusammen 41 neue Sachen:
   - [x] Runde 1 – Regale, Auslagen und Schilder: Bücherkisten (drei Obstkisten), Bücherkarren mit Speichenrädern,
@@ -2149,12 +2149,17 @@ Zauber und Funke – Gespräch), danach Möbel für Garten und Wohnhaus (Zettel 
   - [x] Hinterzimmer wird Herrn Quasts alte Werkstatt mit dem Spiegel, Geräte frei umstellbar (Zettel 06): Werkbank,
     Buchpresse, Werkzeugbrett, Werkstattregal und der verhängte alte Spiegel als normale Möbel; das Bett gibt es nur noch im
     Holzhäuschen (ältere Spielstände: altes Bett ins Lager); Maklerin, Aufgabe und Tipp angepasst
-  - [ ] Telefonzelle, Briefkasten, Uhr und Mülleimer an bessere Plätze (Zettel 07, ihre Wahl)
+  - [x] Telefonzelle, Briefkasten, Uhr und Mülleimer an bessere Plätze (Zettel 07, ihre Wahl): Telefonzelle ganz rechts
+    gegenüber, Briefkasten rechts auf der Bücherei-Seite neben der Laterne, Uhr links auf der Bücherei-Seite hinter der Laterne,
+    Mülleimer neben der Bank an der Hauswand; der Mülleimer ganz rechts hinter der Grenze ist weg – vor der Bücherei und gegenüber
+    ihrer Tür ist alles frei
   - [ ] Zauber, Story und der Funke; stimmigerer Stil (Zettel 08, Gespräch)
   - [x] Torbogen in der Gasse mit Gartentor (Zettel 04b): gemauerter Bogen aus Backstein mit Sandstein-Keilsteinen und
     Schlussstein zwischen Bücherei und Pub, zwei Flügel aus grünem Schmiedeeisen, darüber ein Oberlicht-Gitter wie eine Sonne,
     Efeu vom Pub her auf der Mauer; E öffnet und schließt, ist es zu, geht es für Spaziergänger, Katzen und Gäste von allein auf
-  - [ ] Kleidung und Frisuren der Passanten (`.scratch/outfits/`, wartet auf ihre Bilder)
+  - [ ] Kleidung und Frisuren der Passanten (`.scratch/outfits/`): Bilder sind da (04.12.2026), Plan in acht Schritten von ihr
+    bestätigt; Violetta (Blumenladen) wird Hauptfigur mit dem Gärtner-Outfit (grüne Latzhose, oranger Hut – immer); ihre Rolle
+    in der Story besprechen wir noch
 - [ ] Projekt Glasanbau (Story): reparieren lassen (kaputter Zustand vorher, Zettel 07)
 - [ ] Projekt Gasse und Torbogen (Story): aufräumen lassen → der Garten gehört zur Bücherei, gestalten, Gäste kommen hinein
   (Reihenfolge mit dem Glasanbau frei wählbar)
