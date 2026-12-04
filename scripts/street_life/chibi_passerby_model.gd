@@ -231,6 +231,19 @@ func randomize_look(rng: RandomNumberGenerator, female_wish: int = -1) -> void:
 	_measure()
 
 
+## Festes Aussehen einer Hauptfigur (CharacterLook, seit Schritt 2 von .scratch/outfits: Violetta). Gangart und Tasche
+## bleiben, wie randomize_look sie gewürfelt hat.
+func apply_look(look: CharacterLook) -> void:
+	figure = look.figure
+	body_shape = look.body_shape
+	skin_color = look.skin_color
+	iris_color = look.iris_color
+	eye_shape = look.eye_shape
+	brow_color = look.brow_color
+	outfit = look.outfit.duplicate()
+	_measure()
+
+
 func _pick(rng: RandomNumberGenerator, colors: Array[Color]) -> Color:
 	return colors[rng.randi_range(0, colors.size() - 1)] if not colors.is_empty() else Color.WHITE
 
@@ -421,7 +434,7 @@ func head_above_seat() -> float:
 	return (m.x - m.y) * SIT_HEAD_SLOPE + SIT_HEAD_BASE
 
 
-## [oberster Punkt (Körper + sichtbare Frisur), Hüfthöhe] in der Ruhehaltung, Koordinaten der Figur.
+## [oberster Punkt (Körper + sichtbare Frisur und Hut), Hüfthöhe] in der Ruhehaltung, Koordinaten der Figur.
 func head_metrics() -> Vector2:
 	if _model == null or _skeleton == null:
 		return Vector2(1.0, 0.5)
@@ -430,7 +443,7 @@ func head_metrics() -> Vector2:
 		var mi := node as MeshInstance3D
 		if not mi.visible or mi.mesh == null:
 			continue
-		if not (mi.name.begins_with("Hair") or mi.name == "Body"):
+		if not (mi.name.begins_with("Hair") or mi.name.begins_with("Hat_") or mi.name == "Body"):
 			continue
 		var box := mi.mesh.get_aabb()
 		top = maxf(top, box.end.y)

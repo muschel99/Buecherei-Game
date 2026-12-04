@@ -218,7 +218,9 @@ def shell(P, faces, W, ao, cuts, offset, fields, shifts, smooth=10, floor=False)
     out_faces = np.concatenate([gf, inner_index[band_f][:, ::-1], rim])
     height = Pg["Basis"][:, 2]
     margin = margin_all[used]
+    # n_outer/f_outer: so viele Ecken und Flächen vorn sind die Außenseite (für Lagen darauf, chibi_garments.patch)
     return {"P": {s: np.concatenate([outer[s], inner[s][band_v]]) for s in P}, "faces": out_faces,
+            "n_outer": m, "f_outer": len(gf),
             "margin": np.concatenate([margin, margin[band_v]]),
             "W": np.concatenate([Wg, Wg[band_v]]), "ao": np.concatenate([aog, aog[band_v]]),
             "height": np.concatenate([height, height[band_v]])}

@@ -1076,18 +1076,33 @@ Gesicht: `chibi_face.py`).
   mit dem Netz „<id>_<figur>“). Die Figur lädt nur, was sie trägt, und hängt es an ihr Skelett.
   Was sie trägt, steht im Inspektor unter **Kleidung → Outfit**: eine Liste aus Stück (die id, also
   der Name des Datenblatts ohne .tres) und Farbe – mit **Add Key/Value Pair** ein Stück dazunehmen.
-  Je Platz am Körper (Frisur, Oberteil, Unterteil, Schuhe) gilt ein Stück. Heute gibt es: `tshirt`,
+  Je Platz am Körper (Frisur, Oberteil, Unterteil, Schuhe, Hut) gilt ein Stück. Heute gibt es: `tshirt`,
   `sweater`, `trousers`, `skirt`, `shoes` (mit heller Sohle), `hair_bob` (Bob mit Pony), `hair_bun`
-  (Dutt), `hair_pigtails` (Zöpfe), `hair_short` (Kurzhaar). Augenbrauen über **Brow Color** passend
-  zum Haar. Im Code: `wear(id, farbe)`, `take_off(platz)`, `worn(platz)`; die alten Abkürzungen
+  (Dutt), `hair_pigtails` (Zöpfe), `hair_short` (Kurzhaar); seit Schritt 2 (Violettas Gärtner-Outfit)
+  `blouse_puff` (Rüschenbluse mit Puffärmeln, Perlmuttknöpfen und Rüschenkragen, nur Frauen),
+  `dungarees` (Latzhose mit Brusttasche, Umschlag und Messingknöpfen), `boots_lace` (Schnürstiefel mit
+  dunkler Sohle, Schnürsenkeln und Socken), `hair_braids` (zwei geflochtene Zöpfe mit Haarband, nur
+  Frauen), `hat_sun` (Sonnenhut mit breiter Krempe und Band; passt über Bob, Zöpfe, geflochtene Zöpfe
+  und Kurzhaar, nicht über den Dutt). Augenbrauen über **Brow Color** passend zum Haar.
+  Die Farbe aus dem Outfit gilt für den Stoff; Knöpfe, Bänder, Socken und Schnürsenkel haben eine
+  feste Farbe (in der .glb als Farbe je Ecke: Deckkraft 0 = feste Farbe, 0,25 = Metall). Stiefel
+  können im Datenblatt eine eigene Sohlenfarbe und -höhe haben. Im Code: `wear(id, farbe)`, `take_off(platz)`, `worn(platz)`; die alten Abkürzungen
   `top`, `bottom`, `shoes`, `hair` und `top_color` … gibt es weiter. Die Kleidung ist eine Hülle aus
   dem Körper – sie bewegt sich genau mit, auch dünn und dick. Neu bauen: `tools/blender/build_chibi_clothes.py` (Schnitte und
-  Formen in `tools/blender/chibi_outfit.py`), Kontrollbild in Blender `build_chibi.py --render
+  Formen in `tools/blender/chibi_outfit.py`, Stücke mit Details – Knöpfe, Taschen, Rüschen, Hut, geflochtene
+  Zöpfe – in `tools/blender/chibi_garments.py`), Kontrollbild in Blender `build_chibi.py --render
   --views=outfits`, in Godot die Probe-Szene `scenes/tools/wardrobe_probe.tscn` (alle Stücke an allen
-  Figuren). Eigenes Stück aus Blender: an das Skelett der Figur hängen (gleiche Knochennamen),
+  Figuren; mit `-- --outfit=blouse_puff,dungarees,… --figure=1` eine Figur mit einem ganzen Outfit von
+  vier Seiten). Eigenes Stück aus Blender: an das Skelett der Figur hängen (gleiche Knochennamen),
   Objekt „<id>_<figur>“ nennen, je Figur eine .glb oder alle in eine, dazu ein Datenblatt.
   Farben zur Auswahl für Passanten: `GameConfig.chibi_top_colors`, `chibi_bottom_colors`,
   `chibi_shoe_colors`, `chibi_hair_colors`.
+- **Hauptfiguren mit festem Aussehen (seit Schritt 2 von `.scratch/outfits`):** Datenblatt
+  `data/characters/<id>.tres` (`CharacterLook`: Name, Figur, Körperform, Haut, Augen, Augenbrauen, Outfit,
+  Größe, Laden). Steht unter **Shop** ein Teil des Laden-Modells (z. B. `flower_shop`), arbeitet sie dort
+  als Verkäuferin statt einer zufälligen Figur. Heute: **Violetta** im Blumenladen
+  (`data/characters/violetta.tres`). Aussehen ändern: Datenblatt in Godot doppelklicken, im Inspektor
+  Farben und Outfit anpassen, speichern.
 - **Rock:** Der Rock hängt unten fast ganz an den Oberschenkeln und mindestens so stark wie die
   Haut darunter – so bleibt das Bein beim großen Schritt und beim Sitzen unter dem Stoff. Unter dem
   Rock trägt die Figur eine aufgemalte Hose in Rockfarbe (wie ein Hosenrock, etwas dunkler:

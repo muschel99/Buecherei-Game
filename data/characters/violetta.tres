@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="CharacterLook" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/character_look.gd" id="1_look"]
+
+[resource]
+script = ExtResource("1_look")
+id = &"violetta"
+display_name = "Violetta"
+figure = 1
+body_shape = 0.1
+skin_color = Color(0.95, 0.80, 0.68, 1)
+iris_color = Color(0.36, 0.52, 0.36, 1)
+eye_shape = 1
+brow_color = Color(0.24, 0.15, 0.09, 1)
+outfit = Dictionary[StringName, Color]({
+&"blouse_puff": Color(0.93, 0.88, 0.76, 1),
+&"boots_lace": Color(0.50, 0.32, 0.18, 1),
+&"dungarees": Color(0.56, 0.64, 0.50, 1),
+&"hair_braids": Color(0.36, 0.23, 0.14, 1),
+&"hat_sun": Color(0.82, 0.46, 0.20, 1)
+})
+size = 1.0
+shop = "flower_shop"

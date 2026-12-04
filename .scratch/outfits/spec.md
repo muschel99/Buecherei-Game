@@ -84,4 +84,17 @@ Später möglich: Zöpfe, Pferdeschwänze und Schals schwingen beim Gehen mit.
   `--row_depth=`).
 - Die weiteren Felder im Datenblatt (Schicht, Farbpaletten, Muster, Jahreszeit, Stil) kommen mit den Schritten, die sie
   brauchen (Schichten mit Schritt 4/6, Muster mit 3, Jahreszeit/Stil mit 8) – heute gäbe es noch nichts, was sie benutzt.
-- **Nächster Schritt:** Schritt 2 – Violetta im Gärtner-Outfit.
+- 04.12.2026: **Schritt 2 erledigt – Violetta im Gärtner-Outfit.** Fünf neue Stücke: `blouse_puff` (Rüschenbluse mit
+  Puffärmeln, Rüschen an den Ärmeln und am Kragen, Perlmuttknöpfe; nur Frauen), `dungarees` (Latzhose mit Brusttasche,
+  Umschlag, Messingknöpfen an den Trägern und an der Hüfte; liegt über jedem Oberteil), `boots_lace` (Schnürstiefel mit
+  dunkler, dicker Sohle, Schnürsenkeln mit Schleife und Socken), `hair_braids` (zwei geflochtene Zöpfe über den Schultern,
+  grünes Haarband, Mittelscheitel; nur Frauen; unten hängen die Zöpfe an der Brust), `hat_sun` (Sonnenhut mit breiter Krempe,
+  Band und Schleife; passt über Bob, Zöpfe, geflochtene Zöpfe und Kurzhaar, nicht über den Dutt). Gebaut in
+  `tools/blender/chibi_garments.py` (Lagen auf einem Stück, feste Teile wie Knöpfe, gedrehter Hut, Zöpfe aus Strähnen). Neu im
+  Kleiderschrank: Platz „Hut“, feste Farben je Ecke (Knöpfe, Bänder, Socken; Metall glänzt), eigene Sohlenfarbe und -höhe im
+  Datenblatt. Hauptfiguren: `CharacterLook` (`data/characters/<id>.tres`: Name, Figur, Gesicht, Outfit, Laden) –
+  Violetta arbeitet immer im Blumenladen, im Gespräch steht ihr Name. Probe-Szene mit `--outfit=… --figure=…`.
+  Nebenbei: Kamen Anwohner oder Verkäufer vom Straßenende, meldeten sie sich noch an der Stelle, an der sie zuletzt
+  verschwunden waren – `street_life_check` zählte das manchmal als „im Blickfeld erschienen“ (Fehlalarm); jetzt erst an den
+  Startpunkt, dann melden (`StreetHomes._come_home`, `_vendor_come`).
+- **Nächster Schritt:** Schritt 3 – Muster im Stoff.

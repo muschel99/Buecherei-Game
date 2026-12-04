@@ -5,8 +5,9 @@ extends Resource
 ## tools/blender/build_chibi_clothes.py: darin für jede der sechs Figuren ein Netz "<id>_<figur>").
 ## Neues Stück = neues Datenblatt + Eintrag im Bau-Script, kein Code. Wer was trägt: ChibiCharacter (wear, outfit).
 
-## Wo am Körper (eine Figur trägt je Platz höchstens ein Stück).
-enum Slot { HAIR, TOP, BOTTOM, SHOES }
+## Wo am Körper (eine Figur trägt je Platz höchstens ein Stück). Neue Plätze immer hinten anhängen (die Zahlen stehen in
+## den Datenblättern).
+enum Slot { HAIR, TOP, BOTTOM, SHOES, HAT }
 ## Was unter dem Stück auf die Beine gemalt wird (Haut-Shader, "lower_cloth_color"):
 ## NONE = nichts Besonderes, SHORTS = Unterhose in der Farbe des Stücks (unter dem Rock wie ein Hosenrock),
 ## LONG = ganze Beine in der Farbe des Stücks (lange Hose: so drückt nirgends Haut durch den Stoff).
@@ -25,6 +26,10 @@ enum Legs { NONE, SHORTS, LONG }
 @export var legs: Legs = Legs.NONE
 ## Schuhe: unten eine Sohle in GameConfig.chibi_sole_color.
 @export var sole := false
+## Eigene Farbe der Sohle (Deckkraft 0 = GameConfig.chibi_sole_color), z. B. dunkel bei Stiefeln.
+@export var sole_color := Color(0, 0, 0, 0)
+## Eigene Höhe der Sohle in m (0 = GameConfig.chibi_sole_height), z. B. dicker bei Stiefeln.
+@export var sole_height := 0.0
 ## Nie vereinfachen (der Saum wird im Shader genau an der Schnittlinie abgeschnitten – vereinfachte Netze in der Ferne
 ## hätten einen zackigen Saum).
 @export var keep_detail := true
@@ -35,8 +40,11 @@ func mesh_name(figure_name: String) -> String:
 	return "%s_%s" % [id, figure_name]
 
 
-## Name des Knotens an der Figur ("Hair_bob", "Cloth_tshirt" – so suchen ihn andere Scripts, z. B. die Kopfhöhe).
+## Name des Knotens an der Figur ("Hair_bob", "Hat_sun", "Cloth_tshirt" – so suchen ihn andere Scripts, z. B. die
+## Kopfhöhe in ChibiPasserbyModel.head_metrics).
 func node_name() -> String:
 	if slot == Slot.HAIR:
 		return "Hair_" + String(id).trim_prefix("hair_")
+	if slot == Slot.HAT:
+		return "Hat_" + String(id).trim_prefix("hat_")
 	return "Cloth_" + String(id)

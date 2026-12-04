@@ -441,8 +441,9 @@ func _come_home(res: Dictionary) -> bool:
 		walker.speed_pref = _rng.randf_range(GameConfig.passerby_speed_range.x, GameConfig.passerby_speed_range.y) * walker.speed_factor()
 		res.state = "out"
 		res.activity = "coming_home"
-		life.resident_goes_out(walker)
+		# erst an den Startpunkt, dann melden (sonst meldete er sich dort, wo er zuletzt verschwunden war)
 		walker.begin(start_pos, actions, life.centerline.direction_at(from_s) * (1.0 if from_s < 1.0 else -1.0))
+		life.resident_goes_out(walker)
 		walker.set_shadows(0)
 		return true
 	return false
@@ -542,6 +543,10 @@ func _add_shop(shop: Dictionary, house: Node3D) -> void:
 	shops.append(shop)
 	if not (shop.vendor_spot as Dictionary).is_empty():
 		var vendor := _make_indoor_figure("Vendor%d" % shops.size())
+		# Hauptfiguren mit festem Aussehen (data/characters, z. B. Violetta im Blumenladen)
+		var main_character := CharacterLook.for_shop(_model_path(house))
+		if main_character:
+			vendor.apply_look(main_character)
 		shop.vendor = vendor
 		shop.staff_way = _staff_way(house, (shop.vendor_spot as Dictionary).node as Node3D)
 		# Verkäufer kommen morgens die Straße entlang und gehen abends wieder (seit dem zweiten Nachtest der Überarbeitung):
@@ -577,7 +582,7 @@ func _staff_way(house: Node3D, spot: Node3D) -> PackedVector2Array:
 	var way := PackedVector2Array()
 	if spot == null:
 		return way
-	var path := String(house.get("unique_model").resource_path) if house.get("unique_model") else house.scene_file_path
+	var path := _model_path(house)
 	var parent := spot.get_parent() as Node3D
 	for key: String in GameConfig.shop_staff_ways:
 		if path.contains(key):
@@ -589,11 +594,16 @@ func _staff_way(house: Node3D, spot: Node3D) -> PackedVector2Array:
 
 func _bag_for(house: Node3D) -> String:
 	var bags: Dictionary = GameConfig.shop_bag_models
-	var path := String(house.get("unique_model").resource_path) if house.get("unique_model") else house.scene_file_path
+	var path := _model_path(house)
 	for key: String in bags:
 		if path.contains(key):
 			return String(bags[key])
 	return ""
+
+
+## Pfad des Modells eines Hauses (eigenes Modell oder die Szene).
+func _model_path(house: Node3D) -> String:
+	return String(house.get("unique_model").resource_path) if house.get("unique_model") else house.scene_file_path
 
 
 func _make_indoor_figure(figure_name: String) -> Passerby:
@@ -793,8 +803,9 @@ func _vendor_come(shop: Dictionary, vendor: Passerby) -> bool:
 		vendor.comfort_pref = _rng.randf_range(0.2, 0.8)
 		vendor.speed_pref = _rng.randf_range(GameConfig.passerby_speed_range.x, GameConfig.passerby_speed_range.y) * vendor.speed_factor()
 		vendor.resident.state = "coming"
-		life.resident_goes_out(vendor)
+		# erst an den Startpunkt, dann melden (wie beim Heimkommen)
 		vendor.begin(start_pos, actions, life.centerline.direction_at(from_s) * (1.0 if from_s < 1.0 else -1.0))
+		life.resident_goes_out(vendor)
 		vendor.set_shadows(0)
 		stat_vendor_trips += 1
 		return true

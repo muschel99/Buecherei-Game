@@ -221,6 +221,7 @@ var _slot_colors := {
 	ClothingData.Slot.TOP: Color(0.86, 0.80, 0.62),
 	ClothingData.Slot.BOTTOM: Color(0.30, 0.34, 0.46),
 	ClothingData.Slot.SHOES: Color(0.38, 0.25, 0.16),
+	ClothingData.Slot.HAT: Color(0.80, 0.45, 0.20),
 }
 ## Getragene Kleidungsstücke und Frisur: Knotenname ("Cloth_tshirt", "Hair_bob" …) → MeshInstance3D
 var _pieces := {}
@@ -385,8 +386,10 @@ func _dress(wanted: Dictionary) -> void:
 		keep[node_name] = true
 		mi.set_instance_shader_parameter("base_color", wanted[id])
 		if data.sole:
-			mi.set_instance_shader_parameter("sole_color", GameConfig.chibi_sole_color)
-			mi.set_instance_shader_parameter("sole_height", GameConfig.chibi_sole_height)
+			mi.set_instance_shader_parameter("sole_color",
+				data.sole_color if data.sole_color.a > 0.0 else GameConfig.chibi_sole_color)
+			mi.set_instance_shader_parameter("sole_height",
+				data.sole_height if data.sole_height > 0.0 else GameConfig.chibi_sole_height)
 	for node_name: String in _pieces.keys():
 		if keep.has(node_name):
 			continue

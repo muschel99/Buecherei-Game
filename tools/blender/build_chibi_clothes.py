@@ -27,19 +27,61 @@ import bpy  # noqa: E402
 
 import build_chibi as B  # noqa: E402
 import character_lib as C  # noqa: E402
+import chibi_garments as G  # noqa: E402
 
 OUT_DIR = os.path.join(B.OUT_DIR, "clothes")
 FIGURES = [(g, h) for g in ("female", "male") for h in ("small", "medium", "tall")]
 
 
+# Stücke mit Details aus chibi_garments (seit Schritt 2 von .scratch/outfits): id → (nur für Frauen?, Bau-Funktion)
+GARMENTS = {
+    "blouse_puff": (True, G.blouse_puff),
+    "dungarees": (False, G.dungarees),
+    "boots_lace": (False, G.lace_boots),
+}
+# Frisuren unter dem Sonnenhut (der Hut passt sich an sie an; der Dutt oben auf dem Kopf passt nicht darunter)
+HAT_HAIRS = ("hair_bob", "hair_pigtails", "hair_short", "hair_braids")
+
+
 def piece_id(object_name):
-    """Name aus build_outfit ("Cloth_tshirt", "Hair_bob") → id der Datei ("tshirt", "hair_bob")."""
+    """Name des Objekts ("Cloth_tshirt", "Hair_bob", "Hat_sun") → id der Datei ("tshirt", "hair_bob", "hat_sun")."""
     base = object_name.split(".")[0]
     if base.startswith("Cloth_"):
         return base[len("Cloth_"):]
     if base.startswith("Hair_"):
         return "hair_" + base[len("Hair_"):]
+    if base.startswith("Hat_"):
+        return "hat_" + base[len("Hat_"):]
     return None
+
+
+def build_garments(octx, arm, gender, hairs, wanted):
+    """Die Stücke mit Details bauen (Blender-Objekte). hairs = {id: Frisur-Objekt} (für den Hut)."""
+    names = octx["names"]
+    out = []
+
+    def want(pid):
+        return wanted is None or pid in wanted
+
+    for pid, (female_only, build) in GARMENTS.items():
+        if female_only and gender != "female" or not want(pid):
+            continue
+        data = build(octx)
+        mat = B.principled("cloth_" + pid, G.PREVIEW[pid], rough=0.8)
+        out.append(B.piece_object("Cloth_" + pid, data, arm, names, mat))
+    if gender == "female" and (want("hair_braids") or want("hat_sun")):
+        field, ties = G.braids_field(octx)
+        data = B.hair_data("braids", octx["body"], names, field=field, grid=0.0062)
+        data["W"], data["color"] = G.braid_weights_colors(octx, data["P"]["Basis"], ties)
+        obj = B.piece_object("Hair_braids", data, arm, names, B.principled("hair_braids", G.PREVIEW["hair_braids"], rough=0.45))
+        hairs["hair_braids"] = obj
+        if want("hair_braids"):
+            out.append(obj)
+    if want("hat_sun"):
+        points = [B.coords(hairs[h]) for h in HAT_HAIRS if h in hairs]
+        data = G.hat(octx, points)
+        out.append(B.piece_object("Hat_sun", data, arm, names, B.principled("cloth_hat_sun", G.PREVIEW["hat_sun"], rough=0.8)))
+    return out
 
 
 def build_figure(gender, height, wanted):
@@ -50,6 +92,9 @@ def build_figure(gender, height, wanted):
     arm.name = figure
     arm.data.name = figure
     parts = B.build_outfit(ctx["obj"], arm, ctx["bodies"], ctx["weights"], ctx["names"], ctx["offsets"])
+    octx = B.outfit_context(ctx["obj"], ctx["bodies"], ctx["weights"], ctx["names"], ctx["offsets"])
+    hairs = {piece_id(o.name): o for o in parts if o.name.startswith("Hair_")}
+    parts += build_garments(octx, arm, gender, hairs, wanted)
     pieces = {}
     for o in parts:
         pid = piece_id(o.name)
@@ -85,7 +130,7 @@ def export_piece(pid, figures):
         return
     path = os.path.join(OUT_DIR, pid + ".glb")
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_skins=True,
-                              export_morph=True, export_morph_normal=True, export_colors=False,
+                              export_morph=True, export_morph_normal=True, export_colors=True,
                               export_animations=False, export_extras=False, export_apply=False, export_yup=True,
                               export_image_format="AUTO")
     print(f"geschrieben: {pid} ({count} Figuren, {os.path.getsize(path) // 1024} KB)")

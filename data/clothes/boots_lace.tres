@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ClothingData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/clothing_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"boots_lace"
+display_name = "Schnürstiefel"
+slot = 3
+model_path = "res://assets/models/characters/chibi/clothes/boots_lace.glb"
+sole = true
+sole_color = Color(0.24, 0.16, 0.11, 1)
+sole_height = 0.016

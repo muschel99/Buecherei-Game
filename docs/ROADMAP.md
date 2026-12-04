@@ -2039,7 +2039,7 @@ Seit dem 24.11.2026 „rückwärts“ (Wunsch der Entwicklerin): erst alles im f
 und Freischaltungen in der Story zum Schluss (Zettel 07).
 Wünsche aus der Testrunde: `.scratch/testrunde-8d/` (Garten-Umbau, Theke, Haltungen, Hauptmenü, Deko in der Gasse, Häuser und
 Bäume rund um den Garten).
-**Nächster Schritt:** Kleidung und Frisuren (`.scratch/outfits/spec.md`, Schritt 2: Violetta im Gärtner-Outfit); offen aus der
+**Nächster Schritt:** Kleidung und Frisuren (`.scratch/outfits/spec.md`, Schritt 3: Muster im Stoff); offen aus der
 Testrunde nach Zettel 04: Zauber und Funke (Gespräch, sie ist sich noch nicht sicher); danach Möbel für Garten und Wohnhaus (Zettel 06).
 
 - [x] Mehr Draußen-Sachen (Zettel 01), in vier Runden – zusammen 41 neue Sachen:
@@ -2164,6 +2164,12 @@ Testrunde nach Zettel 04: Zauber und Funke (Gespräch, sie ist sich noch nicht s
       (`clothes/<id>.glb`, gebaut von `build_chibi_clothes.py`) mit Datenblatt (`data/clothes/`); die Figur lädt nur, was sie
       trägt; im Inspektor „Outfit“ (Stück → Farbe), im Code `wear`/`take_off`; neues Stück = Datenblatt + Bau-Script, kein Code;
       Probe-Szene `wardrobe_probe` (alle Stücke an allen Figuren); die Figur-Dateien sind nur noch halb so groß
+    - [x] Schritt 2 – Violetta im Gärtner-Outfit: salbeigrüne Latzhose (Brusttasche, Umschlag, Messingknöpfe an Trägern und
+      Hüfte), cremefarbene Rüschenbluse (Puffärmel mit Rüsche, Rüschenkragen, Perlmuttknöpfe), braune Schnürstiefel (dunkle
+      Sohle, Schnürsenkel mit Schleife, Socken), zwei geflochtene Zöpfe mit grünem Haarband, oranger Sonnenhut mit Band –
+      fünf neue Stücke für den Kleiderschrank (`chibi_garments.py`; Knöpfe und Bänder mit fester Farbe). Violetta arbeitet
+      immer im Blumenladen (Datenblatt `data/characters/violetta.tres`, im Gespräch steht ihr Name); neue Hauptfigur =
+      neues Datenblatt
     - [ ] Schritt 2 – Violetta im Gärtner-Outfit · 3 – Muster im Stoff · 4/5 – erste Pakete Frauen und Männer · 6 – Jacken,
       Mäntel, Kleider · 7 – Accessoires · 8 – stimmig zusammenwürfeln („Looks“)
 - [ ] Projekt Glasanbau (Story): reparieren lassen (kaputter Zustand vorher, Zettel 07)

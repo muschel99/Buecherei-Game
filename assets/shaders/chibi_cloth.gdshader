@@ -4,6 +4,9 @@
 // Saum (seit Etappe 6j): UV.x = Abstand zur Schnittlinie des Kleidungsstücks in m – was jenseits liegt (negativ), wird
 // verworfen. So ist jeder Saum eine glatte Linie statt einer zackigen Kante; beide Seiten des Stoffs werden gezeichnet
 // (man schaut am Saum auf die Innenseite).
+// Feste Farben (seit Schritt 2 von .scratch/outfits): Teile mit Eckenfarbe behalten ihre eigene Farbe statt base_color –
+// Deckkraft 0 = Stoff (Socken, Schnürsenkel, Hutband), Deckkraft 0,25 = Metall (Messingknöpfe). Ohne Eckenfarben (weiß,
+// Deckkraft 1) nimmt das ganze Stück base_color.
 shader_type spatial;
 render_mode cull_disabled;
 
@@ -22,7 +25,11 @@ void fragment() {
 	float height = 1.0 - UV2.y;
 	float w = max(fwidth(height), 0.0002);
 	float sole = clamp(0.5 - (height - sole_height) / w, 0.0, 1.0) * step(0.0001, sole_height);
-	ALBEDO = mix(base_color.rgb, sole_color.rgb, sole) * ao;
-	ROUGHNESS = roughness;
+	bool fixed_color = COLOR.a < 0.5;
+	float metal = (fixed_color && COLOR.a > 0.125) ? 1.0 : 0.0;
+	vec3 tint = fixed_color ? COLOR.rgb : base_color.rgb;
+	ALBEDO = mix(tint, sole_color.rgb, sole * (fixed_color ? 0.0 : 1.0)) * ao;
+	ROUGHNESS = mix(roughness, 0.5, metal);
+	METALLIC = metal * 0.35;
 	SPECULAR = 0.25;
 }

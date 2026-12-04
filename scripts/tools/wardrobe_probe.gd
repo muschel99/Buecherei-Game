@@ -4,15 +4,22 @@ extends Node3D
 ## Männer stehen nur an diesen Figuren. Szene scenes/tools/wardrobe_probe.tscn öffnen und F6 drücken.
 ## Testbilder: tools/screenshots.sh --scene=res://scenes/tools/wardrobe_probe.tscn "--cams=…"
 ## Optionen (nach --): --pieces=tshirt,hair_bob (nur diese Stücke), --shape=-1|0|1 (dünn/mittel/dick), --turn=180 (von hinten),
-## --row_depth=6 (Abstand der Reihen in Metern – für Testbilder einer Reihe ohne andere Figuren davor)
+## --row_depth=6 (Abstand der Reihen in Metern – für Testbilder einer Reihe ohne andere Figuren davor),
+## --outfit=blouse_puff,dungarees,… (statt der Reihen: eine Figur mit all diesen Stücken, von vorn, links, hinten, rechts;
+## dazu --figure=0…5 wie ChibiCharacter.Figure)
 
 const CHARACTER := preload("res://scenes/characters/chibi_character.tscn")
 const SPACING := 0.85
 const ROW_DEPTH := 1.3   # Abstand der Reihen (Standard)
 
-## Farben zum Anschauen je Platz am Körper (Frisur, Oberteil, Unterteil, Schuhe)
+## Farben für --outfit (Violettas Gärtner-Outfit), sonst die Farbe des Platzes
+const OUTFIT_COLORS := {
+	"blouse_puff": Color(0.93, 0.88, 0.76), "dungarees": Color(0.56, 0.64, 0.50), "boots_lace": Color(0.50, 0.32, 0.18),
+	"hair_braids": Color(0.30, 0.19, 0.12), "hat_sun": Color(0.82, 0.46, 0.20),
+}
+## Farben zum Anschauen je Platz am Körper (Frisur, Oberteil, Unterteil, Schuhe, Hut)
 const COLORS: Array[Color] = [Color(0.36, 0.23, 0.14), Color(0.86, 0.80, 0.62), Color(0.30, 0.34, 0.46),
-	Color(0.38, 0.25, 0.16)]
+	Color(0.38, 0.25, 0.16), Color(0.80, 0.45, 0.20)]
 
 
 func _ready() -> void:
@@ -21,6 +28,9 @@ func _ready() -> void:
 		if a.begins_with("--") and "=" in a:
 			args[a.substr(2, a.find("=") - 2)] = a.substr(a.find("=") + 1)
 	# "--pieces" statt "--only": --only gehört schon dem Testbild-Werkzeug (screenshot_tour)
+	if args.has("outfit"):
+		_show_outfit(String(args.outfit).split(",", false), int(args.get("figure", "1")), float(args.get("shape", "0")))
+		return
 	var only: PackedStringArray = String(args.get("pieces", "")).split(",", false)
 	var row_depth := float(args.get("row_depth", str(ROW_DEPTH)))
 	var shape := float(args.get("shape", "0"))
@@ -53,3 +63,18 @@ func _ready() -> void:
 ## Genau dieses eine Stück anziehen (frei aus dem Kleiderschrank – so geht es auch mit neuen Stücken).
 func _wear(c: ChibiCharacter, data: ClothingData) -> void:
 	c.wear(data.id, COLORS[data.slot])
+
+
+## Eine Figur mit einem ganzen Outfit, viermal nebeneinander (gedreht um 0, 90, 180, 270 Grad).
+func _show_outfit(ids: PackedStringArray, figure: int, shape: float) -> void:
+	for i in 4:
+		var c: ChibiCharacter = CHARACTER.instantiate()
+		c.figure = figure as ChibiCharacter.Figure
+		c.body_shape = shape
+		c.rotation.y = deg_to_rad(90.0 * i)
+		c.position = Vector3((i - 1.5) * SPACING * 1.4, 0.0, 0.0)
+		add_child(c)
+		for id in ids:
+			var data := Wardrobe.item(StringName(id))
+			if data:
+				c.wear(data.id, COLORS[data.slot] if not OUTFIT_COLORS.has(id) else OUTFIT_COLORS[id])

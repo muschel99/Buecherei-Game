@@ -484,17 +484,25 @@ def piece_object(name, data, arm, names, mat):
     layer = me.uv_layers.new(name="AO")
     uv = np.stack([data["ao"][li], data["height"][li]], axis=1)
     layer.data.foreach_set("uv", uv.astype(np.float32).ravel())
+    if "color" in data:
+        # feste Farben je Ecke (seit Schritt 2 von .scratch/outfits, linear; Deckkraft 1 = Farbe aus Godot, 0 = feste
+        # Stofffarbe, 0,25 = Metall – siehe chibi_cloth.gdshader). Je Ecke ("POINT"): so liest sie der glTF-Export richtig.
+        col = me.color_attributes.new(name="Col", type="FLOAT_COLOR", domain="POINT")
+        col.data.foreach_set("color", np.asarray(data["color"], np.float32).ravel())
+        me.color_attributes.active_color = col
+        me.color_attributes.render_color_index = me.color_attributes.find("Col")
     smooth_shading(obj)
     me.materials.append(mat)
     bind(obj, arm, R.prune(data["W"]), names)
     return obj
 
 
-def hair_data(style, body, names):
+def hair_data(style, body, names, field=None, grid=None):
     """Frisur als Netz: Raster-Oberfläche der Form (ohne die Teile tief im Kopf), auf die Form
-    gelegt; hängt ganz am Kopf-Knochen."""
-    field = O.hair_field(style, body.chin)
-    v, q = O.surface_nets(field, field.lo, field.hi, O.HAIR_GRID)
+    gelegt; hängt ganz am Kopf-Knochen. field/grid: eigene Form und Rasterweite (z. B. Zöpfe aus chibi_garments)."""
+    if field is None:
+        field = O.hair_field(style, body.chin)
+    v, q = O.surface_nets(field, field.lo, field.hi, grid or O.HAIR_GRID)
     centers = v[q].mean(axis=1)
     q = q[body.parts["head"].eval_points(centers) > -O.HAIR_HIDDEN]
     used = np.unique(q)
@@ -512,6 +520,28 @@ def hair_data(style, body, names):
     W = np.zeros((len(p), len(names)))
     W[:, names.index("Head")] = 1.0
     return {"P": {"Basis": p}, "faces": faces, "W": W, "ao": ao, "height": p[:, 2]}
+
+
+def outfit_context(obj, bodies, weights, names, offsets):
+    """Alles, was ein Kleidungsstück aus dem Körper braucht (auch für chibi_garments): Ecken je Formregler P, Flächen,
+    Gewichte W, Verschattung ao, Körperform je Formregler (fields) und Verschiebung von Armen/Beinen (shifts)."""
+    body = bodies["medium"]
+    keys = obj.data.shape_keys.key_blocks
+    P = {}
+    for key_name in ("Basis", "thin", "fat"):
+        a = np.zeros(len(obj.data.vertices) * 3, np.float32)
+        keys[key_name].data.foreach_get("co", a)
+        P[key_name] = a.reshape(-1, 3).astype(np.float64)
+    faces = np.array([list(f.vertices) for f in obj.data.polygons], np.int64)
+    fields = {"Basis": body.root, "thin": bodies["thin"].root, "fat": bodies["fat"].root}
+    shifts = {"Basis": np.zeros_like(P["Basis"])}
+    for shape in ("thin", "fat"):
+        sh = np.zeros_like(P["Basis"])
+        for root, d in offsets[shape].items():
+            sh += weights[:, R.chain_children(names, root)].sum(axis=1)[:, None] * np.asarray(d)[None, :]
+        shifts[shape] = sh
+    return {"P": P, "faces": faces, "W": weights, "ao": vertex_ao(obj), "fields": fields, "shifts": shifts,
+            "body": body, "bodies": bodies, "names": names, "offsets": offsets}
 
 
 def build_outfit(obj, arm, bodies, weights, names, offsets):

@@ -331,6 +331,19 @@ func randomize_look(rng: RandomNumberGenerator, female: int = -1) -> void:
 	set_detail_distance(GameConfig.street_detail_distance)
 
 
+## Festes Aussehen und Name einer Hauptfigur (CharacterLook). Erst randomize_look, dann das hier (so bleiben die
+## Zufallszahlen für alle anderen Figuren dieselben).
+func apply_look(look: CharacterLook) -> void:
+	if _model and _model.has_method("apply_look"):
+		_model.call("apply_look", look)
+	custom_name = look.display_name
+	_heels = false
+	scale = Vector3.ONE * look.size
+	_shadows = -1
+	set_shadows(0)
+	set_detail_distance(GameConfig.street_detail_distance)
+
+
 func set_active(enabled: bool) -> void:
 	active = enabled
 	visible = enabled
