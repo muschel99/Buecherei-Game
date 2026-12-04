@@ -1069,14 +1069,23 @@ Gesicht: `chibi_face.py`).
     Mixamo sein eigenes ein (Punkte für Kinn, Handgelenke, Ellbogen, Knie, Leiste setzen).
   Ablauf wie unten bei „Animationen von Mixamo“. Ohne Animation lassen die Figuren in Godot die Arme
   locker hängen (Eigenschaft **Relaxed Arms**, 57°, Ellbogen leicht gebeugt).
-- **Kleidung und Frisuren (Grundausstattung):** Jede Figur enthält alle Stücke, in Godot blendet
-  man das Gewünschte ein (Eigenschaften der Figur unter **Kleidung**): **Top** (T-Shirt,
-  Pullover), **Bottom** (Hose, Rock), **Shoes** (Schuhe mit heller Sohle), **Hair** (Bob mit Pony,
-  Dutt, Zöpfe, Kurzhaar), dazu je eine Farbe (**Top Color**, **Bottom Color**, **Shoe Color**,
-  **Hair Color**; Augenbrauen über **Brow Color** passend zum Haar). Die Kleidung ist eine Hülle
-  aus dem Körper – sie bewegt sich genau mit, auch dünn und dick. In Blender liegen die Stücke als
-  eigene Objekte „Cloth_…“ und „Hair_…“ in der .blend der Figur. Neu bauen: `build_chibi.py`
-  (Schnitte und Formen in `tools/blender/chibi_outfit.py`), Kontrollbild `--views=outfits`.
+- **Kleidung und Frisuren (Kleiderschrank, seit Schritt 1 von `.scratch/outfits`):** Jedes Stück ist
+  eine eigene Datei `assets/models/characters/chibi/clothes/<id>.glb` mit einem Datenblatt
+  `data/clothes/<id>.tres` (Name, Platz am Körper, für Frauen/Männer, was auf die Beine gemalt wird,
+  Sohle). In jeder .glb steckt das Stück für alle sechs Figuren (je ein Skelett „female_small“ …
+  mit dem Netz „<id>_<figur>“). Die Figur lädt nur, was sie trägt, und hängt es an ihr Skelett.
+  Was sie trägt, steht im Inspektor unter **Kleidung → Outfit**: eine Liste aus Stück (die id, also
+  der Name des Datenblatts ohne .tres) und Farbe – mit **Add Key/Value Pair** ein Stück dazunehmen.
+  Je Platz am Körper (Frisur, Oberteil, Unterteil, Schuhe) gilt ein Stück. Heute gibt es: `tshirt`,
+  `sweater`, `trousers`, `skirt`, `shoes` (mit heller Sohle), `hair_bob` (Bob mit Pony), `hair_bun`
+  (Dutt), `hair_pigtails` (Zöpfe), `hair_short` (Kurzhaar). Augenbrauen über **Brow Color** passend
+  zum Haar. Im Code: `wear(id, farbe)`, `take_off(platz)`, `worn(platz)`; die alten Abkürzungen
+  `top`, `bottom`, `shoes`, `hair` und `top_color` … gibt es weiter. Die Kleidung ist eine Hülle aus
+  dem Körper – sie bewegt sich genau mit, auch dünn und dick. Neu bauen: `tools/blender/build_chibi_clothes.py` (Schnitte und
+  Formen in `tools/blender/chibi_outfit.py`), Kontrollbild in Blender `build_chibi.py --render
+  --views=outfits`, in Godot die Probe-Szene `scenes/tools/wardrobe_probe.tscn` (alle Stücke an allen
+  Figuren). Eigenes Stück aus Blender: an das Skelett der Figur hängen (gleiche Knochennamen),
+  Objekt „<id>_<figur>“ nennen, je Figur eine .glb oder alle in eine, dazu ein Datenblatt.
   Farben zur Auswahl für Passanten: `GameConfig.chibi_top_colors`, `chibi_bottom_colors`,
   `chibi_shoe_colors`, `chibi_hair_colors`.
 - **Rock:** Der Rock hängt unten fast ganz an den Oberschenkeln und mindestens so stark wie die

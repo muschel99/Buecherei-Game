@@ -1,0 +1,55 @@
+extends Node3D
+## Kleiderschrank zum Anschauen (seit Schritt 1 von .scratch/outfits): jedes Stück aus data/clothes/ an allen sechs
+## Figuren, eine Reihe je Stück (von vorn nach hinten), sonst nur Unterwäsche. Stücke nur für Frauen oder nur für
+## Männer stehen nur an diesen Figuren. Szene scenes/tools/wardrobe_probe.tscn öffnen und F6 drücken.
+## Testbilder: tools/screenshots.sh --scene=res://scenes/tools/wardrobe_probe.tscn "--cams=…"
+## Optionen (nach --): --pieces=tshirt,hair_bob (nur diese Stücke), --shape=-1|0|1 (dünn/mittel/dick), --turn=180 (von hinten),
+## --row_depth=6 (Abstand der Reihen in Metern – für Testbilder einer Reihe ohne andere Figuren davor)
+
+const CHARACTER := preload("res://scenes/characters/chibi_character.tscn")
+const SPACING := 0.85
+const ROW_DEPTH := 1.3   # Abstand der Reihen (Standard)
+
+## Farben zum Anschauen je Platz am Körper (Frisur, Oberteil, Unterteil, Schuhe)
+const COLORS: Array[Color] = [Color(0.36, 0.23, 0.14), Color(0.86, 0.80, 0.62), Color(0.30, 0.34, 0.46),
+	Color(0.38, 0.25, 0.16)]
+
+
+func _ready() -> void:
+	var args := {}
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--") and "=" in a:
+			args[a.substr(2, a.find("=") - 2)] = a.substr(a.find("=") + 1)
+	# "--pieces" statt "--only": --only gehört schon dem Testbild-Werkzeug (screenshot_tour)
+	var only: PackedStringArray = String(args.get("pieces", "")).split(",", false)
+	var row_depth := float(args.get("row_depth", str(ROW_DEPTH)))
+	var shape := float(args.get("shape", "0"))
+	var turn := deg_to_rad(float(args.get("turn", "0")))
+	var row := 0
+	for data in Wardrobe.items():
+		if not only.is_empty() and not only.has(String(data.id)):
+			continue
+		for i in ChibiCharacter.Figure.size():
+			var female := i <= ChibiCharacter.Figure.FEMALE_TALL
+			if (female and not data.female) or (not female and not data.male):
+				continue
+			var c: ChibiCharacter = CHARACTER.instantiate()
+			c.figure = i as ChibiCharacter.Figure
+			c.body_shape = shape
+			c.rotation.y = turn
+			c.position = Vector3((i - 2.5) * SPACING, 0.0, -row * row_depth)
+			add_child(c)
+			_wear(c, data)
+		var label := Label3D.new()
+		label.text = data.display_name
+		label.font_size = 48
+		label.pixel_size = 0.004
+		label.position = Vector3(-3.0 * SPACING - 0.2, 0.3, -row * row_depth)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		add_child(label)
+		row += 1
+
+
+## Genau dieses eine Stück anziehen (frei aus dem Kleiderschrank – so geht es auch mit neuen Stücken).
+func _wear(c: ChibiCharacter, data: ClothingData) -> void:
+	c.wear(data.id, COLORS[data.slot])

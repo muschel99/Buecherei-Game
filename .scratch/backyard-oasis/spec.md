@@ -96,5 +96,6 @@ diesem Plan aufgegangen.
   `street_life_check … --only=alley_gate,alley_gate_swing,garden --gate_closed --garden_walk`, Testbilder `screenshots.sh … --gate_closed`.
 - 04.12.2026: Testrunde Zettel 07 erledigt – Straßenmöbel an den Plätzen ihrer Wahl (T1, B2, U2, M; `scenes/main.tscn`,
   Outside/StreetFurniture), einer der drei Mülleimer ist weg.
-- **Nächster Schritt:** Kleidung und Frisuren (`.scratch/outfits/spec.md`, Plan bestätigt, Schritt 1); Zauber und Funke
+- 04.12.2026: Kleidung Schritt 1 erledigt – Kleiderschrank als Grundlage (`.scratch/outfits/spec.md`, Abschnitt „Stand“).
+- **Nächster Schritt:** Kleidung und Frisuren (`.scratch/outfits/spec.md`, Schritt 2: Violetta); Zauber und Funke
   (Zettel 08 der Testrunde, Gespräch – sie ist sich noch nicht sicher); danach Möbel für Garten und Wohnhaus, Zauber (Zettel 06).

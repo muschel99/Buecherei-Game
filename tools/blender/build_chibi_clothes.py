@@ -1,0 +1,115 @@
+"""Kleiderschrank der Chibi-Figuren (seit Schritt 1 von .scratch/outfits): jedes Kleidungsstück und jede Frisur als
+eigene Datei assets/models/characters/chibi/clothes/<id>.glb.
+
+In jeder Datei steckt das Stück für alle sechs Figuren (Frau/Mann, klein/mittel/groß): je ein Skelett mit dem Namen
+der Figur ("female_small" …) und darunter das Netz "<id>_<figur>" mit denselben Gewichten und Formreglern (thin, fat,
+beim Rock auch sit) wie der Körper. Godot (ChibiCharacter) lädt nur, was eine Figur trägt, und hängt das Netz an das
+Skelett der Figur – die Knochen heißen gleich, also bewegt sich der Stoff genau mit.
+
+So entsteht ein Stück: Für jede Figur wird der Körper gebaut (build_chibi.build_body, ohne Bewegungen), daraus die
+Hülle bzw. der Rock bzw. die Frisur (build_chibi.build_outfit, Bausteine in chibi_outfit). Neues Stück = Eintrag in
+chibi_outfit (bzw. später eigene Bausteine) + Datenblatt data/clothes/<id>.tres – kein Code in Godot.
+
+Aufruf:
+  blender -b --factory-startup --python tools/blender/build_chibi_clothes.py -- [Optionen]
+    --only=tshirt,hair_bob     nur diese Stücke schreiben (sonst alle)
+    --figures=female_medium    nur diese Figuren bauen (zum Ausprobieren – die Datei enthält dann nur sie)
+
+Neu gebaute .glb: die .glb.import ohne die bisherige uid= – alte Zeile aus Git zurückholen, dann importieren.
+"""
+
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+
+import bpy  # noqa: E402
+
+import build_chibi as B  # noqa: E402
+import character_lib as C  # noqa: E402
+
+OUT_DIR = os.path.join(B.OUT_DIR, "clothes")
+FIGURES = [(g, h) for g in ("female", "male") for h in ("small", "medium", "tall")]
+
+
+def piece_id(object_name):
+    """Name aus build_outfit ("Cloth_tshirt", "Hair_bob") → id der Datei ("tshirt", "hair_bob")."""
+    base = object_name.split(".")[0]
+    if base.startswith("Cloth_"):
+        return base[len("Cloth_"):]
+    if base.startswith("Hair_"):
+        return "hair_" + base[len("Hair_"):]
+    return None
+
+
+def build_figure(gender, height, wanted):
+    """Körper bauen, Kleidung daraus machen, Körper wieder entfernen. Liefert (Skelett, {id: Objekt})."""
+    figure = f"{gender}_{height}"
+    ctx = B.build_body(gender, height)
+    arm = ctx["arm"]
+    arm.name = figure
+    arm.data.name = figure
+    parts = B.build_outfit(ctx["obj"], arm, ctx["bodies"], ctx["weights"], ctx["names"], ctx["offsets"])
+    pieces = {}
+    for o in parts:
+        pid = piece_id(o.name)
+        if pid is None or (wanted and pid not in wanted):
+            bpy.data.objects.remove(o)
+            continue
+        o.name = f"{pid}_{figure}"
+        o.data.name = o.name
+        pieces[pid] = o
+    # der Körper selbst gehört in die Figur (build_chibi.py), nicht in die Kleidung
+    body = ctx["obj"]
+    mesh = body.data
+    bpy.data.objects.remove(body)
+    bpy.data.meshes.remove(mesh)
+    # Zusatzangaben der Figur (Gelenk-Verschiebungen) braucht die Kleidung nicht
+    if "chibi_bone_offsets" in arm:
+        del arm["chibi_bone_offsets"]
+    return arm, pieces
+
+
+def export_piece(pid, figures):
+    """Ein Stück für alle gebauten Figuren in eine Datei schreiben."""
+    bpy.ops.object.select_all(action="DESELECT")
+    count = 0
+    for arm, pieces in figures:
+        if pid not in pieces:
+            continue
+        arm.select_set(True)
+        pieces[pid].select_set(True)
+        bpy.context.view_layer.objects.active = arm
+        count += 1
+    if count == 0:
+        return
+    path = os.path.join(OUT_DIR, pid + ".glb")
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_skins=True,
+                              export_morph=True, export_morph_normal=True, export_colors=False,
+                              export_animations=False, export_extras=False, export_apply=False, export_yup=True,
+                              export_image_format="AUTO")
+    print(f"geschrieben: {pid} ({count} Figuren, {os.path.getsize(path) // 1024} KB)")
+
+
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    wanted = None
+    names = FIGURES
+    for a in argv:
+        if a.startswith("--only="):
+            wanted = set(a.split("=", 1)[1].split(","))
+        if a.startswith("--figures="):
+            keep = a.split("=", 1)[1].split(",")
+            names = [n for n in FIGURES if f"{n[0]}_{n[1]}" in keep]
+    C.reset()
+    os.makedirs(OUT_DIR, exist_ok=True)
+    figures = []
+    for g, h in names:
+        figures.append(build_figure(g, h, wanted))
+    ids = sorted({pid for _, pieces in figures for pid in pieces})
+    for pid in ids:
+        export_piece(pid, figures)
+
+
+if __name__ == "__main__":
+    main()

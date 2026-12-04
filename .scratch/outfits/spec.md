@@ -1,5 +1,5 @@
 # Kleidung und Frisuren für die Figuren
-Status: ready-for-agent (Plan von der Entwicklerin bestätigt am 04.12.2026)
+Status: ready-for-agent (Plan von der Entwicklerin bestätigt am 04.12.2026; Schritt 1 erledigt)
 
 Wunsch der Entwicklerin (03.12.2026): „Die Charaktere, also die Passanten, haben noch gar keine richtige Kleidung. Ich möchte
 wirklich richtig schön detailreiche Kleidungsstücke und richtig schön ästhetische Outfits, die man verschieden zusammenwürfeln
@@ -70,3 +70,18 @@ Salbeigrün, Weinrot, Jeansblau, Dunkelblau, wenig Schwarz.
 Jedes Stück nach der Regel „Würde es in echt funktionieren?“: nichts schaut durch (auch beim Sitzen, Radfahren, Bücken),
 Knöpfe und Taschen sitzen auf dem Stoff, Träger enden an Knöpfen, Säume sind sauber.
 Später möglich: Zöpfe, Pferdeschwänze und Schals schwingen beim Gehen mit.
+
+## Stand
+- 04.12.2026: **Schritt 1 erledigt – Kleiderschrank.** Jedes Stück ist eine eigene Datei
+  `assets/models/characters/chibi/clothes/<id>.glb` (alle sechs Figuren darin, je ein Skelett „female_small“ … mit dem Netz
+  „<id>_<figur>“), gebaut von `tools/blender/build_chibi_clothes.py` (nimmt die Schnitte aus `build_chibi.build_outfit`);
+  dazu ein Datenblatt `data/clothes/<id>.tres` (`ClothingData`: Name, Platz am Körper, Frauen/Männer, was auf die Beine gemalt
+  wird, Sohle, nie vereinfachen). `Wardrobe` liest alle Datenblätter und gibt die Netze heraus (einmal je Stück und Figur).
+  `ChibiCharacter` trägt, was in `outfit` steht (id → Farbe, je Platz ein Stück; im Code `wear`, `take_off`, `worn`,
+  `wears_skirt`), lädt nur das und hängt es an sein Skelett; die alten Abkürzungen `top`, `bottom`, `shoes`, `hair`,
+  `top_color` … gibt es weiter (Passanten würfeln noch genau wie vorher). Die Figur-Dateien enthalten nur noch den Körper
+  (je 5,7 statt 10,4 MB). Probe-Szene `scenes/tools/wardrobe_probe.tscn` (Optionen `--pieces=`, `--shape=`, `--turn=`,
+  `--row_depth=`).
+- Die weiteren Felder im Datenblatt (Schicht, Farbpaletten, Muster, Jahreszeit, Stil) kommen mit den Schritten, die sie
+  brauchen (Schichten mit Schritt 4/6, Muster mit 3, Jahreszeit/Stil mit 8) – heute gäbe es noch nichts, was sie benutzt.
+- **Nächster Schritt:** Schritt 2 – Violetta im Gärtner-Outfit.

@@ -1,0 +1,42 @@
+class_name ClothingData
+extends Resource
+## Ein Kleidungsstück oder eine Frisur der Chibi-Figuren (seit Schritt 1 „Kleiderschrank“ von .scratch/outfits).
+## Datenblatt in data/clothes/<id>.tres, Modell in assets/models/characters/chibi/clothes/<id>.glb (gebaut von
+## tools/blender/build_chibi_clothes.py: darin für jede der sechs Figuren ein Netz "<id>_<figur>").
+## Neues Stück = neues Datenblatt + Eintrag im Bau-Script, kein Code. Wer was trägt: ChibiCharacter (wear, outfit).
+
+## Wo am Körper (eine Figur trägt je Platz höchstens ein Stück).
+enum Slot { HAIR, TOP, BOTTOM, SHOES }
+## Was unter dem Stück auf die Beine gemalt wird (Haut-Shader, "lower_cloth_color"):
+## NONE = nichts Besonderes, SHORTS = Unterhose in der Farbe des Stücks (unter dem Rock wie ein Hosenrock),
+## LONG = ganze Beine in der Farbe des Stücks (lange Hose: so drückt nirgends Haut durch den Stoff).
+enum Legs { NONE, SHORTS, LONG }
+
+## Kennung (= Dateiname ohne .tres und Name der .glb).
+@export var id: StringName
+## Name für Menschen (deutsch).
+@export var display_name: String = ""
+@export var slot: Slot = Slot.TOP
+## Modell mit dem Stück für alle sechs Figuren (wird erst geladen, wenn jemand das Stück trägt).
+@export_file("*.glb") var model_path: String = ""
+## Für Frauen, für Männer.
+@export var female := true
+@export var male := true
+@export var legs: Legs = Legs.NONE
+## Schuhe: unten eine Sohle in GameConfig.chibi_sole_color.
+@export var sole := false
+## Nie vereinfachen (der Saum wird im Shader genau an der Schnittlinie abgeschnitten – vereinfachte Netze in der Ferne
+## hätten einen zackigen Saum).
+@export var keep_detail := true
+
+
+## Name des Netzes in der .glb für eine Figur ("female_small" …).
+func mesh_name(figure_name: String) -> String:
+	return "%s_%s" % [id, figure_name]
+
+
+## Name des Knotens an der Figur ("Hair_bob", "Cloth_tshirt" – so suchen ihn andere Scripts, z. B. die Kopfhöhe).
+func node_name() -> String:
+	if slot == Slot.HAIR:
+		return "Hair_" + String(id).trim_prefix("hair_")
+	return "Cloth_" + String(id)

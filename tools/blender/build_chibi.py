@@ -19,6 +19,8 @@ Aufruf:
 Ausgabe: assets/models/characters/chibi/<gender>_<größe>.glb (am Skelett die Gelenk-Verschiebungen
 für dünn/dick, "chibi_bone_offsets"), .blend-Quellen in assets/models/source/characters/chibi/,
 Mixamo-Dateien in assets/models/characters/chibi/mixamo/.
+Kleidung und Frisuren sind seit dem „Kleiderschrank“ (Schritt 1 von .scratch/outfits) nicht mehr in der Figur:
+tools/blender/build_chibi_clothes.py schreibt jedes Stück als eigene Datei (clothes/<id>.glb).
 """
 
 import math
@@ -394,8 +396,20 @@ def paint_underwear(obj, body, weights, names):
 # Figur
 # ---------------------------------------------------------------------------------------------
 
-def build(gender, height):
-    """Eine Figur in der Szene bauen. Liefert (Skelett, [Körper], Body, Verschiebungen dünn/dick)."""
+def build(gender, height, outfit=True):
+    """Eine Figur in der Szene bauen. Liefert (Skelett, [Körper, Kleidung …], Body, Verschiebungen dünn/dick).
+    outfit=False: nur der Körper (so wird die Figur exportiert – die Kleidung baut seit dem „Kleiderschrank“
+    build_chibi_clothes.py als eigene Dateien)."""
+    ctx = build_body(gender, height)
+    parts = [ctx["obj"]]
+    if outfit:
+        parts += build_outfit(ctx["obj"], ctx["arm"], ctx["bodies"], ctx["weights"], ctx["names"], ctx["offsets"])
+    return ctx["arm"], parts, ctx["body"], ctx["offsets"]
+
+
+def build_body(gender, height):
+    """Körper und Skelett einer Figur in der Szene bauen. Liefert alles, was die Kleidung braucht:
+    {"arm", "obj", "bodies", "body", "weights", "names", "offsets"}."""
     bodies = {s: S.Body(gender, height, s) for s in S.SHAPES}
     body = bodies["medium"]
     print(f"{gender}_{height}:")
@@ -425,8 +439,8 @@ def build(gender, height):
     # Metadaten "extras"; Achsen wie in Godot: x, z → y, -y → z)
     arm["chibi_bone_offsets"] = {shape: {bone: [d[0], d[2], -d[1]] for bone, d in bones.items()}
                                  for shape, bones in offsets.items()}
-    outfit = build_outfit(obj, arm, bodies, weights, names, offsets)
-    return arm, [obj] + outfit, body, offsets
+    return {"arm": arm, "obj": obj, "bodies": bodies, "body": body, "weights": weights, "names": names,
+            "offsets": offsets}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -501,7 +515,8 @@ def hair_data(style, body, names):
 
 
 def build_outfit(obj, arm, bodies, weights, names, offsets):
-    """Alle Kleidungsstücke und Frisuren der Figur (in Godot einzeln ein-/ausblendbar)."""
+    """Alle Kleidungsstücke und Frisuren der Figur (für die Kontrollbilder hier und für build_chibi_clothes.py,
+    das sie als eigene Dateien schreibt)."""
     body = bodies["medium"]
     keys = obj.data.shape_keys.key_blocks
     P = {}
@@ -1159,7 +1174,7 @@ FACE_TEX_DIR = os.path.join(ROOT, "assets", "textures", "characters", "chibi_fac
 def export_figure(gender, height):
     """Eine Figur bauen und als .glb (Godot), .fbx (Mixamo) und .blend (Quelle) schreiben."""
     C.reset()
-    arm, parts, body, offsets = build(gender, height)
+    arm, parts, body, offsets = build(gender, height, outfit=False)
     # Bewegungen (Mixamo) auf diese Figur übertragen; Tempo, Sitzhöhe usw. als Zusatzangaben
     anim = A.add_animations(arm, parts[0])
     anim.update(RD.add_ride(arm))

@@ -615,7 +615,7 @@ func _animate_clips(state: StringName, speed: float, delta: float) -> void:
 	# Sitzen: Figur auf die Höhe der Sitzfläche heben (die Animation sitzt auf ihrer eigenen Höhe)
 	_model.position.y = (sit_height - _sit_seat) * _seated
 	# Rock: im Sitzen eng um die Oberschenkel (weich hinein und heraus)
-	if bottom == Bottom.SKIRT:
+	if wears_skirt():
 		_skirt_sit = move_toward(_skirt_sit, 1.0 if state == &"sit" else 0.0, delta / 0.6)
 		set_skirt_sit(_skirt_sit)
 	_update_bag(delta)

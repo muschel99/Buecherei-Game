@@ -2039,8 +2039,8 @@ Seit dem 24.11.2026 „rückwärts“ (Wunsch der Entwicklerin): erst alles im f
 und Freischaltungen in der Story zum Schluss (Zettel 07).
 Wünsche aus der Testrunde: `.scratch/testrunde-8d/` (Garten-Umbau, Theke, Haltungen, Hauptmenü, Deko in der Gasse, Häuser und
 Bäume rund um den Garten).
-**Nächster Schritt:** Kleidung und Frisuren (`.scratch/outfits/spec.md`, Schritt 1: Kleiderschrank als Grundlage); offen aus der Testrunde nach
-Zettel 04: Zauber und Funke (Gespräch, sie ist sich noch nicht sicher); danach Möbel für Garten und Wohnhaus (Zettel 06).
+**Nächster Schritt:** Kleidung und Frisuren (`.scratch/outfits/spec.md`, Schritt 2: Violetta im Gärtner-Outfit); offen aus der
+Testrunde nach Zettel 04: Zauber und Funke (Gespräch, sie ist sich noch nicht sicher); danach Möbel für Garten und Wohnhaus (Zettel 06).
 
 - [x] Mehr Draußen-Sachen (Zettel 01), in vier Runden – zusammen 41 neue Sachen:
   - [x] Runde 1 – Regale, Auslagen und Schilder: Bücherkisten (drei Obstkisten), Bücherkarren mit Speichenrädern,
@@ -2160,6 +2160,12 @@ Zettel 04: Zauber und Funke (Gespräch, sie ist sich noch nicht sicher); danach 
   - [ ] Kleidung und Frisuren der Passanten (`.scratch/outfits/`): Bilder sind da (04.12.2026), Plan in acht Schritten von ihr
     bestätigt; Violetta (Blumenladen) wird Hauptfigur mit dem Gärtner-Outfit (grüne Latzhose, oranger Hut – immer); ihre Rolle
     in der Story besprechen wir noch
+    - [x] Schritt 1 – Kleiderschrank als Grundlage (noch kein neues Aussehen): jedes Stück und jede Frisur eine eigene Datei
+      (`clothes/<id>.glb`, gebaut von `build_chibi_clothes.py`) mit Datenblatt (`data/clothes/`); die Figur lädt nur, was sie
+      trägt; im Inspektor „Outfit“ (Stück → Farbe), im Code `wear`/`take_off`; neues Stück = Datenblatt + Bau-Script, kein Code;
+      Probe-Szene `wardrobe_probe` (alle Stücke an allen Figuren); die Figur-Dateien sind nur noch halb so groß
+    - [ ] Schritt 2 – Violetta im Gärtner-Outfit · 3 – Muster im Stoff · 4/5 – erste Pakete Frauen und Männer · 6 – Jacken,
+      Mäntel, Kleider · 7 – Accessoires · 8 – stimmig zusammenwürfeln („Looks“)
 - [ ] Projekt Glasanbau (Story): reparieren lassen (kaputter Zustand vorher, Zettel 07)
 - [ ] Projekt Gasse und Torbogen (Story): aufräumen lassen → der Garten gehört zur Bücherei, gestalten, Gäste kommen hinein
   (Reihenfolge mit dem Glasanbau frei wählbar)

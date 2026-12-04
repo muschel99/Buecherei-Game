@@ -9,8 +9,9 @@ extends Node3D
 ## Sprechen sind Eigenschaften dieses Knotens und lassen sich mit einem AnimationPlayer
 ## animieren (z. B. Spur "mood" oder "look"). Mit eyes_override/mouth_override kann eine
 ## Animation einzelne Teile des Gesichts unabhängig vom Ausdruck setzen (-1 = vom Ausdruck).
-## Kleidung und Frisur: Jede Figur enthält alle Stücke (Knoten "Cloth_…", "Hair_…" im Modell);
-## top, bottom, shoes und hair blenden das gewählte ein, die Farben sind Instanz-Werte.
+## Kleidung und Frisur (seit Schritt 1 „Kleiderschrank“ von .scratch/outfits): jedes Stück ist eine eigene Datei
+## (Datenblätter in data/clothes/, Klasse Wardrobe). top, bottom, shoes und hair wählen aus; die Figur lädt nur, was sie
+## trägt, und hängt es als Knoten "Cloth_…" bzw. "Hair_…" an ihr Skelett. Die Farben sind Instanz-Werte.
 
 enum Figure { FEMALE_SMALL, FEMALE_MEDIUM, FEMALE_TALL, MALE_SMALL, MALE_MEDIUM, MALE_TALL }
 const FIGURE_FILES: Array[String] = [
@@ -89,6 +90,9 @@ const FACE_SHADER := preload("res://assets/shaders/chibi_face.gdshader")
 const CLOTH_SHADER := preload("res://assets/shaders/chibi_cloth.gdshader")
 const HAIR_SHADER := preload("res://assets/shaders/chibi_hair.gdshader")
 const FACE_DIR := "res://assets/textures/characters/chibi_face/"
+## Namen der Figuren in den Kleidungs-Dateien (Reihenfolge wie Figure)
+const FIGURE_NAMES: Array[String] = ["female_small", "female_medium", "female_tall", "male_small", "male_medium",
+	"male_tall"]
 
 @export var figure: Figure = Figure.FEMALE_MEDIUM:
 	set(value):
@@ -120,38 +124,58 @@ const FACE_DIR := "res://assets/textures/characters/chibi_face/"
 		_apply_colors()
 
 @export_group("Kleidung")
-@export var top: Top = Top.NONE:
+## Was die Figur trägt (seit Schritt 1 „Kleiderschrank“ von .scratch/outfits): id eines Stücks aus data/clothes/ →
+## Farbe. Je Platz am Körper (ClothingData.Slot) höchstens ein Stück – stehen zwei für denselben Platz darin, gilt das
+## letzte. Im Code lieber wear(), take_off() und worn() benutzen (das Wörterbuch nie direkt ändern).
+@export var outfit: Dictionary[StringName, Color] = {}:
 	set(value):
-		top = value
+		outfit = value
 		_apply_outfit()
-@export var bottom: Bottom = Bottom.NONE:
+
+## Abkürzungen für die Grundstücke (wie vor dem Kleiderschrank, z. B. für Passanten): setzen = an- oder ausziehen.
+## Trägt die Figur auf dem Platz ein anderes Stück, liefern sie NONE bzw. false.
+var top: Top:
+	get:
+		return maxi(TOP_NAMES.find(String(worn(ClothingData.Slot.TOP))), 0) as Top
 	set(value):
-		bottom = value
-		_apply_outfit()
-@export var shoes: bool = false:
+		_set_basic(ClothingData.Slot.TOP, TOP_NAMES[value])
+var bottom: Bottom:
+	get:
+		return maxi(BOTTOM_NAMES.find(String(worn(ClothingData.Slot.BOTTOM))), 0) as Bottom
 	set(value):
-		shoes = value
-		_apply_outfit()
-@export var hair: Hair = Hair.NONE:
+		_set_basic(ClothingData.Slot.BOTTOM, BOTTOM_NAMES[value])
+var shoes: bool:
+	get:
+		return worn(ClothingData.Slot.SHOES) != &""
 	set(value):
-		hair = value
-		_apply_outfit()
-@export var top_color: Color = Color(0.86, 0.80, 0.62):
+		if value != shoes:
+			_set_basic(ClothingData.Slot.SHOES, "shoes" if value else "")
+var hair: Hair:
+	get:
+		return maxi(HAIR_NAMES.find(String(worn(ClothingData.Slot.HAIR)).trim_prefix("hair_")), 0) as Hair
 	set(value):
-		top_color = value
-		_apply_outfit()
-@export var bottom_color: Color = Color(0.30, 0.34, 0.46):
+		_set_basic(ClothingData.Slot.HAIR, "hair_" + HAIR_NAMES[value] if value != Hair.NONE else "")
+## Farbe des Stücks auf dem Platz; ohne Stück merkt sie sich die Farbe fürs nächste Anziehen.
+var top_color: Color:
+	get:
+		return _slot_color(ClothingData.Slot.TOP)
 	set(value):
-		bottom_color = value
-		_apply_outfit()
-@export var shoe_color: Color = Color(0.38, 0.25, 0.16):
+		_set_slot_color(ClothingData.Slot.TOP, value)
+var bottom_color: Color:
+	get:
+		return _slot_color(ClothingData.Slot.BOTTOM)
 	set(value):
-		shoe_color = value
-		_apply_outfit()
-@export var hair_color: Color = Color(0.36, 0.23, 0.14):
+		_set_slot_color(ClothingData.Slot.BOTTOM, value)
+var shoe_color: Color:
+	get:
+		return _slot_color(ClothingData.Slot.SHOES)
 	set(value):
-		hair_color = value
-		_apply_outfit()
+		_set_slot_color(ClothingData.Slot.SHOES, value)
+var hair_color: Color:
+	get:
+		return _slot_color(ClothingData.Slot.HAIR)
+	set(value):
+		_set_slot_color(ClothingData.Slot.HAIR, value)
 
 @export_group("Gesicht")
 ## Augenform (1–3, je Geschlecht verschieden).
@@ -191,7 +215,14 @@ const FACE_DIR := "res://assets/textures/characters/chibi_face/"
 var _model: Node3D
 var _body: MeshInstance3D
 var _skeleton: Skeleton3D
-## Kleidungsstücke und Frisuren der Figur: Name ("Cloth_tshirt", "Hair_bob" …) → MeshInstance3D
+## Farben je Platz am Körper fürs nächste Anziehen (top_color usw., solange dort nichts getragen wird)
+var _slot_colors := {
+	ClothingData.Slot.HAIR: Color(0.36, 0.23, 0.14),
+	ClothingData.Slot.TOP: Color(0.86, 0.80, 0.62),
+	ClothingData.Slot.BOTTOM: Color(0.30, 0.34, 0.46),
+	ClothingData.Slot.SHOES: Color(0.38, 0.25, 0.16),
+}
+## Getragene Kleidungsstücke und Frisur: Knotenname ("Cloth_tshirt", "Hair_bob" …) → MeshInstance3D
 var _pieces := {}
 var _shape_modifier: ChibiShapeModifier
 var _blink_wait := 2.0
@@ -244,11 +275,9 @@ func _rebuild() -> void:
 		if is_body:
 			_body = mi
 		elif mi.name.begins_with("Cloth_") or mi.name.begins_with("Hair_"):
-			_pieces[String(mi.name)] = mi
-			if String(mi.name).begins_with("Cloth_") and mi.name != &"Cloth_skirt":
-				# Kleidung nie vereinfachen (seit Etappe 6j): der Saum wird im Shader genau an der Schnittlinie
-				# abgeschnitten – vereinfachte Netze in der Ferne hätten wieder einen zackigen Saum
-				mi.lod_bias = 100.0
+			# ältere Figur-Dateien hatten die Kleidung noch eingebaut – die kommt jetzt aus dem Kleiderschrank
+			mi.get_parent().remove_child(mi)
+			mi.queue_free()
 	_apply_shape()
 	_apply_colors()
 	_apply_face()
@@ -256,27 +285,143 @@ func _rebuild() -> void:
 	_apply_pose()
 
 
-## Gewählte Kleidungsstücke und Frisur einblenden, die übrigen ausblenden; Farben setzen.
+## Kleidung aus outfit anziehen, alles andere ablegen; Farben setzen.
 func _apply_outfit() -> void:
-	if _model == null:
+	if _model == null or _skeleton == null:
 		return
-	var wanted := {
-		"Cloth_" + TOP_NAMES[top]: top_color,
-		"Cloth_" + BOTTOM_NAMES[bottom]: bottom_color,
-		"Hair_" + HAIR_NAMES[hair]: hair_color,
-	}
-	if shoes:
-		wanted["Cloth_shoes"] = shoe_color
-	for piece_name in _pieces:
-		var mi: MeshInstance3D = _pieces[piece_name]
-		mi.visible = wanted.has(piece_name)
-		if mi.visible:
-			mi.set_instance_shader_parameter("base_color", wanted[piece_name])
-			if piece_name == "Cloth_shoes":
-				mi.set_instance_shader_parameter("sole_color", GameConfig.chibi_sole_color)
-				mi.set_instance_shader_parameter("sole_height", GameConfig.chibi_sole_height)
+	_dress(outfit)
 	if _body:
 		_body.set_instance_shader_parameter("lower_cloth_color", _lower_cloth_color())
+
+
+## Ein Stück anziehen (ersetzt, was auf demselben Platz am Körper getragen wird).
+func wear(id: StringName, color: Color) -> void:
+	var data := Wardrobe.item(id)
+	if data == null:
+		push_warning("ChibiCharacter: Kleidungsstück '%s' fehlt in data/clothes/." % id)
+		return
+	var next: Dictionary[StringName, Color] = {}
+	for other: StringName in outfit:
+		var other_data := Wardrobe.item(other)
+		if other != id and (other_data == null or other_data.slot != data.slot):
+			next[other] = outfit[other]
+	next[id] = color
+	_slot_colors[data.slot] = color
+	outfit = next
+
+
+## Ausziehen, was auf diesem Platz am Körper getragen wird.
+func take_off(slot: ClothingData.Slot) -> void:
+	var id := worn(slot)
+	if id == &"":
+		return
+	var next: Dictionary[StringName, Color] = outfit.duplicate()
+	next.erase(id)
+	outfit = next
+
+
+## id des Stücks auf diesem Platz am Körper (leer = nichts).
+func worn(slot: ClothingData.Slot) -> StringName:
+	var found := &""
+	for id: StringName in outfit:
+		var data := Wardrobe.item(id)
+		if data and data.slot == slot:
+			found = id   # das letzte gilt (wie in _dress)
+	return found
+
+
+## Trägt die Figur einen Rock (ein Stück mit der Form „sit“ fürs Sitzen)?
+func wears_skirt() -> bool:
+	for node_name: String in _pieces:
+		var mi: MeshInstance3D = _pieces[node_name]
+		if mi.find_blend_shape_by_name("sit") >= 0:
+			return true
+	return false
+
+
+## Grundstück auf einem Platz an- (id) oder ausziehen (leer), in der gemerkten Farbe des Platzes.
+func _set_basic(slot: ClothingData.Slot, id: String) -> void:
+	if id == "":
+		take_off(slot)
+	elif worn(slot) != StringName(id):
+		wear(StringName(id), _slot_colors[slot])
+
+
+func _slot_color(slot: ClothingData.Slot) -> Color:
+	var id := worn(slot)
+	return outfit[id] if id != &"" else _slot_colors[slot]
+
+
+func _set_slot_color(slot: ClothingData.Slot, color: Color) -> void:
+	_slot_colors[slot] = color
+	var id := worn(slot)
+	if id == &"" or outfit[id] == color:
+		return
+	var next: Dictionary[StringName, Color] = outfit.duplicate()
+	next[id] = color
+	outfit = next
+
+
+## Genau diese Stücke tragen (id → Farbe): fehlende aus dem Kleiderschrank anhängen, übrige ablegen.
+func _dress(wanted: Dictionary) -> void:
+	# je Platz am Körper gilt das letzte Stück
+	var by_slot := {}
+	for id: StringName in wanted:
+		var data := Wardrobe.item(id)
+		if data == null:
+			push_warning("ChibiCharacter: Kleidungsstück '%s' fehlt in data/clothes/." % id)
+			continue
+		by_slot[data.slot] = data
+	var keep := {}
+	for slot: int in by_slot:
+		var data: ClothingData = by_slot[slot]
+		var id := data.id
+		var node_name := data.node_name()
+		var mi: MeshInstance3D = _pieces.get(node_name)
+		if mi == null:
+			mi = _attach_piece(data)
+			if mi == null:
+				continue
+		keep[node_name] = true
+		mi.set_instance_shader_parameter("base_color", wanted[id])
+		if data.sole:
+			mi.set_instance_shader_parameter("sole_color", GameConfig.chibi_sole_color)
+			mi.set_instance_shader_parameter("sole_height", GameConfig.chibi_sole_height)
+	for node_name: String in _pieces.keys():
+		if keep.has(node_name):
+			continue
+		var old: MeshInstance3D = _pieces[node_name]
+		_pieces.erase(node_name)
+		old.get_parent().remove_child(old)
+		old.queue_free()
+
+
+## Ein Stück aus dem Kleiderschrank an das Skelett hängen (Netz und Skin teilen sich alle Figuren gleicher Größe).
+func _attach_piece(data: ClothingData) -> MeshInstance3D:
+	var found := Wardrobe.mesh_for(data, FIGURE_NAMES[figure])
+	if found.is_empty():
+		return null
+	var mi := MeshInstance3D.new()
+	mi.name = data.node_name()
+	mi.mesh = found[0]
+	mi.skin = found[1]
+	for i in mi.mesh.get_surface_count():
+		var mat := mi.mesh.surface_get_material(i)
+		var mat_name := mat.resource_name if mat else ""
+		mi.set_surface_override_material(i, _material("hair" if mat_name.begins_with("hair") else "cloth"))
+	if data.keep_detail:
+		# Kleidung nie vereinfachen (seit Etappe 6j): der Saum wird im Shader genau an der Schnittlinie
+		# abgeschnitten – vereinfachte Netze in der Ferne hätten wieder einen zackigen Saum
+		mi.lod_bias = 100.0
+	if _body:
+		mi.cast_shadow = _body.cast_shadow
+		mi.layers = _body.layers
+	_skeleton.add_child(mi)
+	mi.skeleton = NodePath("..")
+	_pieces[String(mi.name)] = mi
+	_set_blend(mi, "thin", maxf(-body_shape, 0.0))
+	_set_blend(mi, "fat", maxf(body_shape, 0.0))
+	return mi
 
 
 ## Knochen drehen (ab der Ruhelage): turns = [[Knochen, Achse, Grad], …] – Achsen wie die Figur in
@@ -391,19 +536,22 @@ func _apply_colors() -> void:
 
 ## Rock im Sitzen (seit Etappe 6j): 0 = weite Glocke (stehen, gehen), 1 = eng um die Oberschenkel gelegt.
 func set_skirt_sit(value: float) -> void:
-	var mi: MeshInstance3D = _pieces.get("Cloth_skirt")
-	if mi and mi.visible:
-		_set_blend(mi, "sit", clampf(value, 0.0, 1.0))
+	for node_name: String in _pieces:
+		_set_blend(_pieces[node_name], "sit", clampf(value, 0.0, 1.0))
 
 
 ## Unterhose: unter Rock und Hose in deren Farbe (etwas dunkler, unter dem Rock wie ein Hosenrock) –
 ## beim Sitzen sieht man unter dem Rock nur Stoff im Schatten, und wo die Wäsche in der Hüftbeuge
 ## durch die Hose drückt, fällt sie nicht auf.
 func _lower_cloth_color() -> Color:
-	if bottom == Bottom.TROUSERS and shoes:
+	var id := worn(ClothingData.Slot.BOTTOM)
+	var data := Wardrobe.item(id) if id != &"" else null
+	if data == null or data.legs == ClothingData.Legs.NONE:
+		return cloth_color
+	if data.legs == ClothingData.Legs.LONG and shoes:
 		# lange Hose: die Beine darunter ganz in ihrer Farbe (Deckkraft 0 = Zeichen für den Haut-Shader)
 		return Color(bottom_color.r, bottom_color.g, bottom_color.b, 0.0)
-	return bottom_color.darkened(GameConfig.chibi_skort_darken) if bottom != Bottom.NONE else cloth_color
+	return bottom_color.darkened(GameConfig.chibi_skort_darken)
 
 
 func _apply_face() -> void:

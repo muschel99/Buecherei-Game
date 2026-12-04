@@ -157,8 +157,9 @@ screenshots/         Testbilder (nicht in Git)
   `build_storybook_alleys.py`, Straßenmöbel `build_storybook_props.py`, Laternen `build_storybook_lamps.py`, Eingangstreppe
   `build_storybook_steps.py`, Pflanzen `build_storybook_plants.py`, Herbst-Deko `build_storybook_autumn.py`, Taschen/Körbe
   `build_storybook_bags.py`, Autos `build_vehicles.py`, Fahrräder `build_storybook_vehicles.py`, Tiere `build_animals.py`,
-  Figuren `build_chibi.py`, Hauptmenü-Garten `build_title_garden.py`, Hauptmenü-Buch `build_title_book.py`, Möbel
-  `tools/build_furniture.sh [ids]`, Briefkasten/Telefonzelle/Straßenuhr/Mülleimer `build_storybook_street_furniture.py`,
+  Figuren `build_chibi.py` (Kleidung und Frisuren `build_chibi_clothes.py`, Datenblätter `data/clothes/`),
+  Hauptmenü-Garten `build_title_garden.py`, Hauptmenü-Buch `build_title_book.py`, Möbel `tools/build_furniture.sh [ids]`,
+  Briefkasten/Telefonzelle/Straßenuhr/Mülleimer `build_storybook_street_furniture.py`,
   Lieferkartons `build_storybook_boxes.py`, Garten `build_storybook_backyard.py`, Holzhäuschen `build_storybook_cottage.py`,
   Glasanbau `build_storybook_conservatory.py`, Torbogen mit Gartentor in der Gasse `build_storybook_alley_gate.py`,
   Park hinter dem Torhaus `build_storybook_park.py` (Plätze: `GameConfig.street_parks`).
@@ -176,9 +177,9 @@ screenshots/         Testbilder (nicht in Git)
   --run_clock`, `--cats`, `--wishes`).
 - Testbilder: `tools/screenshots.sh <gruppe>` (`--list`, `--only=`, `--cam=x,y,z:tx,ty,tz`, `--time=<h>`, `--tag=`,
   `--scene=res://…`, `--ui=…`).
-- Probe-Szenen in `scenes/tools/` (Start und Optionen stehen oben im jeweiligen Script): `pose_probe` (Haltungen der Figuren,
-  `-- hand|drink|eat|bag …`), `furniture_probe`, `catalog_showroom`, `vehicle_showroom`, `desk_probe`, `serve_probe` (echte
-  Gäste an der Theke bedienen, ohne Bilder), `talk_probe`, `title_probe`, `ui_probe`, `startup_probe`, `facade_probe`, `make_signs`.
+- Probe-Szenen in `scenes/tools/` (Start und Optionen stehen oben im jeweiligen Script): `wardrobe_probe` (alle
+  Kleidungsstücke an allen Figuren), `pose_probe` (Haltungen der Figuren, `-- hand|drink|eat|bag …`), `furniture_probe`,
+  `catalog_showroom`, `vehicle_showroom`, `desk_probe`, `serve_probe` (echte Gäste an der Theke bedienen, ohne Bilder), `talk_probe`, `title_probe`, `ui_probe`, `startup_probe`, `facade_probe`, `make_signs`.
 - Draufsicht und Sichtprüfung der Straßenenden: `python3 tools/plan_check.py plan|bound|gate|unseen`.
 
 ## Agent skills
