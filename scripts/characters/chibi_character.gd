@@ -135,7 +135,14 @@ const FIGURE_NAMES: Array[String] = ["female_small", "female_medium", "female_ta
 ## data/patterns/ hierher ziehen oder „Neues ClothPattern“ mit eigenen Farben). Stücke ohne Eintrag sind einfarbig.
 @export var patterns: Dictionary[StringName, ClothPattern] = {}:
 	set(value):
+		# Änderungen an einem Muster (Farben im Inspektor) gleich zeigen
+		for p: ClothPattern in patterns.values():
+			if p and p.changed.is_connected(_apply_outfit):
+				p.changed.disconnect(_apply_outfit)
 		patterns = value
+		for p: ClothPattern in patterns.values():
+			if p and not p.changed.is_connected(_apply_outfit):
+				p.changed.connect(_apply_outfit)
 		_apply_outfit()
 
 ## Abkürzungen für die Grundstücke (wie vor dem Kleiderschrank, z. B. für Passanten): setzen = an- oder ausziehen.

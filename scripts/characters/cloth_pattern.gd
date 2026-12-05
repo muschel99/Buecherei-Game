@@ -20,13 +20,29 @@ enum Kind { NONE, STRIPES, TARTAN, CORDUROY, DENIM, RIB, CABLE, FLOWERS, PATCHWO
 
 @export var id: StringName = &""
 @export var display_name := ""
-@export var kind: Kind = Kind.STRIPES
-@export var color_a := Color(0.25, 0.30, 0.45)
-@export var color_b := Color(0.75, 0.35, 0.25, 0.0)
+# Jede Änderung meldet sich (changed) – Figuren, die das Muster tragen, zeigen sie im Editor sofort.
+@export var kind: Kind = Kind.STRIPES:
+	set(value):
+		kind = value
+		emit_changed()
+@export var color_a := Color(0.25, 0.30, 0.45):
+	set(value):
+		color_a = value
+		emit_changed()
+@export var color_b := Color(0.75, 0.35, 0.25, 0.0):
+	set(value):
+		color_b = value
+		emit_changed()
 ## Grundfarbe des Stoffs (Deckkraft 0 = Farbe des Stücks aus dem Outfit)
-@export var base_color := Color(0, 0, 0, 0)
+@export var base_color := Color(0, 0, 0, 0):
+	set(value):
+		base_color = value
+		emit_changed()
 ## Größe des Musters (1 = normal, 2 = doppelt so groß)
-@export_range(0.3, 3.0, 0.05) var scale := 1.0
+@export_range(0.3, 3.0, 0.05) var scale := 1.0:
+	set(value):
+		scale = value
+		emit_changed()
 
 const FOLDER := "res://data/patterns/"
 
