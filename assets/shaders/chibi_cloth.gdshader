@@ -120,7 +120,8 @@ float cord_profile(float u) {
 
 void pattern_corduroy(vec2 q, float fw, float near, inout vec3 col) {
 	float w = 0.0032 * pattern_scale;
-	float fine = near * (1.0 - smoothstep(0.25 * w, 0.6 * w, fw));
+	// schon ab etwa 8 Bildpunkten je Rippe ausblenden (sonst Moiré-Streifen auf mittlere Entfernung)
+	float fine = near * (1.0 - smoothstep(0.12 * w, 0.35 * w, fw));
 	float h = cord_profile(q.x);
 	vec3 ribbed = col * mix(0.78, 1.04, h);
 	ribbed = mix(ribbed, pattern_color_a.rgb, 0.18 * pow(h, 6.0));
@@ -261,6 +262,27 @@ void pattern_patchwork(vec2 q, float fw, float near, float panel, inout vec3 col
 	col = mix(col, vec3(0.93, 0.89, 0.80), stitch);
 }
 
+// Zopfstrick grob (für die Ferne): je Streifen die mittlere Höhe – Zöpfe, Rippen und linke Maschen als Flächen
+float cable_coarse(vec2 q, float hem) {
+	float s = pattern_scale;
+	float a = abs(centered(q.x, 0.05 * s));
+	float h = a < 0.0105 * s ? 0.70 : (a < 0.0135 * s ? 0.05 : (a < 0.0185 * s ? 0.36 : 0.06));
+	float cuff = 1.0 - smoothstep(0.018, 0.024, hem);
+	return mix(h, 0.44, cuff);
+}
+
+// Größe der feinsten Einzelheit je Muster (m) – danach richtet sich, wann Relief und Maschen ausgeblendet werden
+float relief_period(int kind) {
+	if (kind == 3) {
+		return 0.0032;
+	} else if (kind == 5 || kind == 6) {
+		return 0.0055;
+	} else if (kind == 8) {
+		return 0.006;
+	}
+	return 0.02;
+}
+
 // Höhe des Reliefs (0 … 1) je Muster an der Stelle q (hem = Abstand zum Saum)
 float relief_height(int kind, vec2 q, float hem) {
 	if (kind == 3) {
@@ -328,9 +350,15 @@ void fragment() {
 		} else if (pattern_kind == 4) {
 			pattern_denim(q, fw, near, seam, hem, tint);
 		} else if (pattern_kind == 5 || pattern_kind == 6) {
-			float h = relief_height(pattern_kind, q, hem);
+			// feine Maschen in der Ferne zur Mischung (kein Flimmern); die groben Zöpfe bleiben länger, ganz fern
+			// nur noch die Mischfarbe
+			float r = 0.0055 * pattern_scale;
+			float detail = near * (1.0 - smoothstep(0.12 * r, 0.35 * r, fw));
+			float h_far = pattern_kind == 6 ? cable_coarse(q, hem) : 0.55;
+			h_far = mix(h_far, 0.36, smoothstep(0.004, 0.012, fw));
+			float h = mix(h_far, relief_height(pattern_kind, q, hem), detail);
 			tint *= mix(0.80, 1.04, h);
-			tint = mix(tint, pattern_color_a.rgb, 0.12 * pow(h, 4.0) * near);
+			tint = mix(tint, pattern_color_a.rgb, 0.12 * pow(h, 4.0) * detail);
 		} else if (pattern_kind == 7) {
 			pattern_flowers(q, fw, near, panel, tint);
 		} else if (pattern_kind == 8) {
@@ -341,10 +369,11 @@ void fragment() {
 		float depth = relief_depth(pattern_kind) * pattern_scale;
 		if (depth > 0.0) {
 			// Gefälle aus der Höhe an zwei nahen Punkten je Richtung; feines Relief in der Ferne glatt
-			float e = 0.00035 * pattern_scale;
+			float period = relief_period(pattern_kind) * pattern_scale;
+			float e = min(0.00035 * pattern_scale, period * 0.08);
 			float hu = relief_height(pattern_kind, q + vec2(e, 0.0), hem) - relief_height(pattern_kind, q - vec2(e, 0.0), hem);
 			float hv = relief_height(pattern_kind, q + vec2(0.0, e), hem) - relief_height(pattern_kind, q - vec2(0.0, e), hem);
-			float sharp = 1.0 - smoothstep(0.6 * e, 2.5 * e, fw);
+			float sharp = 1.0 - smoothstep(0.12 * period, 0.35 * period, fw);
 			grad = vec2(hu, hv) / (2.0 * e) * depth * sharp;
 		}
 		grad *= near * relief_strength;

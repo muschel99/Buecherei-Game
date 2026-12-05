@@ -121,4 +121,14 @@ Später möglich: Zöpfe, Pferdeschwänze und Schals schwingen beim Gehen mit.
     (Oval um den Hals statt waagerechtem Schnitt) – auch T-Shirt und Pullover haben ihn jetzt; vorher schnitt der
     waagerechte Schnitt oben an den abfallenden Schultern eine Delle in das T-Shirt. Die Verschattung vom Körper wird auf
     dem Stoff geglättet (`AO_SMOOTH`) – der Bauchnabel zeichnet sich nicht mehr als Punkt auf dem T-Shirt ab.
-- **Nächster Schritt:** 4b – Röcke und Hosen (Faltenrock, A-Linien-Midirock, weite Jeans mit Umschlag).
+  - **4b erledigt – Röcke und Hosen:** `skirt_pleated` (kurzer Faltenrock: 20 Falten rundum in eine Richtung gelegt, oben
+    flach gesteppt, darunter springen sie auf, Schatten in den Falten, schmaler Bund; passt zu den Karos), `skirt_midi`
+    (A-Linien-Midirock bis über die Wade mit Bund und Knopfleiste aus dunklem Horn; unter dem Knie hängt er zur Hälfte an
+    den Unterschenkeln – im Gehen schwingt er mit, im Sitzen fällt er über die Knie; Cord oder Jeans) – beide nur Frauen –
+    und `trousers_wide` (weite Hose mit Umschlag: gerades weites Bein bis knapp über den Knöchel, breiter Umschlag, Bund
+    mit Gürtelschlaufen und Kupferknopf, zwei fünfeckige Gesäßtaschen; mit dem Muster „Jeans“ die weite Jeans; Frauen und
+    Männer). Der Rock-Bau `chibi_outfit.skirt` ist dafür einstellbar (Saumhöhe, Weite, Falten, Bund, Unterschenkel);
+    der alte Rock bleibt gleich. Cord und Strick blenden ihre feinen Rippen und Maschen früher aus (kein Moiré auf
+    mittlere Entfernung), Zöpfe bleiben als grobe Streifen länger sichtbar. Haltungs-Probe: `close … <stücke>` (Sitzen,
+    Gehen mit beliebigen Stücken).
+- **Nächster Schritt:** 4c – Schuhe (Loafer, Mary Janes mit Riemchen, Chelsea-Stiefel).

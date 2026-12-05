@@ -233,7 +233,8 @@ func _go():
 							get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path(OUT + file))
 			print("Raster fertig")
 		"close":
-			# Nahaufnahme einer Figur: close <figur 0-5> <form> <clip> <zeit> <höhe> <abstand> [top] [bottom]
+			# Nahaufnahme einer Figur: close <figur 0-5> <form> <clip> <zeit> <höhe> <abstand> [top] [bottom] [stücke]
+			# (stücke = ids aus data/clothes, mit Komma, z. B. skirt_midi,turtleneck – statt top und bottom)
 			var fi := int(mode[1]); var shape := float(mode[2])
 			m.figure = fi as ChibiCharacter.Figure
 			m.body_shape = shape
@@ -242,6 +243,9 @@ func _go():
 				m.top = int(mode[7]) as ChibiCharacter.Top
 			if mode.size() > 8:
 				m.bottom = int(mode[8]) as ChibiCharacter.Bottom
+			if mode.size() > 9:
+				for piece_id in String(mode[9]).split(","):
+					m.wear(StringName(piece_id), Color(0.55, 0.38, 0.22))
 			m.give_bag(false)
 			m.sit_height = GameConfig.chibi_seat_height
 			await get_tree().process_frame

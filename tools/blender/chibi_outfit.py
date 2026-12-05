@@ -333,18 +333,27 @@ def _skin_weights_below(points, body_P, body_W, names, z_min, k=6):
     return out
 
 
-def skirt(bodies, names, limb_offsets, body_P, body_W):
+def skirt(bodies, names, limb_offsets, body_P, body_W, hem=None, flare=SKIRT_FLARE, segments=SKIRT_SEGMENTS,
+          pleats=0, pleat_depth=0.0, band=0.0, lower_legs=False):
     """Glockenrock: Ringe von der Taille bis über das Knie, außen um Rumpf und Beine gemessen.
     bodies = {Form: Body}, limb_offsets = {Form: {Knochen: Verschiebung}} (wie beim Körper),
-    body_P/body_W = Ecken und Gewichte des Körpers (mittlere Form)."""
+    body_P/body_W = Ecken und Gewichte des Körpers (mittlere Form).
+    Seit Schritt 4 von .scratch/outfits einstellbar (ohne Angaben der Rock von vorher): hem = Höhe des Saums (m),
+    flare = Weite nach unten (m je m), segments = Ecken je Ring (bei Falten ein Vielfaches von pleats),
+    pleats/pleat_depth = so viele Falten rundum, unter der Hüfte so tief (m; alle in eine Richtung gelegt, Kante nach
+    außen), band = Bund oben so hoch (m; steht etwas ab, Naht darunter), lower_legs = unter dem Knie mit den
+    Unterschenkeln (Midirock: hängt im Sitzen an den Schienbeinen herunter, statt wie ein Brett nach vorn zu stehen)."""
     body = bodies["medium"]
     cr, T = body.crotch, body.T
     fem = body.gender == "female"
     z_top = cr + (0.30 if fem else 0.32) * T
     z_wide = cr + 0.05 * T
-    z_hem = cr - 0.55 * (cr - body.knee_z)
-    rows = np.concatenate([np.linspace(z_top, z_wide, 12, endpoint=False), np.linspace(z_wide, z_hem, 16)])
-    ang = np.linspace(0.0, 2 * math.pi, SKIRT_SEGMENTS, endpoint=False)
+    z_hem = cr - 0.55 * (cr - body.knee_z) if hem is None else hem
+    n_low = max(16, int(math.ceil((z_wide - z_hem) / 0.011)))
+    rows = np.concatenate([np.linspace(z_top, z_wide, 12, endpoint=False), np.linspace(z_wide, z_hem, n_low)])
+    ang = np.linspace(0.0, 2 * math.pi, segments, endpoint=False)
+    # Falten: Lage in der Falte (0 … 1, an der Kante springt sie zurück), Tiefe nach unten zunehmend
+    fold_u = (ang * pleats / (2.0 * math.pi)) % 1.0 if pleats else np.zeros(segments)
     dirs = np.stack([np.cos(ang), np.sin(ang), np.zeros_like(ang)], axis=1)
     axis_y = 0.02
     out = {}
@@ -361,21 +370,25 @@ def skirt(bodies, names, limb_offsets, body_P, body_W):
                 off = 0.0025 + 0.0035 * ((z_top - z) / (z_top - z_wide)) ** 2
                 r = r_body + off
             else:
-                r = np.maximum(r_body + 0.008, r_prev + SKIRT_FLARE * (z_prev - z))
+                r = np.maximum(r_body + 0.008, r_prev + flare * (z_prev - z))
             # rund um den Körper glätten (Bauchnabel, Po-Falte)
             for _ in range(3):
                 r = np.maximum(r, 0.5 * r + 0.25 * (np.roll(r, 1) + np.roll(r, -1)))
             r_prev, z_prev = r, z
-            pts.append(np.stack([r * np.cos(ang), axis_y + r * np.sin(ang), np.full_like(ang, z)], axis=1))
+            r_out = r + 0.0012 * (z > z_top - band)
+            if pleats:
+                r_out = r_out + pleat_depth * smoothstep(z_wide + 0.015, z_wide - 0.05, z) * (fold_u - 0.5)
+            pts.append(np.stack([r_out * np.cos(ang), axis_y + r_out * np.sin(ang), np.full_like(ang, z)], axis=1))
             # eng anliegend (für die Form "sit"): ohne die Glocke, nur knapp um Rumpf und Beine
             rt = np.minimum(r, r_body + 0.017)
             for _ in range(3):
                 rt = np.maximum(rt, 0.5 * rt + 0.25 * (np.roll(rt, 1) + np.roll(rt, -1)))
+            rt = rt + 0.0012 * (z > z_top - band)
             tight.append(np.stack([rt * np.cos(ang), axis_y + rt * np.sin(ang), np.full_like(ang, z)], axis=1))
         out[shape] = np.concatenate(pts)
         if shape == "medium":
             sit_shape = np.concatenate(tight)
-    n_seg = SKIRT_SEGMENTS
+    n_seg = segments
     # Gewichte: oben Becken, nach unten immer mehr die Oberschenkel (nach Seite)
     base = out["medium"]
     z = base[:, 2]
@@ -397,7 +410,7 @@ def skirt(bodies, names, limb_offsets, body_P, body_W):
     # Schritt vorn durch den Stoff): Gewichte der nächsten Körper-Ecken, rundum und nach unten geglättet
     skin = _skin_weights_below(base, body_P, body_W, names, body.knee_z + 0.03)
     n_rows = len(rows)
-    grid = skin.reshape(n_rows, SKIRT_SEGMENTS, 2)
+    grid = skin.reshape(n_rows, segments, 2)
     for _ in range(SKIRT_WEIGHT_SMOOTH):
         ring = 0.5 * grid + 0.25 * (np.roll(grid, 1, axis=1) + np.roll(grid, -1, axis=1))
         grid = ring.copy()
@@ -410,15 +423,21 @@ def skirt(bodies, names, limb_offsets, body_P, body_W):
     W = np.zeros((len(base), len(names)))
     idx = {n: i for i, n in enumerate(names)}
     W[:, idx["Hips"]] = 1.0 - wl - wr
-    W[:, idx["LeftUpperLeg"]] = wl
-    W[:, idx["RightUpperLeg"]] = wr
-    # Formregler: Bein-Verschiebung herausrechnen (die machen in Godot die Knochen)
+    # unter dem Knie mit den Unterschenkeln (Midirock)
+    low = 0.55 * smoothstep(body.knee_z + 0.03, body.knee_z - 0.06, z) if lower_legs else np.zeros(len(z))
+    W[:, idx["LeftUpperLeg"]] = wl * (1.0 - low)
+    W[:, idx["RightUpperLeg"]] = wr * (1.0 - low)
+    W[:, idx["LeftLowerLeg"]] = wl * low
+    W[:, idx["RightLowerLeg"]] = wr * low
+    # Formregler: Bein-Verschiebung herausrechnen (die machen in Godot die Knochen; eine Verschiebung des Oberschenkels
+    # nimmt den Unterschenkel mit)
     keys = {"Basis": base}
     for shape in ("thin", "fat"):
         p = out[shape].copy()
         for bone, d in limb_offsets.get(shape, {}).items():
             if bone in idx:
-                p -= W[:, idx[bone]][:, None] * np.asarray(d)[None, :]
+                w = W[:, idx[bone]] + (W[:, idx[bone.replace("Upper", "Lower")]] if "UpperLeg" in bone else 0.0)
+                p -= w[:, None] * np.asarray(d)[None, :]
         keys[shape] = p
     # Form "sit" (seit Etappe 6j): Im Sitzen liegt der Rock eng um die Oberschenkel statt als weite Glocke nach unten
     # abzustehen (ChibiCharacter blendet sie beim Hinsetzen ein)
@@ -447,8 +466,15 @@ def skirt(bodies, names, limb_offsets, body_P, body_W):
         radial[:, 2] = 0.0
         radial /= np.maximum(np.linalg.norm(radial, axis=1), 1e-9)[:, None]
         P[s] = np.concatenate([p, p - radial * 0.004])
+    # Verschattung: in den Falten (gleich hinter der Kante) und unter dem Bund dunkler
+    ao = np.full(m, 0.92)
+    if pleats:
+        deep = np.tile(fold_u < 0.5 / (segments // pleats), n_rows)
+        ao *= 1.0 - 0.25 * deep * smoothstep(z_wide + 0.015, z_wide - 0.05, z)
+    if band > 0.0:
+        ao *= 1.0 - 0.22 * ((z <= z_top - band) & (z > z_top - band - 0.006))
     return {"P": P, "faces": np.concatenate([faces, faces[:, ::-1] + m, rim]),
-            "W": np.concatenate([W, W]), "ao": np.full(2 * m, 0.92), "height": np.concatenate([z, z])}
+            "W": np.concatenate([W, W]), "ao": np.concatenate([ao, ao]), "height": np.concatenate([z, z])}
 
 
 # ---------------------------------------------------------------------------------------------

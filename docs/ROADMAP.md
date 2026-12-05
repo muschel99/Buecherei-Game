@@ -2039,7 +2039,7 @@ Seit dem 24.11.2026 „rückwärts“ (Wunsch der Entwicklerin): erst alles im f
 und Freischaltungen in der Story zum Schluss (Zettel 07).
 Wünsche aus der Testrunde: `.scratch/testrunde-8d/` (Garten-Umbau, Theke, Haltungen, Hauptmenü, Deko in der Gasse, Häuser und
 Bäume rund um den Garten).
-**Nächster Schritt:** Kleidung und Frisuren (`.scratch/outfits/spec.md`, Schritt 4b: Röcke und Hosen); offen aus der
+**Nächster Schritt:** Kleidung und Frisuren (`.scratch/outfits/spec.md`, Schritt 4c: Schuhe); offen aus der
 Testrunde nach Zettel 04: Zauber und Funke (Gespräch, sie ist sich noch nicht sicher); danach Möbel für Garten und Wohnhaus (Zettel 06).
 
 - [x] Mehr Draußen-Sachen (Zettel 01), in vier Runden – zusammen 41 neue Sachen:
@@ -2179,7 +2179,10 @@ Testrunde nach Zettel 04: Zauber und Funke (Gespräch, sie ist sich noch nicht s
       - [x] 4a – Oberteile: Bluse mit Bubikragen (runder flacher Kragen, lange Puffärmel mit Bündchen, Perlmuttknöpfe) und
         Rollkragenpullover (dicker umgeschlagener Kragen, gerippt; auch für Männer); T-Shirt und Pullover mit rundem
         Halsausschnitt (keine Delle mehr an der Schulter), kein Bauchnabel-Punkt mehr auf dem T-Shirt
-      - [ ] 4b – Röcke und Hosen · 4c – Schuhe · 4d – Frisuren · 4e – Strickjacke als neue Schicht · 4f – Passanten
+      - [x] 4b – Röcke und Hosen: kurzer Faltenrock (20 Falten, springen unter der Hüfte auf, passt zu Karo),
+        A-Linien-Midirock bis über die Wade (Knopfleiste aus Horn, schwingt im Gehen, fällt im Sitzen über die Knie) und
+        weite Hose mit Umschlag (Gürtelschlaufen, Kupferknopf, Gesäßtaschen; als Jeans oder Cord, auch für Männer)
+      - [ ] 4c – Schuhe · 4d – Frisuren · 4e – Strickjacke als neue Schicht · 4f – Passanten
     - [ ] 5 – erstes Paket Männer · 6 – Jacken, Mäntel, Kleider · 7 – Accessoires · 8 – stimmig zusammenwürfeln
       („Looks“)
 - [ ] Projekt Glasanbau (Story): reparieren lassen (kaputter Zustand vorher, Zettel 07)

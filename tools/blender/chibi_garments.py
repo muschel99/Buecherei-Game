@@ -32,7 +32,8 @@ HAT_BAND = (0.52, 0.27, 0.13)     # Band am Sonnenhut
 BRAID_TIE = (0.47, 0.57, 0.42)    # Haarband an den Zöpfen (salbeigrün wie die Latzhose)
 
 # Vorschau-Farben (Kontrollbilder in Blender; in Godot frei wählbar)
-PREVIEW = {"blouse_collar": (0.95, 0.93, 0.88), "turtleneck": (0.42, 0.18, 0.18), "blouse_puff": (0.93, 0.88, 0.76), "dungarees": (0.56, 0.64, 0.50), "boots_lace": (0.50, 0.32, 0.18),
+PREVIEW = {"skirt_pleated": (0.42, 0.20, 0.18), "skirt_midi": (0.55, 0.38, 0.22), "trousers_wide": (0.30, 0.38, 0.52),
+           "blouse_collar": (0.95, 0.93, 0.88), "turtleneck": (0.42, 0.18, 0.18), "blouse_puff": (0.93, 0.88, 0.76), "dungarees": (0.56, 0.64, 0.50), "boots_lace": (0.50, 0.32, 0.18),
            "hair_braids": (0.30, 0.19, 0.12), "hat_sun": (0.82, 0.46, 0.20)}
 
 
@@ -617,6 +618,168 @@ def dungarees(ctx):
         pt, n = on_piece(main, np.array([0.0, 0.0, waist - 0.012]), (side, 0.0, 0.0))
         v, f = ellipsoid(pt + n * 0.0016, n, 0.0060, 0.0030)
         parts.append(solid(ctx, v, f, fixed(BRASS, metal=True), ao_scale=0.2))
+    return merge(parts)
+
+
+# ---------------------------------------------------------------------------------------------
+# Röcke und weite Hose (seit Schritt 4 von .scratch/outfits)
+# ---------------------------------------------------------------------------------------------
+
+HORN = (0.33, 0.22, 0.14)        # Knöpfe am Midirock (dunkles Horn)
+JEANS_BUTTON = (0.66, 0.55, 0.42)   # Knopf am Bund der weiten Hose (Kupfer)
+
+
+def solid_on(data, verts, faces, color=None, n_surface=None):
+    """Festes Teil auf einem Stück (Knopf auf dem Rock): Gewichte und alle Formregler (auch "sit") von den nächsten
+    Ecken des Stücks selbst – nicht vom Körper, denn ein Rock hängt anders an den Beinen als die Haut darunter.
+    n_surface = so viele Ecken vorn sind die Außenseite (sonst alle)."""
+    from mathutils import kdtree
+    base = data["P"]["Basis"][:n_surface]
+    tree = kdtree.KDTree(len(base))
+    for i, q in enumerate(base):
+        tree.insert(q, i)
+    tree.balance()
+    W = np.zeros((len(verts), data["W"].shape[1]))
+    P = {s: np.zeros((len(verts), 3)) for s in data["P"]}
+    ao = np.zeros(len(verts))
+    for i, q in enumerate(verts):
+        found = tree.find_n(q, 4)
+        idx = np.array([f[1] for f in found])
+        w = 1.0 / (np.array([f[2] for f in found]) + 1e-3) ** 2
+        w /= w.sum()
+        W[i] = w @ data["W"][idx]
+        ao[i] = w @ data["ao"][idx]
+        for s in data["P"]:
+            P[s][i] = q + w @ (data["P"][s][idx] - base[idx])
+    n = len(verts)
+    return {"P": P, "faces": faces, "W": W, "ao": 0.6 + 0.4 * ao, "height": verts[:, 2], "margin": np.ones(n),
+            "color": np.tile(WHITE if color is None else color, (n, 1))}
+
+
+def slab_grid(top, bottom):
+    """Geschlossener Körper aus zwei gleich großen Gittern (nu, nv, 3): Ober- und Unterseite, dazwischen der Rand."""
+    nu, nv = top.shape[:2]
+    v = np.concatenate([top.reshape(-1, 3), bottom.reshape(-1, 3)])
+    off = nu * nv
+    faces = []
+    for i in range(nu - 1):
+        for j in range(nv - 1):
+            a, b, c, d = i * nv + j, (i + 1) * nv + j, (i + 1) * nv + j + 1, i * nv + j + 1
+            faces.append([a, b, c, d])
+            faces.append([off + d, off + c, off + b, off + a])
+    border = ([(i, 0) for i in range(nu - 1)] + [(nu - 1, j) for j in range(nv - 1)] +
+              [(i, nv - 1) for i in range(nu - 1, 0, -1)] + [(0, j) for j in range(nv - 1, 0, -1)])
+    for k in range(len(border)):
+        a = border[k][0] * nv + border[k][1]
+        b = border[(k + 1) % len(border)][0] * nv + border[(k + 1) % len(border)][1]
+        faces.append([b, a, off + a, off + b])
+    return v, outward(v, np.array(faces, np.int64))
+
+
+def plate(ctx, main, outline, direction, nu=7, nv=7, lift=0.0026, color=None, rim_dark=0.35):
+    """Flaches Teil auf einem Stück (Gesäßtasche) mit scharfen Kanten: outline(u, v) für u, v in 0 … 1 → Punkt innen im
+    Körper; von dort entlang direction auf die Außenseite von main projiziert. Am Rand dunkler (Naht, Schatten)."""
+    top, bottom, rim = [], [], []
+    for i in range(nu):
+        for j in range(nv):
+            pt, n = on_piece(main, outline(i / (nu - 1), j / (nv - 1)), direction)
+            top.append(pt + n * lift)
+            bottom.append(pt + n * 0.0004)
+            rim.append(i in (0, nu - 1) or j in (0, nv - 1))
+    v, f = slab_grid(np.array(top).reshape(nu, nv, 3), np.array(bottom).reshape(nu, nv, 3))
+    d = solid(ctx, v, f, color, ao_scale=0.4)
+    d["ao"] = d["ao"] * np.tile(np.where(rim, 1.0 - rim_dark, 1.0), 2)
+    return d
+
+
+def _skirt(ctx, hem, **kw):
+    """Rock aus chibi_outfit.skirt mit Saum-Abstand (für Ziernähte und Bündchen der Muster) und Farbe je Ecke."""
+    b = ctx["body"]
+    z_top = b.crotch + (0.30 if b.gender == "female" else 0.32) * b.T
+    d = O.skirt(ctx["bodies"], ctx["names"], ctx["offsets"], ctx["P"]["Basis"], ctx["W"], hem=hem, **kw)
+    z = d["height"]
+    d["margin"] = np.maximum(np.minimum(z - hem, z_top - z), 0.0)
+    d["color"] = np.tile(WHITE, (len(z), 1))
+    return d
+
+
+def skirt_pleated(ctx):
+    """Kurzer Faltenrock: 20 Falten rundum in eine Richtung gelegt, oben an der Hüfte flach gesteppt, darunter springen
+    sie auf (dunkle Schatten in den Falten); schmaler Bund. Passt zu den Karo-Mustern."""
+    b = ctx["body"]
+    hem = b.crotch - 0.45 * (b.crotch - b.knee_z)
+    return _skirt(ctx, hem, flare=0.30, segments=120, pleats=20, pleat_depth=0.008, band=0.014)
+
+
+def skirt_midi(ctx):
+    """A-Linien-Midirock bis über die Wade, Bund und Knopfleiste vorn (Knöpfe aus dunklem Horn). Unter dem Knie hängt er
+    an den Unterschenkeln (im Sitzen fällt er an den Schienbeinen herunter). Aus Cord oder Jeans (Muster) besonders schön."""
+    b = ctx["body"]
+    hem = b.knee_z - 0.5 * (b.knee_z - b.ankle_z)
+    segs = 64
+    d = _skirt(ctx, hem, flare=0.21, segments=segs, band=0.014, lower_legs=True)
+    m = len(d["height"]) // 2
+    base = d["P"]["Basis"][:m]
+    # vorn in der Mitte (Winkel 3/2 π: x = 0, y vorn) eine Reihe Knöpfe vom Bund bis übers Knie
+    front = np.where((np.abs(base[:, 0]) < 1e-6) & (base[:, 1] < 0.0))[0]
+    front = front[np.argsort(-base[front, 2])]
+    z_top = base[front[0], 2]
+    parts = [d]
+    for z in np.arange(z_top - 0.024, b.knee_z + 0.02, -0.034):
+        i = front[np.argmin(np.abs(base[front, 2] - z))]
+        nrm = np.array([0.0, -1.0, 0.24])
+        nrm /= np.linalg.norm(nrm)
+        v, f = ellipsoid(base[i] + nrm * 0.0016, nrm, 0.0042, 0.0024)
+        parts.append(solid_on(d, v, f, fixed(HORN), n_surface=m))
+    return merge(parts)
+
+
+def trousers_wide(ctx):
+    """Weite Hose mit Umschlag: gerades, weites Bein bis knapp über den Knöchel, unten ein breiter Umschlag, Bund mit
+    Gürtelschlaufen und Kupferknopf, zwei Gesäßtaschen. Mit dem Muster „Jeans“ die weite Jeans, mit „Cord“ die Cordhose."""
+    b = ctx["body"]
+    cr, T = b.crotch, b.T
+    fem = b.gender == "female"
+    waist = cr + (0.30 if fem else 0.32) * T
+    ankle = b.joints_leg["Left"]["ankle"][2]
+    z_bot = ankle + 0.012
+    k = T / 0.452
+
+    def off(p, n):
+        # oben eng am Bund, nach unten weit und gerade
+        return 0.0060 + 0.0160 * O.smoothstep(cr - 0.01, z_bot + 0.10, p[:, 2])
+
+    main = shell_piece(ctx, [lambda p: waist - p[:, 2], lambda p: p[:, 2] - z_bot], off, smooth=14)
+    parts = [main]
+    # Umschlag unten
+    cuff_h = 0.040 * k
+    parts.append(patch(ctx, main, lambda p: np.minimum(p[:, 2] - (z_bot - 0.002), (z_bot + cuff_h) - p[:, 2]), 0.0050,
+                       smooth=2, rim_dark=0.25, rim_width=0.005))
+    # Bund (flach – Oberteile liegen darüber) mit Gürtelschlaufen
+    band_h = 0.016 * k
+    parts.append(patch(ctx, main, lambda p: np.minimum(p[:, 2] - (waist - band_h), (waist + 0.002) - p[:, 2]), 0.0016,
+                       smooth=2, rim_dark=0.22, rim_width=0.004))
+
+    def loops(p):
+        a = np.arctan2(p[:, 0], -p[:, 1])
+        near = np.max([0.0026 - np.abs((a - c + math.pi) % (2 * math.pi) - math.pi) * 0.11
+                       for c in (-2.6, -1.55, -0.55, 0.55, 1.55, 2.6)], axis=0)
+        return np.minimum.reduce([near, p[:, 2] - (waist - band_h - 0.002), (waist + 0.001) - p[:, 2]])
+    parts.append(patch(ctx, main, loops, 0.0030, smooth=1, rim_dark=0.15, rim_width=0.002))
+    # Gesäßtaschen (tief auf dem Po – darüber hängen Pullover und T-Shirt)
+    pw, ph = 0.025 * k, 0.044 * k
+    z_pt = cr + 0.13 * T - 0.002
+    for side in (1, -1):
+        def pocket(u, v, side=side):
+            # fünfeckig wie bei Jeans: unten in der Mitte spitz
+            bottom = z_pt - ph - 0.010 * k * (1.0 - abs(2.0 * u - 1.0))
+            x = side * (0.012 * k + 2.0 * pw * u)
+            return np.array([x, 0.0, bottom + (z_pt - bottom) * v])
+        parts.append(plate(ctx, main, pocket, (0.0, 1.0, 0.0)))
+    # Knopf vorn am Bund
+    pt, n = on_piece(main, np.array([0.0, 0.0, waist - band_h / 2]), (0.0, -1.0, 0.0))
+    v, f = ellipsoid(pt + n * 0.0024, n, 0.0042, 0.0024)
+    parts.append(solid(ctx, v, f, fixed(JEANS_BUTTON, metal=True), ao_scale=0.2))
     return merge(parts)
 
 
