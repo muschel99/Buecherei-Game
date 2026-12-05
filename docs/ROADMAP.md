@@ -2039,7 +2039,7 @@ Seit dem 24.11.2026 „rückwärts“ (Wunsch der Entwicklerin): erst alles im f
 und Freischaltungen in der Story zum Schluss (Zettel 07).
 Wünsche aus der Testrunde: `.scratch/testrunde-8d/` (Garten-Umbau, Theke, Haltungen, Hauptmenü, Deko in der Gasse, Häuser und
 Bäume rund um den Garten).
-**Nächster Schritt:** Kleidung und Frisuren (`.scratch/outfits/spec.md`, Schritt 4d-2: Bob mit Pony und lang gewellt); offen aus der
+**Nächster Schritt:** Kleidung und Frisuren (`.scratch/outfits/spec.md`, Schritt 4d-3: Halboffen mit Schleife und Messy Bun); offen aus der
 Testrunde nach Zettel 04: Zauber und Funke (Gespräch, sie ist sich noch nicht sicher); danach Möbel für Garten und Wohnhaus (Zettel 06).
 
 - [x] Mehr Draußen-Sachen (Zettel 01), in vier Runden – zusammen 41 neue Sachen:
@@ -2190,8 +2190,11 @@ Testrunde nach Zettel 04: Zauber und Funke (Gespräch, sie ist sich noch nicht s
           Stirnecken bis zur Wange, dicke Zöpfe aus drei verflochtenen Strängen; Haare matter; nachgebessert: Kopf
           flächendeckend mit Strähnen, schmaler Scheitel mit Volumen, Zöpfe üppiger (oben breit, zum Gummi schmaler),
           Strähnen vom Kopf laufen ohne Absatz in die Zopfstränge
-        - [ ] 4d-2 – Bob mit Pony, lang gewellt · 4d-3 – Halboffen mit Schleife, Messy Bun · 4d-4 – alte
-          Passanten-Frisuren im neuen Stil
+        - [x] 4d-2 – Bob mit Seitenscheitel ohne Pony (alte Passanten-Frisur neu aus Strähnen, nach dem Foto der
+          Entwicklerin, natürlich unregelmäßig) und lang gewellt (neu: Mittelscheitel, Wellen ab Wangenhöhe); offene
+          Haare hängen gerade nach unten, nicht am Körper anliegend
+        - [ ] 4d-3 – Halboffen mit Schleife, Messy Bun · 4d-4 – alte Passanten-Frisuren (Dutt, Zöpfchen, Kurzhaar)
+          im neuen Stil
       - [ ] 4e – Strickjacke als neue Schicht · 4f – Passanten
     - [ ] 5 – erstes Paket Männer · 6 – Jacken, Mäntel, Kleider · 7 – Accessoires · 8 – stimmig zusammenwürfeln
       („Looks“)

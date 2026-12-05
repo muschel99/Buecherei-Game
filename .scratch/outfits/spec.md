@@ -160,4 +160,28 @@ Später möglich: Zöpfe, Pferdeschwänze und Schals schwingen beim Gehen mit.
     breite geflochtene Seite zeigt auf der Brust nach vorn, klare dicke Glieder; Übergang: die Strähnen vom Kopf laufen
     in drei Bündeln (Stirn, Scheitel, Nacken) in die drei Zopfstränge, die mittlere jedes Bündels läuft ohne Absatz als
     Zopfstrang weiter (jeder Strang hat seinen Ursprung am Scheitel); Büschel aus fünf Strähnen.
-- **Nächster Schritt:** 4d-2 – Bob mit Pony und lang gewellt (Strähnen-Baukasten).
+  - **4d-2 erledigt – Bob mit Seitenscheitel und lang gewellt** (Vorlagen: Foto der Entwicklerin vom 05.12.2026 –
+    Bob mit tiefem Seitenscheitel, ohne Pony –, Übersichtsblatt Bild 09 „2. long wavy“): `hair_bob` (die alte
+    Passanten-Frisur „Bob mit Pony“) neu aus Strähnen. Erst mit Pony gebaut; die Entwicklerin fand ihn „zu mechanisch und
+    regelmäßig“ und wünschte dann den Bob aus ihrem Foto ohne Pony („das funktioniert bestimmt besser mit der
+    Modellierung“). Erster Entwurf mit viel Volumen – Rückmeldung: „Seite hängt wie ein Brett“, „zu viel Stirn frei“,
+    „die Haare sind viel zu weit vom Kopf entfernt“. Jetzt: tiefer Seitenscheitel auf der linken Seite der Figur,
+    daneben hebt sich das Haar etwas an, sonst liegt es dicht am Kopf; zur anderen Seite schwingen die vorderen
+    Strähnen im Bogen tief über die Stirn zur Schläfe und hängen neben dem Gesicht bis knapp unters Kinn; auf der
+    Scheitel-Seite laufen sie vom Scheitel und vom Haaransatz an der Schläfe über dem Ohr nach hinten und hängen
+    dahinter bis zum Kiefer (das Ohr bleibt frei, die Schläfe ist bedeckt); hinten aus dem Wirbel am Ende des Scheitels
+    bis in den Nacken. Bis zur Wange folgen die Haare der Kopfform, darunter verschieden tief übereinander (kein
+    Brett). Wunsch „bissl runder so wie auf dem Bild, da richten sich die Enden nach innen“: der hängende Teil wölbt
+    sich leicht nach außen, alle Spitzen drehen sich auf den letzten 6 cm nach innen zu Kinn und Hals (`BOB_ROUND`). Natürlich statt
+    regelmäßig: Zufall mit festem Startwert für Lage, Breite, Länge, Helligkeit und Spitzen jeder Strähne (mal nach
+    innen, mal nach außen), leichter Schwung, darunter eine Lage, die unten unregelmäßig hervorschaut.
+    Neu `hair_long_wavy` („Lang gewellt“, nur Frauen): Mittelscheitel wie bei Violetta, Vorhang-Strähnen, Volumen neben
+    dem Gesicht; die Haare hängen gerade nach unten, vorn vor den Schultern und Armen, hinten wie ein Vorhang (beim
+    Gehen schwingt der Arm in der Lücke dazwischen); Wellen ab Wangenhöhe wie eine flache Schraube (helle und dunkle
+    Bänder quer über das Haar), gleichmäßig über benachbarte Strähnen, nach unten stärker; nach unten dünner. Der
+    Sonnenhut passt auch über beide.
+    **Wunsch der Entwicklerin (05.12.2026):** „Offene Haare werden nicht enger nach unten, nur weil der Körper schmaler
+    ist – die hängen einfach gerade nach unten, nicht am Körper anliegend.“ Darum hängen offene Haare jetzt wie mit
+    Schwerkraft (`drape`): jeder Punkt genau unter dem vorigen; nur wo Schultern, Brust oder Rücken im Weg sind, legen
+    sie sich darüber, darunter hängen sie gerade weiter.
+- **Nächster Schritt:** 4d-3 – Halboffen mit Schleife und Messy Bun mit losen Strähnen (Strähnen-Baukasten).

@@ -1077,13 +1077,13 @@ Gesicht: `chibi_face.py`).
   Was sie trägt, steht im Inspektor unter **Kleidung → Outfit**: eine Liste aus Stück (die id, also
   der Name des Datenblatts ohne .tres) und Farbe – mit **Add Key/Value Pair** ein Stück dazunehmen.
   Je Platz am Körper (Frisur, Oberteil, Unterteil, Schuhe, Hut) gilt ein Stück. Heute gibt es: `tshirt`,
-  `sweater`, `trousers`, `skirt`, `shoes` (mit heller Sohle), `hair_bob` (Bob mit Pony), `hair_bun`
+  `sweater`, `trousers`, `skirt`, `shoes` (mit heller Sohle), `hair_bob` (Bob mit Seitenscheitel), `hair_bun`
   (Dutt), `hair_pigtails` (Zöpfe), `hair_short` (Kurzhaar); seit Schritt 2 (Violettas Gärtner-Outfit)
   `blouse_puff` (Rüschenbluse mit Puffärmeln, Perlmuttknöpfen und Rüschenkragen, nur Frauen),
   `dungarees` (Latzhose mit Brusttasche, Umschlag und Messingknöpfen), `boots_lace` (Schnürstiefel mit
   dunkler Sohle, Schnürsenkeln und Socken), `hair_braids` (zwei geflochtene Zöpfe mit Haarband, nur
-  Frauen), `hat_sun` (Sonnenhut mit breiter Krempe und Band; passt über Bob, Zöpfe, geflochtene Zöpfe
-  und Kurzhaar, nicht über den Dutt). Augenbrauen über **Brow Color** passend zum Haar.
+  Frauen), `hat_sun` (Sonnenhut mit breiter Krempe und Band; passt über Bob, Zöpfe, geflochtene Zöpfe,
+  lang gewellt und Kurzhaar, nicht über den Dutt). Augenbrauen über **Brow Color** passend zum Haar.
   Die Farbe aus dem Outfit gilt für den Stoff; Knöpfe, Bänder, Socken und Schnürsenkel haben eine
   feste Farbe (in der .glb als Farbe je Ecke: Deckkraft 0 = feste Farbe, 0,25 = Metall). Stiefel
   können im Datenblatt eine eigene Sohlenfarbe und -höhe haben. Im Code: `wear(id, farbe)`, `take_off(platz)`, `worn(platz)`; die alten Abkürzungen
@@ -1107,8 +1107,16 @@ Gesicht: `chibi_face.py`).
   `tools/blender/chibi_hair.py`: eine Strähne = Schlüsselpunkte in Kopf-Einheiten, mit „lift“ auf die Kopfhaut gelegt
   (Volumen), ohne frei. Zöpfe aus drei echt verflochtenen Strängen (`braid_strands`), oben breit und zum Gummi hin
   schmaler; die Strähnen vom Kopf laufen in drei Bündeln hinein, je eine läuft ohne Absatz als Zopfstrang weiter
-  (`join_strands`). Bisher so gebaut:
-  `hair_braids` (Violetta).
+  (`join_strands`). Frisuren ohne Scheitel wachsen aus einem Wirbel (`scalp_dir`/`toward`: Richtung vom
+  Schädel-Mittelpunkt). Offene Haare hängen unter dem Kopf gerade nach unten wie mit Schwerkraft (`drape`): nur wo
+  Schultern, Brust oder Rücken im Weg sind, legen sie sich darüber, darunter hängen sie gerade weiter – sie liegen nie
+  am Körper an und werden unten nicht schmaler; neben den Armen vorn davor, hinten dahinter (`arm_corridor`). Wellen
+  wie eine flache Schraube (`add_waves`). Natürlich statt regelmäßig: ein Zufall mit festem Startwert
+  (`np.random.default_rng`, z. B. `BOB_SEED`) gibt jeder Strähne etwas andere Lage, Breite, Länge, Helligkeit und Spitze –
+  bei jedem Bau gleich; links und rechts nie gespiegelt; eine untere Lage schaut unten unregelmäßig hervor. Bisher so
+  gebaut: `hair_braids` (Violetta), `hair_bob` (runder Bob mit tiefem Seitenscheitel ohne Pony, nach einem Foto der
+  Entwicklerin: dicht am Kopf, leicht gewölbt, Spitzen nach innen – `hanging_path(bulge=…, curl=…)`), `hair_long_wavy`
+  (lang gewellt mit Mittelscheitel, nur Frauen).
 - **Muster im Stoff (seit Schritt 3 von `.scratch/outfits`):** Streifen, Karo, Cord, Jeans mit Ziernähten, Rippenstrick,
   Zopfstrick, Streublümchen und Patchwork malt der Shader `assets/shaders/chibi_cloth.gdshader` auf den Stoff. Vorlagen sind
   Datenblätter `data/patterns/<id>.tres` (`ClothPattern`: Art, Farbe A, Farbe B, eigene Grundfarbe, Größe – was die Farben je
