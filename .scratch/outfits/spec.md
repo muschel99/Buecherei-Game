@@ -151,4 +151,13 @@ Später möglich: Zöpfe, Pferdeschwänze und Schals schwingen beim Gehen mit.
     Stirnecken bis zur Wange (die flache Seite zeigt nach vorn); dicke Zöpfe aus drei verflochtenen Strängen
     (etwa 9 cm breit statt 5 cm), Haarband als Ring, Büschel aus vier Strähnen. Haar-Shader matter (seidig statt nass).
     Der Sonnenhut passt sich an das neue Volumen an.
+  - **4d-1 nachgebessert (05.12.2026, Wünsche der Entwicklerin):** „zu viel dunkle Kopfhaut, der Kopf muss flächendeckend
+    mit Strähnen bedeckt sein, kein breiter Ansatz“ und Vergleich mit Fotos/Zeichnungen echter Scheitel: jetzt 16 Strähnen
+    je Seite, die Wurzeln sitzen direkt an der Scheitellinie und steigen dort auf (schmaler Scheitel, Volumen oben),
+    oben eine glatte Haarfläche, die sich nach unten in Strähnen teilt, Breiten unterschiedlich. Vorn kreuzen sich die
+    vordersten Strähnen beider Seiten (gefällt ihr am besten; ein V an der Stirn hat sie verworfen). Zöpfe: üppiger, oben
+    am Kopf etwa 12 cm breit und bis zum Gummi auf gut die Hälfte schmaler („Haare werden nach unten dünner“), die
+    breite geflochtene Seite zeigt auf der Brust nach vorn, klare dicke Glieder; Übergang: die Strähnen vom Kopf laufen
+    in drei Bündeln (Stirn, Scheitel, Nacken) in die drei Zopfstränge, die mittlere jedes Bündels läuft ohne Absatz als
+    Zopfstrang weiter (jeder Strang hat seinen Ursprung am Scheitel); Büschel aus fünf Strähnen.
 - **Nächster Schritt:** 4d-2 – Bob mit Pony und lang gewellt (Strähnen-Baukasten).

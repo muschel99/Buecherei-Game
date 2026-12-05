@@ -83,7 +83,7 @@ def build_garments(octx, arm, gender, hairs, wanted):
     if gender == "female" and (want("hair_braids") or want("hat_sun")):
         # seit Schritt 4d aus Strähnen (chibi_hair): Haube darunter, dann Strähnen und Zöpfe
         cap = B.hair_data("cap", octx["body"], names, grid=0.0085,
-                          field=H.cap_field(octx["body"].chin, front=0.310, half_w=0.165, side=0.175, back=0.110))
+                          field=H.cap_field(octx["body"].chin, front=0.330, half_w=0.165, side=0.175, back=0.110))
         data = H.braids(octx, (cap["P"]["Basis"], cap["faces"]))
         obj = B.piece_object("Hair_braids", data, arm, names, B.principled("hair_braids", G.PREVIEW["hair_braids"], rough=0.45))
         hairs["hair_braids"] = obj

@@ -1101,10 +1101,13 @@ Gesicht: `chibi_face.py`).
   abgeflachter Körper (oben gewölbt, unten flacher), der an der Wurzel aus dem Scheitel, dem Wirbel oder dem
   Haaransatz wächst, über den Kopf fließt und spitz endet – wie bei den geschnitzten Figuren aus Disney Dreamlight
   Valley. Nachbarn liegen übereinander wie Dachziegel, dazwischen bleiben Rillen mit Schatten; darunter eine dünne
-  Haube (am Scheitel schaut keine Kopfhaut durch). Hängende Teile (Zöpfe, lange Haare) halten Abstand zu Kopf, Ohren,
+  Haube. Wie bei echten Haaren sitzen die Wurzeln direkt an der Scheitellinie und steigen dort auf (schmaler Scheitel,
+  Volumen oben); oben ist das Haar eine glatte Fläche, nach unten teilen sich die Strähnen immer deutlicher. Hängende Teile (Zöpfe, lange Haare) halten Abstand zu Kopf, Ohren,
   Hals und Brust (der kräftigen Form) und hängen unten an der Brust statt am Kopf. Gebaut in
   `tools/blender/chibi_hair.py`: eine Strähne = Schlüsselpunkte in Kopf-Einheiten, mit „lift“ auf die Kopfhaut gelegt
-  (Volumen), ohne frei. Zöpfe aus drei echt verflochtenen Strängen (`braid_strands`). Bisher so gebaut:
+  (Volumen), ohne frei. Zöpfe aus drei echt verflochtenen Strängen (`braid_strands`), oben breit und zum Gummi hin
+  schmaler; die Strähnen vom Kopf laufen in drei Bündeln hinein, je eine läuft ohne Absatz als Zopfstrang weiter
+  (`join_strands`). Bisher so gebaut:
   `hair_braids` (Violetta).
 - **Muster im Stoff (seit Schritt 3 von `.scratch/outfits`):** Streifen, Karo, Cord, Jeans mit Ziernähten, Rippenstrick,
   Zopfstrick, Streublümchen und Patchwork malt der Shader `assets/shaders/chibi_cloth.gdshader` auf den Stoff. Vorlagen sind

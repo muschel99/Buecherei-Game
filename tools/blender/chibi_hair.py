@@ -154,7 +154,10 @@ def path_from_keys(head, keys, clear_head=0.010, clear_trunk=0.012, face=None):
             continue
         sel = (arc_k >= key_arc[i]) & (arc_k <= key_arc[i + 1])
         t = (arc_k[sel] - key_arc[i]) / max(key_arc[i + 1] - key_arc[i], 1e-9)
-        lift_v[sel] = (lifts[i] + (lifts[i + 1] - lifts[i]) * smoothstep(0.0, 1.0, t)) * K
+        # vom Scheitel weg steigt das Haar sofort an (wie echte Haare: sie heben sich am Scheitel und fallen dann
+        # zur Seite) – danach weich von Schlüssel zu Schlüssel
+        ease = 1.0 - (1.0 - t) ** 2 if i == 0 else smoothstep(0.0, 1.0, t)
+        lift_v[sel] = (lifts[i] + (lifts[i + 1] - lifts[i]) * ease) * K
         on[sel] = True
     if on.any():
         path[on], _ = head.on_scalp(path[on], lift_v[on])
@@ -201,24 +204,30 @@ def sweep(st):
     side = np.cross(t, out)
     side /= np.maximum(np.linalg.norm(side, axis=1, keepdims=True), 1e-12)
     up = np.cross(side, t)
-    s = np.linspace(0.0, 1.0, n)
-    grow = 0.45 + 0.55 * smoothstep(0.0, st.root, s)
+    arc = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
+    s = arc / max(arc[-1], 1e-9)
+    # an der Wurzel schon fast voll breit (sonst bleibt zwischen den Ansätzen ein breiter Spalt, Wunsch der Entwicklerin:
+    # flächendeckend Strähnen, kein breiter Ansatz)
+    grow = 0.85 + 0.15 * smoothstep(0.0, st.root, s)
     fade = 1.0 - smoothstep(1.0 - st.tip, 1.0, s)
     w = st.width * grow * (st.tip_width + (1.0 - st.tip_width) * fade)
-    h = st.thick * grow * (0.15 + 0.85 * np.sqrt(fade))
+    # an der Wurzel schon kräftig: das Haar steigt am Scheitel auf (kein flacher, breiter Ansatz)
+    h = st.thick * (0.55 + 0.45 * smoothstep(0.0, st.root, s)) * (0.15 + 0.85 * np.sqrt(fade))
     a = np.linspace(0.0, 2.0 * math.pi, RING, endpoint=False)
     ca, sa = np.cos(a), np.sin(a)
     # Querschnitt: Linse, oben gewölbt, unten flacher (liegt auf der Lage darunter)
     x = np.sign(ca) * np.abs(ca) ** 0.8
-    y = np.where(sa > 0, sa, 0.45 * sa)
+    y = np.where(sa > 0, sa, 0.45 * sa)[None, :].repeat(n, axis=0)
+    # wie bei echten Haaren: am Scheitel eine glatte Fläche, nach unten teilen sich die Strähnen immer deutlicher
+    split = smoothstep(st.root * 0.5, st.root * 0.5 + 0.35, s)[:, None]
     if st.lobes == 2:
-        y = np.where(sa > 0, y * (1.0 - 0.28 * np.exp(-(x / 0.22) ** 2)), y)
+        y = np.where(sa[None, :] > 0, y * (1.0 - 0.22 * split * np.exp(-(x[None, :] / 0.22) ** 2)), y)
     verts = (path[:, None, :] + side[:, None, :] * (0.5 * w[:, None, None] * x[None, :, None])
-             + up[:, None, :] * (0.5 * h[:, None, None] * y[None, :, None]))
+             + up[:, None, :] * (0.5 * h[:, None, None] * y[:, :, None]))
     verts = verts.reshape(-1, 3)
-    # Schatten: Ränder und Unterseite dunkler (Rillen zwischen den Strähnen), an der Wurzel dunkler
-    edge = 1.0 - 0.40 * smoothstep(0.50, 1.0, np.abs(ca)) - 0.20 * (sa < 0)
-    shade = (0.72 + 0.28 * smoothstep(0.0, 0.25, s))[:, None] * edge[None, :] * st.shade
+    # Schatten: Ränder und Unterseite dunkler (Rillen zwischen den Strähnen) – am Scheitel kaum, nach unten mehr
+    edge = 1.0 - (0.26 * smoothstep(0.50, 1.0, np.abs(ca)) + 0.14 * (sa < 0))[None, :] * (0.3 + 0.7 * split)
+    shade = edge * st.shade
     faces = []
     for i in range(n - 1):
         for j in range(RING):
@@ -237,24 +246,36 @@ def sweep(st):
     return verts, np.array(faces, np.int64), shade, along
 
 
-def braid_strands(head, path, width, thick, period, taper=0.75, amp_lat=None, amp_dep=None):
+def braid_strands(head, path, width, thick, period, taper=0.55, face=None):
     """Drei verflochtene Stränge entlang path (m): jeder läuft im Querschnitt eine liegende Acht (sin t, sin 2t / 2),
-    um ein Drittel versetzt – so liegt bei jeder Kreuzung einer oben. width/thick = Breite/Dicke eines Strangs."""
+    um ein Drittel versetzt – so liegt bei jeder Kreuzung einer oben. width/thick = Breite/Dicke eines Strangs oben am
+    Kopf; zum Gummi hin werden die Stränge schmaler und dünner (taper = Anteil am Ende, wie echte Haare, die nach unten
+    dünner werden), die Kreuzungen rücken enger zusammen, und am Gummi laufen die drei zusammen. face: wohin die breite,
+    geflochtene Seite unterhalb des Ansatzes zeigt (nach vorn, wenn der Zopf auf der Brust liegt)."""
     path = resample(path, STEP * 0.5)
     t = np.gradient(path, axis=0)
     t /= np.linalg.norm(t, axis=1, keepdims=True)
-    out = outward(head, path)
-    lat = np.cross(t, out)
-    lat /= np.linalg.norm(lat, axis=1, keepdims=True)
     seg = np.linalg.norm(np.diff(path, axis=0), axis=1)
     arc = np.concatenate([[0.0], np.cumsum(seg)])
     u = arc / arc[-1]
+    out = outward(head, path)
+    if face is not None:
+        turn = smoothstep(0.04, 0.30, u)[:, None]
+        out = out * (1.0 - turn) + np.asarray(face, np.float64) / np.linalg.norm(face) * turn
+        out -= t * np.einsum("ij,ij->i", out, t)[:, None]
+        out /= np.linalg.norm(out, axis=1, keepdims=True)
+    lat = np.cross(t, out)
+    lat /= np.linalg.norm(lat, axis=1, keepdims=True)
     scale = 1.0 - (1.0 - taper) * u
-    al = (amp_lat if amp_lat is not None else 0.42 * width) * scale
-    ad = (amp_dep if amp_dep is not None else 0.30 * thick) * scale
+    # Phase: je Kreuzung gleich viel Zopf, gemessen an seiner Breite (unten enger)
+    phase = 2.0 * math.pi * np.concatenate([[0.0], np.cumsum(seg / (period * 0.5 * (scale[1:] + scale[:-1])))])
+    gather = 1.0 - 0.75 * smoothstep(0.78, 1.0, u)     # am Gummi zusammengefasst
+    # die drei Stränge liegen nebeneinander (nicht übereinander): klare, dicke Glieder
+    al = 0.55 * width * scale * gather
+    ad = 0.35 * thick * scale * gather
     strands = []
     for k in range(3):
-        ph = 2.0 * math.pi * arc / period + 2.0 * math.pi * k / 3.0
+        ph = phase + 2.0 * math.pi * k / 3.0
         p = path + lat * (al * np.sin(ph))[:, None] + out * (ad * np.sin(2.0 * ph))[:, None]
         # Lage der flachen Seite: zur Seite gekippt, wohin der Strang gerade läuft (schräge Glieder wie beim Zopf)
         o = out * np.cos(0.5 * np.cos(ph))[:, None] + lat * np.sin(0.5 * np.cos(ph))[:, None]
@@ -262,8 +283,31 @@ def braid_strands(head, path, width, thick, period, taper=0.75, amp_lat=None, am
         tt /= np.linalg.norm(tt, axis=1, keepdims=True)
         o -= tt * np.einsum("ij,ij->i", o, tt)[:, None]
         o /= np.linalg.norm(o, axis=1, keepdims=True)
-        strands.append(Strand(p, width * (0.85 + 0.15 * scale[0]), thick, o, root=0.04, tip=0.04, tip_width=0.7))
+        strands.append(Strand(p, width * scale, thick * scale, o, root=0.04, tip=0.05, tip_width=0.65))
     return strands
+
+
+def join_strands(a, b, blend=0.3):
+    """Strähne a (vom Scheitel) läuft ohne Absatz als Strähne b weiter (Zopfstrang): Weg, Lage, Breite und Dicke gehen
+    über das letzte Stück von a (blend, Anteil von a) in die von b über. Eine Strähne vom Ursprung bis zum Gummi."""
+    path = np.concatenate([a.path, b.path[1:]])
+    arc = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
+    na = len(a.path)
+    len_a, total = arc[na - 1], arc[-1]
+    wb = np.broadcast_to(np.asarray(b.width, np.float64), (len(b.path),))
+    hb = np.broadcast_to(np.asarray(b.thick, np.float64), (len(b.path),))
+    mix = smoothstep(len_a * (1.0 - blend), len_a, arc[:na])
+    width = np.concatenate([a.width * (1.0 - mix) + wb[0] * mix, wb[1:]])
+    thick = np.concatenate([a.thick * (1.0 - mix) + hb[0] * mix, hb[1:]])
+    out = np.concatenate([a.out, b.out[1:]])
+    t = np.gradient(path, axis=0)
+    t /= np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-12)
+    for _ in range(6):
+        out[1:-1] = 0.25 * out[:-2] + 0.5 * out[1:-1] + 0.25 * out[2:]
+    out -= t * np.einsum("ij,ij->i", out, t)[:, None]
+    out /= np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-12)
+    return Strand(path, width, thick, out, root=a.root * len_a / total, tip=b.tip * (total - len_a) / total,
+                  lobes=a.lobes, tip_width=b.tip_width, shade=a.shade)
 
 
 def torus(center, axis, radius, tube, segs=24, sides=8):
@@ -377,22 +421,28 @@ BRAID_TIE = (0.47, 0.57, 0.42)    # Haarband (salbeigrün wie die Latzhose)
 
 # Strähnen vom Scheitel zum Zopfansatz hinter dem Ohr (rechte Kopfseite der Figur = +x; links gespiegelt):
 # je Zeile u (0 = vorn an der Stirn, 1 = hinten am Wirbel, darüber hinaus der Nacken) die Schlüssel
-# Wurzel am Scheitel, drei Punkte auf dem Kopf (x, y, z, lift) – alle in Kopf-Einheiten.
+# Wurzel am Scheitel, drei Punkte auf dem Kopf (x, y, z, lift) – alle in Kopf-Einheiten. Die Wurzel liegt direkt an der
+# Scheitellinie, ihre Unterseite auf der Kopfhaut: das Haar steigt dort auf (schmaler Scheitel wie bei echten Haaren).
 BRAID_ROWS = [
-    (0.00, [(0.010, -0.092, 0.390, 0.000), (0.105, -0.112, 0.358, 0.036), (0.182, -0.066, 0.272, 0.034),
+    (0.00, [(0.003, -0.092, 0.390, 0.011), (0.105, -0.112, 0.358, 0.036), (0.182, -0.066, 0.272, 0.034),
             (0.206, 0.000, 0.200, 0.026)]),
-    (0.30, [(0.010, -0.040, 0.410, 0.000), (0.112, -0.046, 0.380, 0.038), (0.188, 0.000, 0.292, 0.034),
+    (0.30, [(0.003, -0.040, 0.410, 0.011), (0.112, -0.046, 0.380, 0.038), (0.188, 0.000, 0.292, 0.034),
             (0.205, 0.048, 0.206, 0.024)]),
-    (0.65, [(0.010, 0.055, 0.405, 0.000), (0.115, 0.072, 0.372, 0.036), (0.176, 0.106, 0.276, 0.030),
+    (0.65, [(0.003, 0.055, 0.405, 0.011), (0.115, 0.072, 0.372, 0.036), (0.176, 0.106, 0.276, 0.030),
             (0.182, 0.116, 0.190, 0.022)]),
-    (1.00, [(0.010, 0.150, 0.350, 0.000), (0.080, 0.190, 0.292, 0.030), (0.130, 0.190, 0.202, 0.026),
+    (1.00, [(0.003, 0.150, 0.350, 0.011), (0.080, 0.190, 0.292, 0.030), (0.130, 0.190, 0.202, 0.026),
             (0.165, 0.150, 0.146, 0.018)]),
-    (1.20, [(0.010, 0.195, 0.255, 0.000), (0.060, 0.205, 0.200, 0.020), (0.120, 0.182, 0.150, 0.018),
+    (1.20, [(0.003, 0.195, 0.255, 0.011), (0.060, 0.205, 0.200, 0.020), (0.120, 0.182, 0.150, 0.018),
             (0.160, 0.142, 0.126, 0.014)]),
-    (1.40, [(0.010, 0.172, 0.150, 0.000), (0.060, 0.176, 0.132, 0.016), (0.110, 0.156, 0.116, 0.014),
+    (1.40, [(0.003, 0.172, 0.150, 0.011), (0.060, 0.176, 0.132, 0.016), (0.110, 0.156, 0.116, 0.014),
             (0.150, 0.126, 0.110, 0.012)]),
 ]
 BRAID_START = (0.180, 0.088, 0.118)    # Zopfansatz hinter dem Ohr (Kopf-Einheiten)
+BRAID_WIDTH = 0.058     # Breite eines Zopfstrangs oben am Kopf (m) – der ganze Zopf ist dort etwa 12 cm breit
+BRAID_THICK = 0.040     # Dicke eines Zopfstrangs oben (m)
+BRAID_TAPER = 0.55      # so viel ist am Gummi davon übrig (Haare werden nach unten dünner)
+BRAID_PERIOD = 0.150    # Länge einer ganzen Runde eines Strangs oben (m), unten entsprechend kürzer
+BRAID_VARY = (1.0, 0.86, 1.14, 0.93, 1.2, 0.9, 1.06, 0.84, 1.16, 0.96, 0.9, 1.1, 0.95, 1.08, 0.88, 1.02)  # Breiten
 
 
 def rows_at(rows, u):
@@ -415,64 +465,92 @@ def braids(ctx, cap):
     for s in (1, -1):
         mirror = np.array((s, 1.0, 1.0))
         start = head.m(np.array(BRAID_START) * mirror)
-        for i, u in enumerate(np.linspace(0.0, 1.4, 11)):
-            keys = rows_at(BRAID_ROWS, u)
-            # abwechselnd etwas höher: benachbarte Strähnen liegen übereinander wie Dachziegel (Stufe, Schatten)
-            kk = [(row[:3] * mirror, row[3] * (1.0 + 0.12 * (i % 2)) + 0.004 * max(0.0, 1.0 - u)) for row in keys]
-            kk.append((np.array(BRAID_START) * mirror, None))
-            path, out = path_from_keys(head, kk)
-            path[-1] = start
-            strands.append(Strand(path, 0.082 * K, 0.036 * K, out, root=0.10, tip=0.18, tip_width=0.45,
-                                  lobes=2 if u < 1.05 else 1))
-        # Vorhang vorn: zwei Strähnen vom Scheitel über die Ecken der Stirn, an der Schläfe vorbei und vor dem Ohr bis
-        # zur Wange (rahmen das Gesicht; die flache Seite unten zeigt nach vorn)
-        # (drei Strähnen, unterschiedlich lang: die vorderste endet an der Wange, die mittlere am Kinn, die hintere
-        # dazwischen)
-        for kk, w in (
-            ([((0.005 * s, -0.146, 0.342), 0.000), ((0.052 * s, -0.182, 0.302), 0.040), ((0.118 * s, -0.170, 0.266), 0.040),
-              ((0.172 * s, -0.130, 0.226), 0.032), ((0.192 * s, -0.124, 0.168), None), ((0.190 * s, -0.114, 0.118), None),
-              ((0.176 * s, -0.104, 0.090), None)], 0.060),
-            ([((0.006 * s, -0.126, 0.364), 0.000), ((0.075 * s, -0.166, 0.328), 0.046), ((0.150 * s, -0.150, 0.276), 0.044),
-              ((0.196 * s, -0.096, 0.214), 0.034), ((0.208 * s, -0.096, 0.146), None), ((0.200 * s, -0.086, 0.078), None),
-              ((0.184 * s, -0.076, 0.036), None)], 0.064),
-            ([((0.008 * s, -0.100, 0.386), 0.000), ((0.095 * s, -0.134, 0.356), 0.050), ((0.176 * s, -0.112, 0.286), 0.046),
-              ((0.212 * s, -0.050, 0.212), 0.034), ((0.218 * s, -0.052, 0.140), None), ((0.210 * s, -0.044, 0.096), None),
-              ((0.198 * s, -0.036, 0.066), None)], 0.068)):
-            path, out = path_from_keys(head, kk, clear_head=0.014, face=(0.35 * s, -1.0, 0.0))
-            strands.append(Strand(path, w * K, 0.034 * K, out, root=0.10, tip=0.30, lobes=2))
-        # Zopf: Ansatz hinter dem Ohr, unter dem Ohr nach vorn, über die Schulter auf die Brust
+        # Zopf: Ansatz hinter dem Ohr, unter dem Ohr nach vorn, über die Schulter auf die Brust; Abstand zu Kopf und
+        # Körper = halbe Dicke des Zopfs (oben dick, unten dünner – er liegt auf, schwebt nicht)
         keys = [start, head.m((0.190 * s, 0.040, -0.020)),
                 np.array([s * 0.150 * k_body, -0.05, b.chin - 0.24 * b.T]),
                 np.array([s * 0.120 * k_body, -0.12, b.chin - 0.42 * b.T]),
                 np.array([s * 0.110 * k_body, -0.14, b.chin - 0.56 * b.T])]
-        center = head.keep_out(resample(catmull(keys, STEP * 0.5), STEP * 0.5), 0.040, 0.034, fixed=1)
+        center = resample(catmull(keys, STEP * 0.5), STEP * 0.5)
+        seg = np.linalg.norm(np.diff(center, axis=0), axis=1)
+        arc = np.concatenate([[0.0], np.cumsum(seg)])
+        half = 0.8 * BRAID_THICK * (1.0 - (1.0 - BRAID_TAPER) * arc / arc[-1])
+        # auch der Ansatz selbst hält Abstand (sonst knickt der dicke Zopf gleich am Anfang nach außen – Kringel)
+        center = head.keep_out(center, half + 0.006, half + 0.004, fixed=0)
         seg = np.linalg.norm(np.diff(center, axis=0), axis=1)
         arc = np.concatenate([[0.0], np.cumsum(seg)])
         tie_a = arc[-1] - 0.055
         braid_path = center[arc <= tie_a]
-        strands += braid_strands(head, braid_path, 0.052, 0.032, period=0.105, taper=0.78)
-        # Haarband und Büschel darunter (die Stränge laufen in das Band hinein)
+        braid = braid_strands(head, braid_path, BRAID_WIDTH, BRAID_THICK, BRAID_PERIOD, taper=BRAID_TAPER,
+                              face=(0.3 * s, -1.0, 0.0))
+        # Anfänge der drei Stränge von vorn nach hinten: die Strähnen vom Kopf laufen in drei Bündeln hinein (vorn die
+        # von der Stirn, in der Mitte die vom Scheitel, hinten die aus dem Nacken) – wie beim Flechten. Die mittlere
+        # Strähne jedes Bündels läuft ohne Absatz als Zopfstrang weiter, die anderen laufen spitz in ihn hinein.
+        firsts = sorted(braid, key=lambda st: st.path[0][1])
+        rows_u = np.linspace(0.0, 1.4, 16)
+        bundle = np.minimum((rows_u / 1.4 * 3.0).astype(int), 2)
+        leads = {kb: np.flatnonzero(bundle == kb)[len(np.flatnonzero(bundle == kb)) // 2] for kb in range(3)}
+        for i, u in enumerate(rows_u):
+            keys = rows_at(BRAID_ROWS, u)
+            # abwechselnd etwas höher: benachbarte Strähnen liegen übereinander wie Dachziegel (Stufe, Schatten) – erst
+            # ein Stück weg vom Scheitel, an der Linie selbst liegen alle gleich (sauberer Strich)
+            kk = [(row[:3] * mirror, row[3] * (1.0 + 0.12 * (i % 2) * min(j, 2) / 2)
+                   + (0.004 * max(0.0, 1.0 - u) if j else 0.0)) for j, row in enumerate(keys)]
+            target = firsts[bundle[i]]
+            into = target.path
+            lead = i == leads[bundle[i]]
+            # Ende: am Anfang des Strangs (die mittlere läuft dort weiter – sie kommt schon in seiner Richtung an, kein
+            # Knick) bzw. ein Stück in ihn hinein (läuft spitz aus)
+            for q in (into[0], into[6]):
+                kk.append(((q - np.array((0.0, 0.0, b.chin))) / K, None))
+            path, out = path_from_keys(head, kk)
+            path[-1] = into[6]
+            if lead:
+                cut = len(path) - 1 - int(np.argmin(np.linalg.norm(path[::-1] - into[0], axis=1)))
+                path, out = path[:cut + 1].copy(), out[:cut + 1].copy()
+                path[-1] = into[0]
+            vary = BRAID_VARY[i % len(BRAID_VARY)]
+            st = Strand(path, 0.082 * K * vary, 0.036 * K * (0.6 + 0.4 * vary), out, root=0.10, tip=0.22,
+                        tip_width=0.25, lobes=2 if u < 1.05 else 1)
+            strands.append(join_strands(st, target) if lead else st)
+        # Vorhang vorn: drei Strähnen vom Scheitel über die Ecken der Stirn, an der Schläfe vorbei und vor dem Ohr bis
+        # zur Wange (rahmen das Gesicht; die flache Seite unten zeigt nach vorn), unterschiedlich lang: die vorderste
+        # endet an der Wange, die mittlere am Kinn, die hintere dazwischen
+        for kk, w in (
+            ([((0.003 * s, -0.146, 0.342), 0.011), ((0.052 * s, -0.182, 0.302), 0.040), ((0.118 * s, -0.170, 0.266), 0.040),
+              ((0.172 * s, -0.130, 0.226), 0.032), ((0.192 * s, -0.124, 0.168), None), ((0.190 * s, -0.114, 0.118), None),
+              ((0.176 * s, -0.104, 0.090), None)], 0.060),
+            ([((0.003 * s, -0.126, 0.364), 0.011), ((0.075 * s, -0.166, 0.328), 0.046), ((0.150 * s, -0.150, 0.276), 0.044),
+              ((0.196 * s, -0.096, 0.214), 0.034), ((0.208 * s, -0.096, 0.146), None), ((0.200 * s, -0.086, 0.078), None),
+              ((0.184 * s, -0.076, 0.036), None)], 0.064),
+            ([((0.003 * s, -0.100, 0.386), 0.011), ((0.095 * s, -0.134, 0.356), 0.050), ((0.176 * s, -0.112, 0.286), 0.046),
+              ((0.212 * s, -0.050, 0.212), 0.034), ((0.218 * s, -0.052, 0.140), None), ((0.210 * s, -0.044, 0.096), None),
+              ((0.198 * s, -0.036, 0.066), None)], 0.068)):
+            path, out = path_from_keys(head, kk, clear_head=0.014, face=(0.35 * s, -1.0, 0.0))
+            strands.append(Strand(path, w * K, 0.034 * K, out, root=0.10, tip=0.30, lobes=2))
+        # Haarband um die zusammengefassten Stränge und ein volles Büschel darunter
         tc = braid_path[-1]
         tt = braid_path[-1] - braid_path[-3]
         tt /= np.linalg.norm(tt)
-        v, f = torus(tc + tt * 0.002, tt, 0.020, 0.0085)
+        r_tie = 0.5 * BRAID_WIDTH * BRAID_TAPER * 0.8 + 0.006
+        v, f = torus(tc + tt * 0.002, tt, r_tie, 0.0095)
         from chibi_garments import fixed
         solids.append((v, f, fixed(BRAID_TIE), 0.9))
         ties.append((tc, tt))
         e1 = np.cross(tt, np.array([0.0, 0.0, 1.0]) if abs(tt[2]) < 0.9 else np.array([1.0, 0.0, 0.0]))
         e1 /= np.linalg.norm(e1)
         e2 = np.cross(tt, e1)
-        for i in range(4):
-            a = 2.0 * math.pi * (i + 0.15) / 4
+        for i in range(5):
+            a = 2.0 * math.pi * (i + 0.15) / 5
             d = e1 * math.cos(a) + e2 * math.sin(a)
             curl = np.cross(tt, d)
-            pts = [tc - tt * 0.008 + d * 0.005, tc + tt * 0.024 + d * 0.014, tc + tt * 0.052 + d * 0.018 + curl * 0.006,
-                   tc + tt * 0.072 + d * 0.016 + curl * 0.014]
+            pts = [tc - tt * 0.010 + d * 0.006, tc + tt * 0.022 + d * 0.017, tc + tt * 0.052 + d * 0.022 + curl * 0.006,
+                   tc + tt * 0.076 + d * 0.019 + curl * 0.015]
             path = resample(catmull(pts, STEP * 0.4), STEP * 0.6)
             o = np.tile(d, (len(path), 1))
-            strands.append(Strand(path, 0.040, 0.020, o, root=0.05, tip=0.55))
+            strands.append(Strand(path, 0.036, 0.022, o, root=0.05, tip=0.55))
     v_cap, f_cap = cap
-    solids.append((v_cap, f_cap, None, 0.70))
+    solids.append((v_cap, f_cap, None, 0.85))
     V, F, shade, color = assemble(strands, solids)
     return finish(ctx, V, F, shade, color, ties)
 
@@ -489,5 +567,5 @@ def finish(ctx, V, F, shade, color, ties=()):
     chest = smoothstep(b.chin - 0.02, b.chin - 0.13, V[:, 2])
     W[:, names.index("Head")] = 1.0 - chest
     W[:, names.index("UpperChest")] = chest
-    return {"P": {"Basis": V}, "faces": F, "W": W, "ao": np.clip(shade * (0.45 + 0.55 * ao), 0.2, 1.0),
+    return {"P": {"Basis": V}, "faces": F, "W": W, "ao": np.clip(shade * (0.62 + 0.38 * ao), 0.45, 1.0),
             "height": V[:, 2], "color": color}

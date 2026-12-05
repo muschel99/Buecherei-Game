@@ -2187,7 +2187,9 @@ Testrunde nach Zettel 04: Zauber und Funke (Gespräch, sie ist sich noch nicht s
       - [ ] 4d – Frisuren aus Strähnen (Wunsch: viel Volumen, dicke Strähnen wie Disney Dreamlight Valley, jede mit
         Ursprung am Scheitel oder Haaransatz):
         - [x] 4d-1 – Strähnen-Baukasten (`chibi_hair.py`) und Violetta neu: Mittelscheitel, Vorhang-Strähnen über die
-          Stirnecken bis zur Wange, dicke Zöpfe aus drei verflochtenen Strängen; Haare matter
+          Stirnecken bis zur Wange, dicke Zöpfe aus drei verflochtenen Strängen; Haare matter; nachgebessert: Kopf
+          flächendeckend mit Strähnen, schmaler Scheitel mit Volumen, Zöpfe üppiger (oben breit, zum Gummi schmaler),
+          Strähnen vom Kopf laufen ohne Absatz in die Zopfstränge
         - [ ] 4d-2 – Bob mit Pony, lang gewellt · 4d-3 – Halboffen mit Schleife, Messy Bun · 4d-4 – alte
           Passanten-Frisuren im neuen Stil
       - [ ] 4e – Strickjacke als neue Schicht · 4f – Passanten
