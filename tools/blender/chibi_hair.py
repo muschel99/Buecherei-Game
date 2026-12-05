@@ -322,6 +322,31 @@ def join_strands(a, b, blend=0.3):
                   lobes=a.lobes, tip_width=b.tip_width, shade=a.shade)
 
 
+def ellipsoid(center, axes, radii, rings=10, segs=16):
+    """Geschlossenes Ellipsoid aus Vierecken (Kern eines Dutts): axes = drei Richtungen, radii = Halbmesser; an den
+    Polen Vierecke aus Mittelpunkt und drei Randecken (wie die Kappen der Strähnen)."""
+    a, b, c = (np.asarray(x, np.float64) for x in axes)
+    verts = []
+    for i in range(1, rings):
+        th = math.pi * i / rings
+        for j in range(segs):
+            ph = 2.0 * math.pi * j / segs
+            verts.append(center + a * radii[0] * math.sin(th) * math.cos(ph) + b * radii[1] * math.sin(th) * math.sin(ph)
+                         + c * radii[2] * math.cos(th))
+    faces = []
+    for i in range(rings - 2):
+        for j in range(segs):
+            j2 = (j + 1) % segs
+            faces.append([i * segs + j, (i + 1) * segs + j, (i + 1) * segs + j2, i * segs + j2])
+    top, bot = len(verts), len(verts) + 1
+    verts += [center + c * radii[2], center - c * radii[2]]
+    last = (rings - 2) * segs
+    for j in range(0, segs, 2):
+        faces.append([top, j, (j + 1) % segs, (j + 2) % segs])
+        faces.append([bot, last + (j + 2) % segs, last + (j + 1) % segs, last + j])
+    return np.array(verts), np.array(faces, np.int64)[:, ::-1].copy()     # Umlaufsinn wie sweep und torus
+
+
 def torus(center, axis, radius, tube, segs=24, sides=8):
     """Ring (Haargummi) aus Vierecken."""
     a = axis / np.linalg.norm(axis)
@@ -911,6 +936,54 @@ def add_waves(head, path, start, amp, length, phase, clear_trunk):
     return p, outward(head, p)
 
 
+def wavy_strand(head, b, keys, d_e, lane, i, width, clear_head=0.012, face=None, tip=0.16):
+    """Offene, gewellte Strähne (lang gewellt, halboffen): aus Kopf-Schlüsseln (bis zur breitesten Stelle d_e), unter
+    dem Kopf mit etwas Volumen nach außen, dann gerade nach unten hängend (vorn vor der Schulter, hinten dahinter) bis
+    zur Länge der Frisur; Wellen ab Wangenhöhe, nach unten dünner."""
+    layer = 0.012 + 0.008 * (i % 3)          # übereinander, nicht ineinander
+    e = head_radius(d_e, 0.070 if lane == "front" else 0.050)
+    under = head.m(np.array((e[0] * 1.02, e[1], 0.030)))
+    under[2] = b.chin - 0.09 * b.T
+    under = arm_corridor(b, under, lane)      # schon neben den Armen: gleich auf der richtigen Seite
+    keys = keys + [((under - np.array((0.0, 0.0, b.chin))) / K, None)]
+    end = WAVY_FRONT_END - 0.03 * (i % 3) if lane == "front" else WAVY_BACK_END - 0.04 * (i % 3)
+    path, out, _ = hanging_path(head, b, keys, b.chin - end * b.T, lane, clear_head=clear_head,
+                                clear_trunk=layer, face=face)
+    # Wellen ab Wangenhöhe (wie bei echtem welligem Haar schon neben dem Gesicht)
+    start = int(np.argmax(path[:, 2] < head.m(np.array((0.0, 0.0, WAVY_WAVE_FROM)))[2]))
+    path, out = add_waves(head, path, start, WAVY_AMP, WAVY_LENGTH, 0.55 * i + (0.4 if lane == "back" else 0.0),
+                          layer)
+    if face is not None:
+        out = turn_flat(path, out, face, below_face(head, path))
+    arc = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
+    w = width * (1.0 - 0.30 * smoothstep(0.35, 1.0, arc / arc[-1]))     # nach unten dünner
+    v = BRAID_VARY[i % len(BRAID_VARY)]
+    return Strand(path, w * v, 0.036 * K * (0.6 + 0.4 * v), out, root=0.06, tip=tip, tip_width=0.3, lobes=2)
+
+
+# Vorhang vorn (lang gewellt, halboffen): drei Strähnen je Seite vom Scheitel über die Stirnecken, vor dem Ohr vorbei,
+# innen auf die Brust – Schlüssel (x, y, z, lift) für die Seite +x, Breite
+WAVY_CURTAIN = (
+    ([((0.003, -0.146, 0.342), 0.011), ((0.052, -0.182, 0.302), 0.040), ((0.118, -0.170, 0.266), 0.040),
+      ((0.172, -0.130, 0.226), 0.032)], 0.062),
+    ([((0.003, -0.126, 0.364), 0.011), ((0.075, -0.166, 0.328), 0.046), ((0.150, -0.150, 0.276), 0.044),
+      ((0.196, -0.096, 0.214), 0.034)], 0.066),
+    ([((0.003, -0.100, 0.386), 0.011), ((0.095, -0.134, 0.356), 0.050), ((0.176, -0.112, 0.286), 0.046),
+      ((0.212, -0.050, 0.212), 0.034)], 0.070))
+
+
+def curtain_strands(head, b, s):
+    """Der Vorhang vorn auf der Seite s (+1/-1)."""
+    mirror = np.array((s, 1.0, 1.0))
+    out = []
+    for j, (kk, w) in enumerate(WAVY_CURTAIN):
+        keys = [(np.array(p) * mirror, lift) for p, lift in kk]
+        d_e = np.array(kk[-1][0]) * mirror - CRANIUM_C
+        d_e /= np.linalg.norm(d_e)
+        out.append(wavy_strand(head, b, keys, d_e, "front", 30 + j, w * K, clear_head=0.014, face=(0.35 * s, -1.0, 0.0)))
+    return out
+
+
 def long_wavy(ctx, cap):
     """Lange, gewellte Haare mit Mittelscheitel bis zur Brust: vom Scheitel über die Seiten, ab der breitesten Stelle
     des Kopfs frei hängend – vorn über die Schulter auf die Brust, hinten über den Rücken (zwischen Hals und Arm, so
@@ -924,28 +997,7 @@ def long_wavy(ctx, cap):
         mirror = np.array((s, 1.0, 1.0))
 
         def hang(keys, d_e, lane, i, width, clear_head=0.012, face=None, tip=0.16):
-            """Strähne aus Kopf-Schlüsseln (bis zur breitesten Stelle d_e), unter dem Kopf mit etwas Volumen nach außen,
-            dann gerade nach unten hängend (vorn vor der Schulter, hinten dahinter) bis zur Länge der Frisur."""
-            layer = 0.012 + 0.008 * (i % 3)          # übereinander, nicht ineinander
-            e = head_radius(d_e, 0.070 if lane == "front" else 0.050)
-            under = head.m(np.array((e[0] * 1.02, e[1], 0.030)))
-            under[2] = b.chin - 0.09 * b.T
-            under = arm_corridor(b, under, lane)      # schon neben den Armen: gleich auf der richtigen Seite
-            keys = keys + [((under - np.array((0.0, 0.0, b.chin))) / K, None)]
-            end = WAVY_FRONT_END - 0.03 * (i % 3) if lane == "front" else WAVY_BACK_END - 0.04 * (i % 3)
-            path, out, _ = hanging_path(head, b, keys, b.chin - end * b.T, lane, clear_head=clear_head,
-                                        clear_trunk=layer, face=face)
-            # Wellen ab Wangenhöhe (wie bei echtem welligem Haar schon neben dem Gesicht)
-            start = int(np.argmax(path[:, 2] < head.m(np.array((0.0, 0.0, WAVY_WAVE_FROM)))[2]))
-            path, out = add_waves(head, path, start, WAVY_AMP, WAVY_LENGTH, 0.55 * i + (0.4 if lane == "back" else 0.0),
-                                  layer)
-            if face is not None:
-                out = turn_flat(path, out, face, below_face(head, path))
-            arc = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
-            w = width * (1.0 - 0.30 * smoothstep(0.35, 1.0, arc / arc[-1]))     # nach unten dünner
-            v = BRAID_VARY[i % len(BRAID_VARY)]
-            strands.append(Strand(path, w * v, 0.036 * K * (0.6 + 0.4 * v), out, root=0.06, tip=tip, tip_width=0.3,
-                                  lobes=2))
+            strands.append(wavy_strand(head, b, keys, d_e, lane, i, width, clear_head, face, tip))
 
         # vom Scheitel: über die Seite bis zur breitesten Stelle (vorn an der Schläfe, hinten hinter dem Ohr); vorn
         # liegen die vorderen innen auf der Brust, die hinteren außen an der Schulter, hinten umgekehrt
@@ -970,19 +1022,351 @@ def long_wavy(ctx, cap):
             keys = [(toward(slerp(d_c, d_e, 0.06)), 0.011), (toward(d_m), 0.050), (toward(d_e), 0.042)]
             hang(keys, d_e, "back", WAVY_ROWS + j, 0.082 * K)
         # Vorhang vorn: drei Strähnen vom Scheitel über die Stirnecken, vor dem Ohr vorbei, innen auf die Brust
-        for j, (kk, w) in enumerate((
-            ([((0.003, -0.146, 0.342), 0.011), ((0.052, -0.182, 0.302), 0.040), ((0.118, -0.170, 0.266), 0.040),
-              ((0.172, -0.130, 0.226), 0.032)], 0.062),
-            ([((0.003, -0.126, 0.364), 0.011), ((0.075, -0.166, 0.328), 0.046), ((0.150, -0.150, 0.276), 0.044),
-              ((0.196, -0.096, 0.214), 0.034)], 0.066),
-            ([((0.003, -0.100, 0.386), 0.011), ((0.095, -0.134, 0.356), 0.050), ((0.176, -0.112, 0.286), 0.046),
-              ((0.212, -0.050, 0.212), 0.034)], 0.070))):
-            keys = [(np.array(p) * mirror, lift) for p, lift in kk]
-            d_e = np.array(kk[-1][0]) * mirror - CRANIUM_C
-            d_e /= np.linalg.norm(d_e)
-            hang(keys, d_e, "front", 30 + j, w * K, clear_head=0.014, face=(0.35 * s, -1.0, 0.0))
+        strands.extend(curtain_strands(head, b, s))
     v_cap, f_cap = cap
     V, F, shade, color = assemble(strands, [(v_cap, f_cap, None, 0.85)])
+    return finish(ctx, V, F, shade, color)
+
+
+# ---------------------------------------------------------------------------------------------
+# Halboffen mit Schleife (hair_half_up, seit Schritt 4d-3)
+# ---------------------------------------------------------------------------------------------
+
+HALF_TIE = (180.0, 18.0)      # Sammelpunkt am Hinterkopf (Richtung wie scalp_dir): hier läuft das Deckhaar zusammen
+HALF_SECTION = ((60.0, 10.0), (110.0, 8.0), (176.0, 8.0))     # Trennlinie Deckhaar/offenes Haar: (Winkel, Höhe in Grad)
+HALF_TOP_N = 8                # Deckhaar je Seite vom Scheitel zum Sammelpunkt
+# Wegpunkte des Deckhaars je Lage am Scheitel u (0 = vorn, 1 = hinten): (u, Winkel, Höhe in Grad) – vorn tief über die
+# Schläfe, hinten über den Oberkopf; ab HALF_TUFT_FROM laufen die Strähnen unter der Schleife weiter ins Büschel
+HALF_WAY = ((0.0, 84.0, 20.0), (0.35, 112.0, 26.0), (0.55, 140.0, 40.0), (0.75, 158.0, 46.0), (0.90, 166.0, 44.0))
+HALF_TUFT_FROM = 0.5
+HALF_TOP_TO = 0.84            # so weit nach hinten am Scheitel; dahinter liegen die Mittelsträhnen
+HALF_CENTER = ((0.91, -0.010), (0.99, 0.013))   # Mittelsträhnen vom Ende des Scheitels gerade zur Schleife (u, x)
+HALF_TEMPLE_N = 3             # dazu je Seite vom Haaransatz an der Schläfe über dem Ohr nach hinten
+HALF_LOWER_N = 9              # offenes Haar je Seite unter der Trennlinie
+HALF_TAIL_END = 0.36          # so weit hängt das Büschel (Anteil des Rumpfs unter dem Kinn)
+HALF_SEED = 5                 # Zufall mit festem Startwert (natürlich, aber bei jedem Bau gleich)
+BOW_COLOR = (0.58, 0.22, 0.24)   # Schleife: warmes Weinrot (Herbstfarben der Vorlagen)
+BOW_SIZE = 0.064              # Schleife: halbe Breite (m)
+BOW_LIFT = 0.074              # Schleife: Abstand von der Kopfhaut (m) – liegt auf dem zusammengefassten Haar
+
+
+def half_up(ctx, cap):
+    """Halboffen mit Schleife (Übersichtsblatt „half up half down“ und „ribbon“): Mittelscheitel und Vorhang vorn wie
+    bei lang gewellt; das Deckhaar läuft fächerförmig vom Scheitel zum Sammelpunkt am Hinterkopf – die vorderen
+    Strähnen tief über die Schläfe, die hinteren direkt über den Oberkopf (so kreuzt keine die andere) –, darunter
+    vom Haaransatz an der Schläfe über den Ohren nach hinten. Am Sammelpunkt hält es eine Schleife (Knoten, zwei
+    gefüllte Schlaufen, zwei Bandenden – feste Farbe), darunter fällt ein Büschel über das offene Haar. Das Haar unter
+    der Trennlinie hängt offen und gewellt über Schultern und Rücken (wavy_strand). cap = Haube aus cap_field."""
+    from chibi_garments import fixed
+    b = ctx["body"]
+    head = Head(b, ctx["bodies"]["fat"])
+    rng = np.random.default_rng(HALF_SEED)
+    strands, solids = [], []
+    dT = scalp_dir(*HALF_TIE)
+
+    def direction(q):
+        d = np.asarray(q, np.float64) - CRANIUM_C
+        return d / np.linalg.norm(d)
+
+    def section(th):
+        return float(np.interp(th, [x[0] for x in HALF_SECTION], [x[1] for x in HALF_SECTION]))
+
+    def arc_keys(r, w_dir, e_dir, lifts):
+        # weicher Bogen vom Scheitelpunkt r über den Wegpunkt w_dir zum Ende e_dir (Bézier auf der Kugel, läuft genau
+        # durch w_dir) – sonst knickt die Strähne am Wegpunkt und die Strähnen beider Seiten zeichnen Rauten
+        d_r = direction(r)
+        c = 2.0 * w_dir - 0.5 * (d_r + e_dir)
+        keys = [(r, lifts[0])]
+        for t, lift in zip(np.linspace(0.0, 1.0, len(lifts))[1:], lifts[1:]):
+            q = (1.0 - t) ** 2 * d_r + 2.0 * t * (1.0 - t) * c + t ** 2 * e_dir
+            keys.append((toward(q / np.linalg.norm(q)), lift))
+        return keys
+
+    def gathered(keys, width, thick):
+        # Deckhaar, das an der Schleife endet: die Spitze taucht unter die Schlaufe
+        path, out = path_from_keys(head, keys)
+        strands.append(Strand(path, width * rng.uniform(0.88, 1.12), thick * rng.uniform(0.9, 1.05), out, root=0.10,
+                              tip=0.25, tip_width=0.5, lobes=2, root_width=0.75, shade=rng.uniform(0.90, 1.0)))
+
+    def tuft(keys, k):
+        # Deckhaar, das unter dem Knoten weiter ins Büschel läuft: dort schmal zusammengefasst, darunter wieder etwas
+        # breiter, frei über dem offenen Haar hängend und gewellt wie dieses
+        path, out, _ = hanging_path(head, b, keys, b.chin - (HALF_TAIL_END - 0.04 * (k % 2)) * b.T, clear_head=0.072,
+                                    clear_trunk=0.050)
+        start = int(np.argmax(path[:, 2] < head.m(np.array((0.0, 0.0, 0.16)))[2]))
+        if 0 < start < len(path) - 3:
+            path, out = add_waves(head, path, start, 0.8 * WAVY_AMP, WAVY_LENGTH, 1.3 * k, 0.050)
+        tie = int(np.argmin(np.linalg.norm(path - head.m(toward(dT)), axis=1)))
+        arc = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
+        pinch = np.exp(-((arc - arc[tie]) / 0.05) ** 2)           # am Knoten zusammengefasst
+        w = 0.088 * K * rng.uniform(0.92, 1.08) * (1.0 - 0.55 * pinch) * (1.0 - 0.25 * smoothstep(arc[tie], arc[-1], arc))
+        strands.append(Strand(path, w, 0.042 * K * (1.0 - 0.35 * pinch), out, root=0.06, tip=0.12, tip_width=0.35,
+                              lobes=2, root_width=0.75, shade=rng.uniform(0.9, 1.0)))
+
+    for s in (1, -1):
+        mirror = np.array((s, 1.0, 1.0))
+        # offenes Haar unter der Trennlinie: hängt gewellt über Schultern und Rücken (wie lang gewellt); die Wurzeln
+        # liegen unter dem Deckhaar
+        for i, th in enumerate(spread(rng, 62.0, 174.0, HALF_LOWER_N, 0.25)):
+            d_r = scalp_dir(s * th, section(th) - 4.0)
+            d_e = scalp_dir(s * (th + rng.uniform(-3.0, 3.0)), -12.0 if th < 150.0 else -18.0)
+            keys = [(toward(d_r), 0.011), (toward(slerp(d_r, d_e, 0.5)), 0.016), (toward(d_e), 0.030)]
+            lane = "front" if th < 92.0 or (th < 112.0 and i % 2 == 0) else "back"
+            strands.append(wavy_strand(head, b, keys, d_e, lane, i + (0 if s > 0 else 7), 0.084 * K))
+        # Vorhang vorn (rahmt das Gesicht)
+        strands.extend(curtain_strands(head, b, s))
+        # Deckhaar vom Scheitel über den Wegpunkt zum Sammelpunkt: die vorderen von der Seite (enden unter der
+        # Schlaufe), die hinteren von oben (laufen weiter ins Büschel, außen die seitlicheren – so kreuzt sich nichts)
+        for k, u in enumerate(spread(rng, 0.04, HALF_TOP_TO, HALF_TOP_N, 0.25)):
+            # Wurzeln nicht über die Mitte (hinten laufen die Strähnen eher nach hinten, ihre Breite läge quer darüber)
+            r = part_point(u) * mirror + np.array(((0.006 + 0.012 * smoothstep(0.3, 0.8, u)) * s, 0.0, 0.0))
+            th = float(np.interp(u, [x[0] for x in HALF_WAY], [x[1] for x in HALF_WAY]))
+            el = float(np.interp(u, [x[0] for x in HALF_WAY], [x[2] for x in HALF_WAY]))
+            w_dir = scalp_dir(s * th, el)
+            if u < HALF_TUFT_FROM:
+                e_dir = scalp_dir(s * (173.0 - 3.0 * rng.uniform()), HALF_TIE[1] + 0.15 * (el - 22.0))
+                gathered(arc_keys(r, w_dir, e_dir, (0.011, 0.030, 0.035, 0.036, 0.036, 0.034, 0.028)), 0.090 * K,
+                         0.042 * K)
+            else:
+                f = (u - HALF_TUFT_FROM) / (HALF_TOP_TO - HALF_TUFT_FROM)
+                t_dir = scalp_dir(180.0 - s * (1.0 + 2.0 * (1.0 - f)), HALF_TIE[1])
+                below = head_radius(scalp_dir(180.0 + s * (6.0 + 11.0 * (1.0 - f)), -8.0), 0.086 + 0.006 * (k % 2))
+                keys = arc_keys(r, w_dir, t_dir, (0.011, 0.030, 0.036, 0.038, 0.038, 0.040)) + [(below, None)]
+                tuft(keys, k + (0 if s > 0 else 3))
+        # Deckhaar vom Haaransatz an der Schläfe: knapp über der Trennlinie über dem Ohr nach hinten (zuunterst), endet
+        # unter der Schlaufe
+        for th in spread(rng, 40.0, 66.0, HALF_TEMPLE_N, 0.25):
+            d_h = scalp_dir(s * th, 22.0 - 0.35 * (th - 40.0))
+            d_over = scalp_dir(s * (th + 40.0), section(th + 40.0) + 3.0)
+            d_back = scalp_dir(s * 150.0, section(150.0) + 6.0)
+            e_dir = scalp_dir(s * (172.0 - 3.0 * rng.uniform()), HALF_TIE[1] - 1.5)
+            keys = [(toward(d_h), 0.011), (toward(slerp(d_h, d_over, 0.5)), 0.024), (toward(d_over), 0.030),
+                    (toward(d_back), 0.030), (toward(e_dir), 0.024)]
+            gathered(keys, 0.084 * K, 0.040 * K)
+    # Mittelsträhnen: vom Ende des Scheitels gerade über den Hinterkopf zur Schleife und ins Büschel, zuoberst (decken die
+    # Mitte, wo die Strähnen beider Seiten zusammenkommen – so sieht man kein Kreuzen)
+    for j, (u, x) in enumerate(HALF_CENTER):
+        r = part_point(u) + np.array((x, 0.0, 0.0))
+        th = 180.0 - math.degrees(math.atan2(x, 0.2))
+        t_dir = scalp_dir(th, HALF_TIE[1] + 1.0)
+        below = head_radius(scalp_dir(180.0 - 2.5 * math.copysign(1.0, x), -8.0), 0.096)
+        keys = [(r, 0.011), (toward(slerp(direction(r), t_dir, 0.45)), 0.026), (toward(t_dir), 0.040), (below, None)]
+        tuft(keys, 8 + j)
+    # Schleife: Knoten um das Büschel, zwei gefüllte Schlaufen zur Seite, zwei Bandenden – auf dem Haar liegend
+    kc, n0 = head.on_scalp(head.m(toward(dT))[None], BOW_LIFT)
+    kc, n0 = kc[0], n0[0]
+    side = np.cross(np.array((0.0, 0.0, 1.0)), n0)
+    side /= np.linalg.norm(side)
+    up = np.cross(n0, side)
+    up /= np.linalg.norm(up)
+    sc = BOW_SIZE / 0.064
+    color = fixed(BOW_COLOR)
+
+    def ribbon(pts2d, lift, width, thick, **kw):
+        # Band aus Punkten in der Ebene (zur Seite, nach oben) um den Knoten, auf die Kopfform gelegt
+        pts = np.array([kc + side * x * sc + up * y * sc for x, y in pts2d])
+        path = resample(catmull(pts, STEP * 0.25), STEP * 0.4)
+        q, nrm = head.on_scalp(path, lift(np.linspace(0.0, 1.0, len(path))))
+        vv, ff, _, _ = sweep(Strand(q, width * sc, thick * sc, nrm, **kw))
+        solids.append((vv, ff, color, 0.9))
+
+    for sd in (1.0, -1.0):
+        # Schlaufe: am Knoten schmal, außen breit und rund; leicht gewölbt
+        ribbon([(sd * x, y) for x, y in ((0.004, 0.001), (0.024, 0.010), (0.044, 0.016), (0.060, 0.012),
+                                         (0.068, 0.004))],
+               lambda t: BOW_LIFT + 0.004 + 0.006 * np.sin(math.pi * t), 0.044, 0.016, root=0.60, root_width=0.30, tip=0.30,
+               tip_width=0.30, lobes=2)
+        # Bandende: hängt schräg nach unten, liegt auf dem Büschel, stumpf abgeschnitten
+        ribbon([(sd * x, y) for x, y in ((0.004, -0.006), (0.012, -0.030), (0.020, -0.054), (0.027, -0.078))],
+               lambda t: BOW_LIFT + 0.004 + 0.028 * smoothstep(0.0, 0.6, t), 0.022, 0.006, root=0.15,
+               root_width=0.70, tip=0.06, tip_width=0.85)
+    # Knoten: kleines Kissen quer über der Mitte, zuoberst
+    ribbon([(-0.014, 0.0), (0.0, 0.001), (0.014, 0.0)], lambda t: BOW_LIFT + 0.008 + 0.0 * t, 0.030, 0.020,
+           root=0.35, root_width=0.55, tip=0.35, tip_width=0.55)
+    v_cap, f_cap = cap
+    solids.append((v_cap, f_cap, None, 0.85))
+    V, F, shade, color = assemble(strands, solids)
+    return finish(ctx, V, F, shade, color)
+
+
+# ---------------------------------------------------------------------------------------------
+# Messy Bun mit losen Strähnen (hair_messy_bun, seit Schritt 4d-3)
+# ---------------------------------------------------------------------------------------------
+
+BUN_DIR = (180.0, 66.0)       # Dutt oben auf dem Kopf, etwas nach hinten (Richtung wie scalp_dir)
+BUN_RING = 0.052              # Dutt: Halbmesser des Rings (Kopf-Einheiten, bis zur Mitte des gedrehten Strangs)
+BUN_TUBE = 0.040              # Dutt: Halbmesser des gedrehten Strangs (dick: der Ring wird fast zur Kugel)
+BUN_ROPE = 6                  # Dutt: so viele Strähnen im gedrehten Strang
+BUN_TWIST = 1.5               # Dutt: Drehungen des Strangs auf einer Runde
+BUN_BASE = 0.030              # Fuß des Dutts über der Kopfhaut (auf dem hochgenommenen Haar)
+BUN_NECK = 0.050              # so hoch ist das zusammengefasste Haar zwischen Kopf und Kugel (dort der Haargummi)
+BUN_END = 13.0                # die Strähnen vom Kopf enden so weit (Grad) vom Dutt-Mittelpunkt, unter dem Haargummi
+BUN_FRONT_N = 6               # je Seite von der Mittellinie vorn (Mittelscheitel) zum Dutt
+BUN_LINE_N = 12               # je Seite vom Haaransatz (Schläfe, über dem Ohr, Nacken) zum Dutt
+# Haaransatz rundum (Winkel, Höhe in Grad): Stirnecke, Schläfe, vor dem Ohr, über dem Ohr, hinter dem Ohr, Nacken
+BUN_HAIRLINE = ((30.0, 26.0), (55.0, 15.0), (75.0, 2.0), (95.0, -12.0), (104.0, -30.0), (114.0, -46.0), (135.0, -56.0),
+                (160.0, -61.0), (180.0, -63.0))
+BUN_SEED = 9                  # Zufall mit festem Startwert
+SCRUNCHIE_COLOR = (0.80, 0.68, 0.52)   # Haargummi: gedrehter Stoff in Beige (wie auf der Vorlage)
+
+
+def messy_bun(ctx, cap):
+    """Messy Bun (Übersichtsblatt „messy bun (loose strands)“, Vorlage mit dem Dutt und dem gedrehten Haargummi):
+    vorn ein kurzer Mittelscheitel, alle Haare straff zum Dutt oben am Hinterkopf – jede Strähne auf ihrem eigenen Weg
+    (wie Längengrade um den Dutt: so kreuzt keine die andere), einige etwas locker. Der Dutt aus gewickelten Strähnen
+    um einen Kern, oben ein Wirbel, zwei lose Schlaufen; am Fuß ein gedrehter Haargummi (feste Farbe). Lose Strähnen:
+    je Seite zwei vor dem Ohr, gelockt, bis zum Kinn; zwei kurze im Nacken. cap = Haube aus cap_field."""
+    from chibi_garments import fixed
+    b = ctx["body"]
+    head = Head(b, ctx["bodies"]["fat"])
+    rng = np.random.default_rng(BUN_SEED)
+    strands, solids = [], []
+    pole = scalp_dir(*BUN_DIR)
+    fwd = scalp_dir(0.0, 57.0)
+    fwd = fwd - fwd.dot(pole) * pole
+    fwd /= np.linalg.norm(fwd)
+    left = np.cross(pole, fwd)                 # zeigt zur Seite +x
+    left *= math.copysign(1.0, left[0]) / np.linalg.norm(left)
+
+    def at(az, dist):
+        # Richtung im Abstand dist (Grad) vom Dutt, Winkel az um den Dutt (0 = nach vorn, + = Seite +x)
+        a, d = math.radians(az), math.radians(dist)
+        return math.cos(d) * pole + math.sin(d) * (math.cos(a) * fwd + math.sin(a) * left)
+
+    def azimuth(d):
+        v = d - d.dot(pole) * pole
+        return math.degrees(math.atan2(v.dot(left), v.dot(fwd))), math.degrees(math.acos(np.clip(d.dot(pole), -1, 1)))
+
+    # Dutt: Fuß auf dem hochgenommenen Haar, Achse senkrecht zur Kopfhaut; die Kugel sitzt über dem Haargummi
+    base, axis = head.on_scalp(head.m(toward(pole))[None], BUN_BASE * K)
+    base, axis = base[0], axis[0] / np.linalg.norm(axis[0])
+    e1 = np.cross(axis, np.array((1.0, 0.0, 0.0)))
+    e1 /= np.linalg.norm(e1)
+    e2 = np.cross(axis, e1)
+    R, thick = (BUN_RING + BUN_TUBE) * K, 0.046 * K
+    ring_ctr = base + axis * ((BUN_NECK + BUN_TUBE + 0.014) * K)
+    ball = ring_ctr
+
+    def up_strand(keys, width=0.088 * K, thick=0.040 * K, root_width=0.55):
+        # Strähne vom Kopf zum Dutt; am Ende biegt sie nach oben, läuft unter dem Haargummi zusammengefasst in die Kugel
+        path, out = path_from_keys(head, keys)
+        p0 = path[-1]
+        rad = p0 - base - axis * np.dot(p0 - base, axis)
+        rad /= np.linalg.norm(rad)
+        ext = np.array([p0 + (path[-1] - path[-3]) * 0.6,
+                        base + axis * (0.5 * BUN_NECK * K) + rad * 0.024 * K,
+                        base + axis * (BUN_NECK * K) + rad * 0.022 * K,
+                        ball + rad * 0.35 * R])
+        tail = resample(catmull(np.vstack([path[-4:], ext]), STEP * 0.25), STEP)
+        path = np.vstack([path[:-1], tail[1:]])
+        out = np.vstack([out[:-1], np.tile(rad, (len(tail) - 1, 1))])
+        for _ in range(3):
+            out[1:-1] = 0.25 * out[:-2] + 0.5 * out[1:-1] + 0.25 * out[2:]
+        out /= np.linalg.norm(out, axis=1, keepdims=True)
+        arc = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
+        n_head = arc[len(path) - len(tail)]
+        squeeze = 1.0 - 0.55 * smoothstep(n_head - 0.03, n_head + 0.02, arc)    # zusammengefasst
+        # am Haaransatz dünn (das Haar wächst aus der Haut, keine dicke Kante wie ein Helmrand)
+        thin = 0.30 + 0.70 * smoothstep(0.0, 0.05, arc)
+        strands.append(Strand(path, width * rng.uniform(0.88, 1.12) * squeeze,
+                              thick * rng.uniform(0.9, 1.05) * (1.0 - 0.3 * (1.0 - squeeze)) * thin, out, root=0.08,
+                              tip=0.12, tip_width=0.4, lobes=2, root_width=root_width, shade=rng.uniform(0.90, 1.0)))
+
+    for s in (1, -1):
+        # vom Haaransatz rundum: auf dem Großkreis zum Dutt (straff, einige etwas locker gewölbt)
+        for th in spread(rng, 32.0, 175.0, BUN_LINE_N, 0.25):
+            el = float(np.interp(th, [x[0] for x in BUN_HAIRLINE], [x[1] for x in BUN_HAIRLINE]))
+            d_r = scalp_dir(s * th, el + 2.0)
+            az, dist = azimuth(d_r)
+            loose = rng.uniform(0.0, 0.012) if rng.uniform() < 0.35 and el > -15.0 else 0.0
+            keys = [(toward(d_r), 0.010)]
+            for f, lift in ((0.25, 0.015), (0.5, 0.020 + loose), (0.75, 0.024 + 0.5 * loose)):
+                keys.append((toward(at(az, dist + (BUN_END - dist) * f)), lift))
+            keys.append((toward(at(az, BUN_END)), 0.028))
+            up_strand(keys)
+        # vorn von der Mittellinie (Mittelscheitel vom Haaransatz bis zum Oberkopf): erst zur Seite, dann zum Dutt; die
+        # vorderen außen herum
+        for i, el in enumerate(spread(rng, 30.0, 76.0, BUN_FRONT_N, 0.25)):
+            d_r = scalp_dir(0.0, el)
+            r = CRANIUM_C + d_r * 0.25
+            r = r + np.array((0.006 * s, 0.0, 0.0))
+            _, dist = azimuth(d_r)
+            az_t = s * (4.0 + 20.0 * smoothstep(azimuth(scalp_dir(0.0, 76.0))[1], azimuth(scalp_dir(0.0, 30.0))[1], dist))
+            w_dir = at(az_t, 0.8 * dist)
+            e_dir = at(az_t, BUN_END)
+            c = 2.0 * w_dir - 0.5 * (d_r + e_dir)
+            keys = [(r, 0.011)]
+            for t, lift in zip((0.2, 0.4, 0.6, 0.8, 1.0), (0.020, 0.022, 0.024, 0.026, 0.028)):
+                q = (1.0 - t) ** 2 * d_r + 2.0 * t * (1.0 - t) * c + t ** 2 * e_dir
+                keys.append((toward(q / np.linalg.norm(q)), lift))
+            up_strand(keys, root_width=0.75)
+        # lose Strähnen vor dem Ohr: hängen gelockt bis zum Kinn (flache Seite nach vorn)
+        for j, (th, el, z_end) in enumerate(((52.0, 17.0, 0.03), (70.0, 6.0, -0.01))):
+            d_r = scalp_dir(s * (th + rng.uniform(-3.0, 3.0)), el + 8.0)     # Wurzel unter den hochgenommenen Haaren
+            keys = [(toward(d_r), 0.008), (toward(scalp_dir(s * (th + 4.0), el - 4.0)), 0.020),
+                    (head_radius(scalp_dir(s * (th + 8.0), el - 24.0), 0.026), None)]
+            face = (0.35 * s, -1.0, 0.0)
+            path, out, _ = hanging_path(head, b, keys, b.chin + z_end * K, clear_head=0.010, face=face)
+            start = int(np.argmax(path[:, 2] < head.m(np.array((0.0, 0.0, 0.18)))[2]))
+            if 0 < start < len(path) - 3:
+                path, out = add_waves(head, path, start, 0.013, 0.070, 1.7 * j + (0.8 if s > 0 else 0.0), 0.012)
+            out = turn_flat(path, out, face, below_face(head, path))
+            strands.append(Strand(path, 0.032 * K * rng.uniform(0.9, 1.1), 0.026 * K, out, root=0.10, tip=0.25,
+                                  tip_width=0.45, shade=rng.uniform(0.9, 1.0)))
+        # lose Strähne im Nacken: kurz, mit kleiner Locke
+        d_r = scalp_dir(s * 160.0, -56.0)
+        keys = [(toward(d_r), 0.011), (head_radius(scalp_dir(s * 162.0, -70.0), 0.020), None)]
+        path, out, _ = hanging_path(head, b, keys, head.m(toward(d_r))[2] - 0.07, clear_head=0.010, curl=0.010)
+        strands.append(Strand(path, 0.040 * K, 0.026 * K, out, root=0.10, tip=0.30, tip_width=0.45,
+                              shade=rng.uniform(0.9, 1.0)))
+    # Kern (füllt den Dutt, damit nichts durchscheint): flach, in der Mitte des Rings
+    vv, ff = ellipsoid(ring_ctr, (e1, e2, axis), ((BUN_RING + 0.4 * BUN_TUBE) * K,) * 2 + (0.8 * BUN_TUBE * K,))
+    solids.append((vv, ff, None, 0.78))
+    # gedrehter Strang zum Ring gewickelt: jede Strähne läuft schräg um den Strang herum (wie gedrehtes Haar)
+    rt, rr = BUN_TUBE * K, BUN_RING * K
+    for k in range(BUN_ROPE):
+        phi = np.linspace(0.0, 2.1 * math.pi, 90) + rng.uniform(0.0, 0.3)
+        psi = BUN_TWIST * phi + 2.0 * math.pi * k / BUN_ROPE + rng.uniform(-0.15, 0.15)
+        d = np.cos(phi)[:, None] * e1 + np.sin(phi)[:, None] * e2
+        rad = np.cos(psi)[:, None] * d + np.sin(psi)[:, None] * axis
+        wob = 1.0 + 0.06 * np.sin(3.0 * phi + rng.uniform(0.0, 6.0))
+        path = ring_ctr + rr * d + rt * wob[:, None] * rad
+        # innen am Ring (nahe der Achse) schmaler, sonst drängen sich die Strähnen dort und stechen heraus
+        inner = np.linalg.norm(np.cross(path - ring_ctr, axis), axis=1) / (rr + rt)
+        strands.append(Strand(path, 0.070 * K * rng.uniform(0.92, 1.08) * np.clip(inner, 0.25, 1.0) ** 0.8, thick, rad,
+                              root=0.10, root_width=0.3,
+                              tip=0.10, tip_width=0.3, lobes=2, shade=rng.uniform(0.88, 1.0)))
+    # zwei lose Schlaufen, die aus dem Dutt herausstehen (messy)
+    for k, (ang, hgt) in enumerate(((rng.uniform(0, 360), 0.45), (rng.uniform(0, 360), -0.10))):
+        a = math.radians(ang)
+        rad = math.cos(a) * e1 + math.sin(a) * e2
+        tang = np.cross(axis, rad)
+        mid = ring_ctr + axis * (BUN_TUBE * K * hgt) + rad * (BUN_RING * K + BUN_TUBE * K * math.sqrt(1.0 - hgt * hgt))
+        loop_r = 0.032 * K
+        ph = np.linspace(-0.62 * math.pi, 0.62 * math.pi, 24)
+        lp = 0.6 * tang + 0.8 * axis
+        out = np.cos(ph)[:, None] * rad + np.sin(ph)[:, None] * lp
+        path = mid[None] + loop_r * out - rad * loop_r * 0.55
+        strands.append(Strand(path, 0.048 * K, 0.032 * K, out, root=0.25, root_width=0.35, tip=0.25, tip_width=0.35,
+                              shade=rng.uniform(0.9, 1.0)))
+    # Haargummi: gedrehter Stoffring um den Fuß des Dutts
+    ring_c = base + axis * (0.62 * BUN_NECK * K)
+    ring_r, tube = 0.062 * K, 0.018 * K
+    segs, sides = 48, 10
+    verts = []
+    for i in range(segs):
+        u = 2.0 * math.pi * i / segs
+        d = e1 * math.cos(u) + e2 * math.sin(u)
+        for j in range(sides):
+            v = 2.0 * math.pi * j / sides
+            rt = tube * (1.0 + 0.22 * math.sin(11.0 * u + 2.0 * v))
+            verts.append(ring_c + d * (ring_r + rt * math.cos(v)) + axis * rt * math.sin(v))
+    faces = [[i * sides + j, i * sides + (j + 1) % sides, ((i + 1) % segs) * sides + (j + 1) % sides,
+              ((i + 1) % segs) * sides + j] for i in range(segs) for j in range(sides)]
+    solids.append((np.array(verts), np.array(faces, np.int64), fixed(SCRUNCHIE_COLOR), 0.9))
+    v_cap, f_cap = cap
+    solids.append((v_cap, f_cap, None, 0.85))
+    V, F, shade, color = assemble(strands, solids)
     return finish(ctx, V, F, shade, color)
 
 

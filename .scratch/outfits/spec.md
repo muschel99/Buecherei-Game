@@ -190,4 +190,19 @@ Später möglich: Zöpfe, Pferdeschwänze und Schals schwingen beim Gehen mit.
     ist – die hängen einfach gerade nach unten, nicht am Körper anliegend.“ Darum hängen offene Haare jetzt wie mit
     Schwerkraft (`drape`): jeder Punkt genau unter dem vorigen; nur wo Schultern, Brust oder Rücken im Weg sind, legen
     sie sich darüber, darunter hängen sie gerade weiter.
-- **Nächster Schritt:** 4d-3 – Halboffen mit Schleife und Messy Bun mit losen Strähnen (Strähnen-Baukasten).
+  - **4d-3 erledigt – Halboffen mit Schleife und Messy Bun** (Vorlagen: Übersichtsblatt Bild 09 „6. half up half down“,
+    „9. messy bun (loose strands)“, „41. ribbon“, Bild 02 mit dem Dutt und dem gedrehten Haargummi). Neu
+    `hair_half_up` („Halboffen mit Schleife“, nur Frauen): vorn wie lang gewellt (Mittelscheitel, Vorhang); das Deckhaar
+    läuft in weichen Bögen vom Scheitel zur Schleife am Hinterkopf – die vorderen Strähnen tief über die Schläfe, die
+    hinteren über den Oberkopf, dazu vom Haaransatz an der Schläfe über dem Ohr; von oben gesehen geschwungene „U“ statt
+    Rauten, keine Strähne kreuzt die andere. Die hinteren laufen unter dem Knoten weiter in ein Büschel, das gewellt
+    über das offene Haar fällt (am Knoten schmal zusammengefasst). Die Schleife in Weinrot: Knoten, zwei gefüllte
+    Schlaufen, zwei schräge Bandenden. Darunter hängt das Haar offen und gewellt über Schultern und Rücken. Neu
+    `hair_messy_bun` („Messy Bun“, nur Frauen): kurzer Mittelscheitel vorn, alle Haare straff zum Dutt oben auf dem Kopf
+    (jede Strähne auf ihrem eigenen Weg, wie Längengrade um den Dutt – keine kreuzt die andere), einige etwas locker; der
+    Haaransatz läuft hinter dem Ohr bis in den Nacken, dort sind die Strähnen dünn (kein Helmrand). Am Dutt biegen die
+    Strähnen nach oben und laufen unter dem gedrehten Haargummi (Beige) zusammengefasst in den Dutt. Der Dutt ist ein
+    gedrehter Strang aus sechs Strähnen, zum Ring gewickelt (von oben ein Wirbel), mit zwei losen Schlaufen. Lose
+    Strähnen: je Seite zwei gelockte vor dem Ohr bis zum Kinn, je eine kurze im Nacken. Der Sonnenhut passt über keine
+    der beiden (Schleife und Dutt sitzen, wo die Krempe aufläge).
+- **Nächster Schritt:** 4d-4 – die alten Passanten-Frisuren Dutt, Zöpfchen und Kurzhaar im neuen Strähnen-Stil.

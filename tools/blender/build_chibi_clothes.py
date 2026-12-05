@@ -101,6 +101,21 @@ def build_garments(octx, arm, gender, hairs, wanted):
         hairs["hair_long_wavy"] = obj
         if want("hair_long_wavy"):
             out.append(obj)
+    if gender == "female" and want("hair_half_up"):
+        # seit Schritt 4d-3: halboffen mit Schleife (das Deckhaar am Hinterkopf zusammengebunden; der Hut passt nicht
+        # darüber – die Schleife sitzt, wo die Krempe aufläge)
+        cap = B.hair_data("cap", octx["body"], names, grid=0.0085,
+                          field=H.cap_field(octx["body"].chin, front=0.330, half_w=0.165, side=0.150, back=0.060))
+        data = H.half_up(octx, (cap["P"]["Basis"], cap["faces"]))
+        out.append(B.piece_object("Hair_half_up", data, arm, names,
+                                  B.principled("hair_half_up", G.PREVIEW["hair_braids"], rough=0.45)))
+    if gender == "female" and want("hair_messy_bun"):
+        # seit Schritt 4d-3: Messy Bun mit losen Strähnen (Dutt oben – kein Hut darüber, wie beim Dutt)
+        cap = B.hair_data("cap", octx["body"], names, grid=0.0085,
+                          field=H.cap_field(octx["body"].chin, front=0.330, half_w=0.165, side=0.170, back=0.050))
+        data = H.messy_bun(octx, (cap["P"]["Basis"], cap["faces"]))
+        out.append(B.piece_object("Hair_messy_bun", data, arm, names,
+                                  B.principled("hair_messy_bun", G.PREVIEW["hair_braids"], rough=0.45)))
     if gender == "female" and (want("hair_braids") or want("hat_sun")):
         # seit Schritt 4d aus Strähnen (chibi_hair): Haube darunter, dann Strähnen und Zöpfe
         cap = B.hair_data("cap", octx["body"], names, grid=0.0085,

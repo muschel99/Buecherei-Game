@@ -1083,7 +1083,9 @@ Gesicht: `chibi_face.py`).
   `dungarees` (Latzhose mit Brusttasche, Umschlag und Messingknöpfen), `boots_lace` (Schnürstiefel mit
   dunkler Sohle, Schnürsenkeln und Socken), `hair_braids` (zwei geflochtene Zöpfe mit Haarband, nur
   Frauen), `hat_sun` (Sonnenhut mit breiter Krempe und Band; passt über Bob, Zöpfe, geflochtene Zöpfe,
-  lang gewellt und Kurzhaar, nicht über den Dutt). Augenbrauen über **Brow Color** passend zum Haar.
+  lang gewellt und Kurzhaar, nicht über den Dutt, halboffen und Messy Bun); seit Schritt 4d `hair_long_wavy`
+  (lang gewellt), `hair_half_up` (halboffen mit Schleife), `hair_messy_bun` (Messy Bun mit Haargummi und losen
+  Strähnen), alle nur Frauen. Augenbrauen über **Brow Color** passend zum Haar.
   Die Farbe aus dem Outfit gilt für den Stoff; Knöpfe, Bänder, Socken und Schnürsenkel haben eine
   feste Farbe (in der .glb als Farbe je Ecke: Deckkraft 0 = feste Farbe, 0,25 = Metall). Stiefel
   können im Datenblatt eine eigene Sohlenfarbe und -höhe haben. Im Code: `wear(id, farbe)`, `take_off(platz)`, `worn(platz)`; die alten Abkürzungen
@@ -1118,7 +1120,13 @@ Gesicht: `chibi_face.py`).
   Entwicklerin: dicht am Kopf, leicht gewölbt, Spitzen nach innen – `hanging_path(bulge=…, curl=…)`; wenige dicke
   Strähnen mit stumpfen Spitzen statt vieler fransiger; nie zwei Lagen in verschiedener Richtung übereinander, sonst
   entsteht ein Rautenmuster), `hair_long_wavy`
-  (lang gewellt mit Mittelscheitel, nur Frauen).
+  (lang gewellt mit Mittelscheitel, nur Frauen), `hair_half_up` (halboffen mit Schleife: das Deckhaar läuft in weichen
+  Bögen – Bézier auf der Kugel, sonst zeichnen die Strähnen beider Seiten Rauten – vom Scheitel zur Schleife am
+  Hinterkopf, die hinteren laufen unter dem Knoten weiter ins Büschel; darunter offen und gewellt wie lang gewellt;
+  Schleife und Haargummi als feste Farbe) und `hair_messy_bun` (alle Haare straff zum Dutt oben auf dem Kopf, jede
+  Strähne auf ihrem eigenen Großkreis um den Dutt, so kreuzt keine; am Dutt biegen sie nach oben und laufen unter dem
+  gedrehten Haargummi in den Dutt; der Dutt ist ein gedrehter Strang, zum Ring gewickelt; lose gelockte Strähnen vor
+  den Ohren und im Nacken). Am Haaransatz sind die Strähnen dünn (keine dicke Kante wie ein Helmrand).
 - **Muster im Stoff (seit Schritt 3 von `.scratch/outfits`):** Streifen, Karo, Cord, Jeans mit Ziernähten, Rippenstrick,
   Zopfstrick, Streublümchen und Patchwork malt der Shader `assets/shaders/chibi_cloth.gdshader` auf den Stoff. Vorlagen sind
   Datenblätter `data/patterns/<id>.tres` (`ClothPattern`: Art, Farbe A, Farbe B, eigene Grundfarbe, Größe – was die Farben je
