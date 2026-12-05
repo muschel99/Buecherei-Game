@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ClothingData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/clothing_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"shoes_loafer"
+display_name = "Loafer"
+slot = 3
+model_path = "res://assets/models/characters/chibi/clothes/shoes_loafer.glb"
+sole = true
+sole_color = Color(0.2, 0.13, 0.09, 1)
+sole_height = 0.008

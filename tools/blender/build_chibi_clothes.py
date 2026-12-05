@@ -44,6 +44,9 @@ GARMENTS = {
     "skirt_pleated": (True, G.skirt_pleated),
     "skirt_midi": (True, G.skirt_midi),
     "trousers_wide": (False, G.trousers_wide),
+    "shoes_loafer": (False, G.shoes_loafer),
+    "shoes_mary_jane": (True, G.shoes_mary_jane),
+    "boots_chelsea": (False, G.boots_chelsea),
 }
 # Frisuren unter dem Sonnenhut (der Hut passt sich an sie an; der Dutt oben auf dem Kopf passt nicht darunter)
 HAT_HAIRS = ("hair_bob", "hair_pigtails", "hair_short", "hair_braids")

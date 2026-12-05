@@ -21,6 +21,7 @@ const OUTFIT_COLORS := {
 	"hair_braids": Color(0.30, 0.19, 0.12), "hat_sun": Color(0.82, 0.46, 0.20),
 	"blouse_collar": Color(0.95, 0.93, 0.88), "turtleneck": Color(0.45, 0.17, 0.17),
 	"skirt_pleated": Color(0.42, 0.20, 0.18), "skirt_midi": Color(0.55, 0.38, 0.22), "trousers_wide": Color(0.30, 0.38, 0.52),
+	"shoes_loafer": Color(0.36, 0.16, 0.12), "shoes_mary_jane": Color(0.13, 0.12, 0.12), "boots_chelsea": Color(0.42, 0.27, 0.16),
 }
 ## Farben zum Anschauen je Platz am Körper (Frisur, Oberteil, Unterteil, Schuhe, Hut)
 const COLORS: Array[Color] = [Color(0.36, 0.23, 0.14), Color(0.86, 0.80, 0.62), Color(0.30, 0.34, 0.46),

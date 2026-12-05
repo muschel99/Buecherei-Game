@@ -131,4 +131,11 @@ Später möglich: Zöpfe, Pferdeschwänze und Schals schwingen beim Gehen mit.
     der alte Rock bleibt gleich. Cord und Strick blenden ihre feinen Rippen und Maschen früher aus (kein Moiré auf
     mittlere Entfernung), Zöpfe bleiben als grobe Streifen länger sichtbar. Haltungs-Probe: `close … <stücke>` (Sitzen,
     Gehen mit beliebigen Stücken).
-- **Nächster Schritt:** 4c – Schuhe (Loafer, Mary Janes mit Riemchen, Chelsea-Stiefel).
+  - **4c erledigt – Schuhe:** `shoes_loafer` (flacher Halbschuh, oben offen bis über den Spann, erhabene Mokassin-Naht
+    rund um die Zehen, Riegel mit Schlitz quer darüber, dünne dunkle Sohle; Frauen und Männer), `shoes_mary_jane` (runde
+    Kappe, weit offen, Riemchen quer über den Spann mit kleiner Silberschnalle außen, dazu weiße Söckchen mit Umschlag –
+    wie auf den Vorlagen der Entwicklerin; nur Frauen) und `boots_chelsea` (Stiefelette bis über den Knöchel, an beiden
+    Seiten ein dunkler Gummizug-Keil, hinten eine Lasche zum Anziehen, dicke dunkle Sohle; Frauen und Männer). Neu in
+    `chibi_garments.py`: `shoe_opening` (Schnitt eines Halbschuhs: Oval um den Knöchel), `foot_local`, `slab_grid`
+    (flache Teile mit Ober- und Unterseite), `on_piece(…, max_dist)`.
+- **Nächster Schritt:** 4d – Frisuren (lang gewellt, Messy Bun mit losen Strähnen, Halboffen mit Schleife, Bob mit Pony).

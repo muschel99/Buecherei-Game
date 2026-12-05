@@ -32,7 +32,8 @@ HAT_BAND = (0.52, 0.27, 0.13)     # Band am Sonnenhut
 BRAID_TIE = (0.47, 0.57, 0.42)    # Haarband an den Zöpfen (salbeigrün wie die Latzhose)
 
 # Vorschau-Farben (Kontrollbilder in Blender; in Godot frei wählbar)
-PREVIEW = {"skirt_pleated": (0.42, 0.20, 0.18), "skirt_midi": (0.55, 0.38, 0.22), "trousers_wide": (0.30, 0.38, 0.52),
+PREVIEW = {"shoes_loafer": (0.36, 0.16, 0.12), "shoes_mary_jane": (0.13, 0.12, 0.12), "boots_chelsea": (0.42, 0.27, 0.16),
+           "skirt_pleated": (0.42, 0.20, 0.18), "skirt_midi": (0.55, 0.38, 0.22), "trousers_wide": (0.30, 0.38, 0.52),
            "blouse_collar": (0.95, 0.93, 0.88), "turtleneck": (0.42, 0.18, 0.18), "blouse_puff": (0.93, 0.88, 0.76), "dungarees": (0.56, 0.64, 0.50), "boots_lace": (0.50, 0.32, 0.18),
            "hair_braids": (0.30, 0.19, 0.12), "hat_sun": (0.82, 0.46, 0.20)}
 
@@ -337,9 +338,10 @@ def outer_normals(data):
     return O.vertex_normals(data["P"]["Basis"][:m], data["faces"][:fo])
 
 
-def on_piece(data, origin, direction):
+def on_piece(data, origin, direction, max_dist=np.inf):
     """Außenpunkt eines Stücks entlang eines Strahls (origin innen, direction nach außen): der äußerste Treffer auf der
-    Außenseite (Dreiecke der Vierecke, Möller-Trumbore). Liefert (Punkt, Normale der getroffenen Fläche)."""
+    Außenseite (Dreiecke der Vierecke, Möller-Trumbore) bis max_dist (m; sonst trifft ein Strahl zur Innenseite eines
+    Fußes auch den anderen Fuß). Liefert (Punkt, Normale der getroffenen Fläche)."""
     m, fo = data["n_outer"], data["f_outer"]
     p = data["P"]["Basis"]
     f = data["faces"][:fo]
@@ -359,7 +361,7 @@ def on_piece(data, origin, direction):
         q = np.cross(sv, e1)
         v = (q @ d) * inv
         t = np.einsum("ij,ij->i", e2, q) * inv
-        hit = ok & (u >= 0) & (v >= 0) & (u + v <= 1) & (t > 0)
+        hit = ok & (u >= 0) & (v >= 0) & (u + v <= 1) & (t > 0) & (t < max_dist)
         if hit.any():
             i = np.where(hit)[0][np.argmax(t[hit])]
             if t[i] > best_t:
@@ -847,6 +849,198 @@ def lace_boots(ctx):
             parts.append(solid(ctx, v, f, lace, ao_scale=0.3))
         v, f = ellipsoid(top + n * 0.0016, n, 0.0024, 0.0026)
         parts.append(solid(ctx, v, f, lace, ao_scale=0.3))
+    return merge(parts)
+
+
+# ---------------------------------------------------------------------------------------------
+# Schuhe: Loafer, Mary Janes, Chelsea-Stiefel (seit Schritt 4 von .scratch/outfits)
+# ---------------------------------------------------------------------------------------------
+
+SOCK_WHITE = (0.95, 0.94, 0.90)    # weiße Söckchen zu den Mary Janes
+BUCKLE = (0.78, 0.74, 0.66)        # Schnalle (Silber, matt)
+ELASTIC = (0.17, 0.15, 0.14)       # Gummizug der Chelsea-Stiefel
+
+
+def foot_local(b, p):
+    """Lage zum Knöchel des jeweiligen Fußes: (zur Außenseite, nach hinten (+) / vorn (−), Höhe) in m."""
+    side = np.where(p[:, 0] >= 0.0, 1.0, -1.0)
+    jl, jr = b.joints_leg["Left"]["ankle"], b.joints_leg["Right"]["ankle"]
+    ax = np.where(side > 0, jl[0], jr[0])
+    ay = np.where(side > 0, jl[1], jr[1])
+    return (p[:, 0] - ax) * side, p[:, 1] - ay, p[:, 2]
+
+
+def shoe_opening(b, collar_side, collar_back, front, back=0.07, width=0.062):
+    """Schnitt eines Halbschuhs: von oben gesehen ein Oval um den Knöchel (vorn bis front, m vor dem Knöchel); darin
+    bleibt der Schuh nur bis zur Höhe des Rands (seitlich collar_side, an der Ferse collar_back), davor die ganze
+    Kappe über den Zehen."""
+    cy = 0.5 * (back - front)
+    ry = 0.5 * (back + front)
+
+    def f(p):
+        dx, dy, z = foot_local(b, p)
+        collar = collar_side + (collar_back - collar_side) * O.smoothstep(-0.01, 0.04, dy)
+        radial = (np.hypot(dx / width, (dy - cy) / ry) - 1.0) * min(width, ry)
+        return np.minimum(0.082 - z, np.maximum(collar - z, radial))
+    return f
+
+
+def _foot_ray(b, side, dy, z, phi, tilt=0.0):
+    """Strahl quer über den Fuß: Start innen im Fuß (dy vor/hinter dem Knöchel, Höhe z), Richtung um phi von oben zur
+    Außenseite gedreht (phi < 0 zur Innenseite), oben um tilt nach vorn geneigt (auf den Spann statt ins Bein)."""
+    a = b.joints_leg["Left" if side > 0 else "Right"]["ankle"]
+    c = math.cos(phi)
+    return np.array([a[0], a[1] + dy, z]), np.array([side * math.sin(phi), -c * math.sin(tilt), c * math.cos(tilt)])
+
+
+def shoes_loafer(ctx):
+    """Loafer: flacher Halbschuh, oben offen bis über den Spann, Mokassin-Naht rund um die Zehen (erhabene Naht), quer
+    darüber ein Riegel mit Schlitz („Penny Loafer“); dünne dunkle Sohle (Datenblatt)."""
+    b = ctx["body"]
+
+    def off(p, n):
+        return 0.0048 * (1.0 - O.smoothstep(-0.55, -0.85, n[:, 2])) + 0.0012
+
+    main = shell_piece(ctx, [shoe_opening(b, 0.046, 0.056, 0.042)], off, smooth=4, floor=True)
+    parts = [main]
+    # Riegel quer über den Spann, in der Mitte ein Schlitz
+    y_s = -0.054
+
+    def saddle(p):
+        dx, dy, z = foot_local(b, p)
+        band = 0.0055 - np.abs(dy - y_s)
+        slot = (np.hypot(dx / 0.0105, (dy - y_s) / 0.0026) - 1.0) * 0.0026
+        return np.minimum.reduce([band, z - 0.026, slot])
+    parts.append(patch(ctx, main, saddle, 0.0024, smooth=2, rim_dark=0.5, rim_width=0.003))
+    # Mokassin-Naht: von oben gesehen ein U um die Zehen, auf die Oberseite gelegt
+    for side in (1, -1):
+        a = b.joints_leg["Left" if side > 0 else "Right"]["ankle"]
+        toe = b.joints_leg["Left" if side > 0 else "Right"]["toe"]
+        tip = toe[1] + 0.004 - a[1]
+        path = []
+        for t in np.linspace(-1.0, 1.0, 25):
+            ang = t * math.pi * 0.5
+            dx = 0.029 * math.sin(ang)
+            dy = (y_s - 0.010) + (tip + 0.016 - (y_s - 0.010)) * math.cos(ang) ** 0.8
+            o = np.array([a[0] + side * dx, a[1] + dy, 0.012])
+            pt, n = on_piece(main, o, (0.0, 0.0, 1.0))
+            path.append(pt + n * 0.0003)
+        v, f = tube(np.array(path), 0.0012, sides=6)
+        seam = solid(ctx, v, f, ao_scale=0.25)
+        seam["ao"] = seam["ao"] * 0.72      # Naht dunkler als das Leder (sonst kaum zu sehen)
+        parts.append(seam)
+    return merge(parts)
+
+
+def shoes_mary_jane(ctx):
+    """Mary Janes: runde Kappe, weit offen über dem Spann, ein Riemchen quer darüber mit kleiner Schnalle außen; dazu
+    weiße Söckchen mit umgeschlagenem Rand (wie auf den Vorlagen der Entwicklerin). Dünne Sohle (Datenblatt)."""
+    b = ctx["body"]
+
+    def off(p, n):
+        return 0.0050 * (1.0 - O.smoothstep(-0.55, -0.85, n[:, 2])) + 0.0012
+
+    main = shell_piece(ctx, [shoe_opening(b, 0.040, 0.050, 0.072, width=0.064)], off, smooth=4, floor=True)
+    z_sock = 0.128
+    # unten am Fuß abgeschnitten (liegt dort im Schuh; sonst schaute sie unter der Sohle heraus, die dünner ist)
+    sock = shell_piece(ctx, [lambda p: (z_sock - 0.004) - p[:, 2], lambda p: p[:, 2] - 0.020],
+                       lambda p, n: np.full(len(p), 0.0030), smooth=4, color=fixed(SOCK_WHITE))
+    # Umschlag oben: eigener Ring um das Bein (die Ecken des Bein-Netzes liegen bei großen Figuren weiter auseinander
+    # als der Umschlag hoch ist), unten etwas dunkler (Schatten der Falte); die Socke endet darunter
+    field = ctx["fields"]["Basis"]
+    segs, rows = 48, 5
+    ang = np.linspace(0.0, 2.0 * math.pi, segs, endpoint=False)
+    d = np.stack([np.cos(ang), np.sin(ang), np.zeros(segs)], axis=1)
+    cuffs = []
+    for side in (1, -1):
+        rings = []
+        for j in range(rows + 1):
+            z = z_sock - 0.016 + 0.016 * j / rows
+            c = _leg_axis(b, side, z)
+            r = np.linalg.norm(body_surface(field, np.tile(c, (segs, 1)), d, 0.2) - c, axis=1)
+            rings.append(c + d * (r + 0.0050 + 0.0004 * math.sin(math.pi * j / rows))[:, None])
+        v, f = strip_ring(np.array(rings), np.tile(d, (rows + 1, 1, 1)), 0.0024)
+        cuff = solid(ctx, v, f, fixed(SOCK_WHITE), ao_scale=0.4)
+        low = v[:, 2] < z_sock - 0.013
+        cuff["ao"] = cuff["ao"] * np.where(low, 0.84, 1.0)
+        cuffs.append(cuff)
+    cuff = merge(cuffs)
+    parts = [main, sock, cuff]
+    strap_col = None
+    dy_s, w, tilt = -0.012, 0.0040, math.radians(24.0)
+    phis = np.radians(np.linspace(-100.0, 100.0, 25))
+    for side in (1, -1):
+        top, bot = [], []
+        for phi in phis:
+            row_t, row_b = [], []
+            for off_y in (-w, w):
+                o, d = _foot_ray(b, side, dy_s + off_y, 0.030, phi, tilt)
+                pt, n = on_piece(sock, o, d, max_dist=0.08)
+                row_t.append(pt + n * 0.0022)
+                row_b.append(pt + n * 0.0004)
+            top.append(row_t)
+            bot.append(row_b)
+        v, f = slab_grid(np.array(top), np.array(bot))
+        parts.append(solid(ctx, v, f, strap_col, ao_scale=0.35))
+        # Schnalle außen: Rähmchen auf dem Riemchen
+        i = int(np.argmin(np.abs(phis - math.radians(62.0))))
+        c = 0.5 * (np.array(top[i][0]) + np.array(top[i][1]))
+        tang = np.array(top[i + 1][0]) - np.array(top[i - 1][0])
+        tang /= np.linalg.norm(tang)
+        o, d = _foot_ray(b, side, dy_s, 0.030, phis[i], tilt)
+        n = c - o
+        n -= tang * (n @ tang)
+        n /= np.linalg.norm(n)
+        across = np.cross(n, tang)
+        ring = []
+        for k in range(16):
+            ang = 2.0 * math.pi * k / 16
+            # Rechteck mit runden Ecken (Superellipse)
+            ca, sa = math.cos(ang), math.sin(ang)
+            ring.append(c + n * 0.0011 + tang * 0.0034 * np.sign(ca) * abs(ca) ** 0.5
+                        + across * 0.0058 * np.sign(sa) * abs(sa) ** 0.5)
+        v, f = tube(np.array(ring), 0.0008, sides=6, closed=True, hint=n)
+        parts.append(solid(ctx, v, f, fixed(BUCKLE, metal=True), ao_scale=0.2))
+    return merge(parts)
+
+
+def boots_chelsea(ctx):
+    """Chelsea-Stiefel: Schaft bis über den Knöchel, an beiden Seiten ein Gummizug (dunkler Keil, oben breit), hinten
+    eine Schlaufe zum Anziehen; dicke dunkle Sohle (Datenblatt)."""
+    b = ctx["body"]
+    ankle = b.joints_leg["Left"]["ankle"][2]
+    z_top = ankle + 0.056
+
+    def off(p, n):
+        return 0.0066 * (1.0 - O.smoothstep(-0.55, -0.85, n[:, 2])) + 0.0012
+
+    main = shell_piece(ctx, [lambda p: z_top - p[:, 2]], off, smooth=4, floor=True)
+    parts = [main]
+    z_low = ankle - 0.032
+
+    def gore(p):
+        dx, dy, z = foot_local(b, p)
+        half = 0.0165 * np.clip((z - z_low) / (z_top - z_low), 0.0, 1.0) ** 0.8
+        # oben 1 mm unter dem Schaftrand (darüber hat der Schaft nur noch die Reihe, die der Shader abschneidet)
+        return np.minimum.reduce([half - np.abs(dy - 0.001), np.abs(dx) - 0.018, z - z_low, (z_top - 0.001) - z])
+    parts.append(patch(ctx, main, gore, 0.0021, smooth=2, color=fixed(ELASTIC), rim_dark=0.25, rim_width=0.003))
+    # Lasche hinten zum Anziehen: unten auf den Schaft genäht, oben steht sie 9 mm über den Rand
+    for side in (1, -1):
+        top, bot = [], []
+        for z in np.linspace(z_top - 0.012, z_top + 0.009, 8):
+            row_t, row_b = [], []
+            for dx in (-0.0045, 0.0045):
+                c = _leg_axis(b, side, min(z, z_top - 0.002)) + np.array([dx, 0.0, 0.0])
+                pt, n = on_piece(main, c, (0.0, 1.0, 0.0), max_dist=0.08)
+                n[2] = 0.0
+                n /= np.linalg.norm(n)
+                pt = pt + np.array([0.0, 0.0, max(z - (z_top - 0.002), 0.0)])
+                row_t.append(pt + n * 0.0016)
+                row_b.append(pt - n * 0.0004)
+            top.append(row_t)
+            bot.append(row_b)
+        v, f = slab_grid(np.array(top), np.array(bot))
+        parts.append(solid(ctx, v, f, fixed(ELASTIC), ao_scale=0.3))
     return merge(parts)
 
 
