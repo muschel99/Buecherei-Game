@@ -32,7 +32,7 @@ HAT_BAND = (0.52, 0.27, 0.13)     # Band am Sonnenhut
 BRAID_TIE = (0.47, 0.57, 0.42)    # Haarband an den Zöpfen (salbeigrün wie die Latzhose)
 
 # Vorschau-Farben (Kontrollbilder in Blender; in Godot frei wählbar)
-PREVIEW = {"blouse_puff": (0.93, 0.88, 0.76), "dungarees": (0.56, 0.64, 0.50), "boots_lace": (0.50, 0.32, 0.18),
+PREVIEW = {"blouse_collar": (0.95, 0.93, 0.88), "turtleneck": (0.42, 0.18, 0.18), "blouse_puff": (0.93, 0.88, 0.76), "dungarees": (0.56, 0.64, 0.50), "boots_lace": (0.50, 0.32, 0.18),
            "hair_braids": (0.30, 0.19, 0.12), "hat_sun": (0.82, 0.46, 0.20)}
 
 
@@ -282,15 +282,19 @@ def shell_piece(ctx, cuts, offset, smooth=10, floor=False, color=None):
     return d
 
 
-def patch(ctx, data, region, lift, smooth=3, color=None, rim_dark=0.0, rim_width=0.004):
+def patch(ctx, data, region, lift, smooth=3, color=None, rim_dark=0.0, rim_width=0.004, edge_lift=0.0, edge_width=0.006):
     """Lage auf der Außenseite eines Stücks (Tasche, Umschlag): dort, wo region >= 0, lift weiter außen (mehr als
     chibi_outfit.INNER, sonst wäre der Rand dünner als nichts). Eigene Schnittlinie = eigener glatter Saum.
-    rim_dark: am Rand so viel dunkler (Naht und Schatten – sonst sieht man eine Lage in derselben Farbe kaum)."""
+    rim_dark: am Rand so viel dunkler (Naht und Schatten – sonst sieht man eine Lage in derselben Farbe kaum).
+    edge_lift: der Rand steht so viel weiter ab (auf edge_width nach innen auslaufend) – wirft einen Schatten (Kragen)."""
     m, fo = data["n_outer"], data["f_outer"]
     P = {s: p[:m] for s, p in data["P"].items()}
     zero = {s: np.zeros((m, 3)) for s in P}
+
+    def offset(p, n):
+        return lift + edge_lift * (1.0 - O.smoothstep(0.0, edge_width, region(p)))
     d = O.shell(P, data["faces"][:fo], data["W"][:m], data["ao"][:m], cuts=[region],
-                offset=lambda p, n: np.full(len(p), lift), fields=ctx["fields"], shifts=zero, smooth=smooth)
+                offset=offset, fields=ctx["fields"], shifts=zero, smooth=smooth)
     d["color"] = np.tile(WHITE if color is None else color, (len(d["margin"]), 1))
     if rim_dark > 0.0:
         d["ao"] = d["ao"] * (1.0 - rim_dark * (1.0 - O.smoothstep(0.0, rim_width, d["margin"])))
@@ -451,6 +455,100 @@ def blouse_puff(ctx):
         v, f = ellipsoid(pt + n * 0.0008, n, 0.0042, 0.0022)
         parts.append(solid(ctx, v, f, fixed(PEARL), ao_scale=0.2))
     return merge(parts)
+
+
+# ---------------------------------------------------------------------------------------------
+# Bluse mit Bubikragen (seit Schritt 4 von .scratch/outfits)
+# ---------------------------------------------------------------------------------------------
+
+def blouse_collar(ctx):
+    """Bluse mit Bubikragen: runder, flacher Kragen in zwei Hälften (vorn treffen sich die runden Ecken), lange
+    Puffärmel – oben bauschig, über dem Bündchen gerafft –, Perlmuttknöpfe vorn. Wird in Hose oder Rock gesteckt."""
+    b = ctx["body"]
+    cr, T, nb, sx = b.crotch, b.T, b.neck_base, b.shoulder_x
+    ua, fa = b.upper_arm, b.fore_arm
+    elbow = sx + ua
+    cut_x = sx + ua + fa - 0.016
+    cuff_w = 0.017 * (T / 0.452)
+    sh = _shoulder(b)
+
+    def off(p, n):
+        ax = np.abs(p[:, 0])
+        puff = 0.015 * O.smoothstep(sx - 0.004, sx + 0.045, ax) * (1.0 - O.smoothstep(sx + 0.35 * ua, sx + 0.8 * ua, ax))
+        # über dem Bündchen gerafft: der Stoff bauscht sich und fällt dann eng ins Bündchen
+        blouson = 0.0065 * O.smoothstep(elbow - 0.01, cut_x - cuff_w - 0.012, ax) \
+            * (1.0 - O.smoothstep(cut_x - cuff_w - 0.007, cut_x - cuff_w + 0.001, ax))
+        return 0.0095 + sh(p) + puff + blouson
+
+    neck = O.neckline(b, 0.066, 0.058, 0.074, 0.010, -0.002)
+    cuts = [lambda p: p[:, 2] - (cr + 0.10 * T), neck, lambda p: cut_x - np.abs(p[:, 0])]
+    main = shell_piece(ctx, cuts, off, smooth=10)
+    parts = [main]
+    # Bündchen: Band am Ärmelende, steht 2 mm über den Ärmel hinaus (verdeckt dessen Saum)
+    parts.append(patch(ctx, main, lambda p: np.minimum(np.abs(p[:, 0]) - (cut_x - cuff_w), (cut_x + 0.002) - np.abs(p[:, 0])),
+                       0.0028, smooth=2, rim_dark=0.25, rim_width=0.004))
+    # Bubikragen: liegt flach um den Ausschnitt, vorn laufen beide Hälften rund zusammen
+    width = 0.022 * (T / 0.452)
+
+    def collar(p):
+        f = neck(p)
+        a = np.arctan2(p[:, 0], -(p[:, 1] - O.NECK_Y))   # 0 = vorn
+        k = np.clip((0.65 - np.abs(a)) / 0.65, 0.0, 1.0)
+        w = width * np.sqrt(np.maximum(1.0 - k * k, 0.0))
+        return np.minimum(w - f, f + 0.0015)
+    parts.append(patch(ctx, main, collar, 0.0036, smooth=2, rim_dark=0.45, rim_width=0.005, edge_lift=0.0026))
+    # Perlmuttknöpfe vorn unter dem Kragen
+    for i in range(4):
+        z = nb - 0.040 - i * 0.028 * (T / 0.452)
+        pt, n = on_piece(main, np.array([0.0, 0.0, z]), (0.0, -1.0, 0.0))
+        v, f = ellipsoid(pt + n * 0.0008, n, 0.0040, 0.0021)
+        parts.append(solid(ctx, v, f, fixed(PEARL), ao_scale=0.2))
+    return merge(parts)
+
+
+# ---------------------------------------------------------------------------------------------
+# Rollkragenpullover (seit Schritt 4 von .scratch/outfits)
+# ---------------------------------------------------------------------------------------------
+
+def turtleneck(ctx):
+    """Rollkragenpullover: Pullover mit engem Ausschnitt, darauf ein dicker, umgeschlagener Kragen um den Hals bis knapp
+    unters Kinn (vorn etwas tiefer als hinten). Unten sitzt der Kragen auf dem Pullover und verdeckt dessen Ausschnitt."""
+    b = ctx["body"]
+    field = ctx["fields"]["Basis"]
+    cr, T, nb, sx = b.crotch, b.T, b.neck_base, b.shoulder_x
+    wrist = sx + b.upper_arm + b.fore_arm
+    spec = O.garment_specs(b)["sweater"]
+    shell_off = spec["offset"]
+    cuts = [lambda p: p[:, 2] - (cr + 0.13 * T), O.neckline(b, 0.060, 0.056, 0.062, 0.004, -0.006),
+            lambda p: (wrist - 0.014) - np.abs(p[:, 0])]
+    main = shell_piece(ctx, cuts, shell_off, smooth=16)
+    # Kragen: Ringe um die Halsmitte von unten (auf dem Pullover) bis oben (unter dem Kinn). Ab FOLD liegt der
+    # umgeschlagene Teil darüber (dicker, gerippt, gewölbt); unter seiner Kante eine Schattenfuge.
+    segs, rows, fold = 96, 12, 0.30
+    a = 2.0 * math.pi * np.arange(segs) / segs
+    d = np.stack([np.sin(a), -np.cos(a), np.zeros(segs)], axis=1)   # a = 0: vorn
+    z_bot = nb + 0.003
+    z_top = nb + 0.044 - 0.004 * np.cos(a)
+    rings, dirs, shade = [], [], []
+    for j in range(rows + 1):
+        t = j / rows
+        z = z_bot + (z_top - z_bot) * t
+        c = np.stack([np.zeros(segs), np.full(segs, O.NECK_Y), z], axis=1)
+        surf = body_surface(field, c, d, 0.3)
+        # immer etwas weiter draußen als der Pullover darunter (rundum geglättet)
+        off = np.maximum(shell_off(surf, None) + 0.0022, 0.012)
+        for _ in range(4):
+            off = 0.5 * off + 0.25 * (np.roll(off, 1) + np.roll(off, -1))
+        folded = O.smoothstep(fold - 0.04, fold + 0.02, t)
+        roll = math.sin(math.pi * float(np.clip((t - fold) / (1.0 - fold), 0.0, 1.0)))
+        off = off + folded * (0.0045 + 0.0035 * roll + 0.0010 * np.cos(36.0 * a)) - 0.0020 * (t >= 1.0)
+        rings.append(surf + d * off[:, None])
+        dirs.append(d)
+        shade.append(0.62 if fold - 0.10 <= t < fold else 1.0)
+    v, f = strip_ring(np.array(rings), np.array(dirs), 0.005)
+    collar = solid(ctx, v, f, ao_scale=0.4)
+    collar["ao"] = collar["ao"] * np.tile(np.repeat(shade, segs), 2)
+    return merge([main, collar])
 
 
 # ---------------------------------------------------------------------------------------------

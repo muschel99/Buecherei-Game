@@ -111,7 +111,14 @@ Später möglich: Zöpfe, Pferdeschwänze und Schals schwingen beim Gehen mit.
   `wear(id, farbe, muster)`; Hauptfiguren `CharacterLook.patterns`; im Datenblatt eines Stücks `patterns` = passende Vorlagen,
   davon tragen Passanten manchmal eins (`GameConfig.passerby_pattern_share` = 0,3 je Ober- und Unterteil). Violetta bleibt
   einfarbig. Probe-Szene: `--pattern=<id>`, `--pattern=all` (eine Figur je Vorlage), `--pattern=debug` (Zuschnitte).
-  Gefunden beim Prüfen (schon vor den Mustern so, beim nächsten Neubau aller Stücke mit erledigen): Auf dem T-Shirt der
-  Männer zeichnet sich der Bauchnabel als kleiner dunkler Punkt ab (Verschattung vom Körper übernommen), und oben am
-  linken Ärmelansatz des T-Shirts ist eine kleine Delle.
-- **Nächster Schritt:** Schritt 4 – erstes Paket Frauen (Herbst).
+- 05.12.2026: **Schritt 4 begonnen – erstes Paket Frauen**, in Etappen (je ein Commit): 4a Oberteile, 4b Röcke und Hosen,
+  4c Schuhe, 4d Frisuren, 4e Strickjacke als neue Schicht, 4f Passanten tragen die neuen Stücke. Latzhose und zwei
+  geflochtene Zöpfe gibt es schon (Violetta).
+  - **4a erledigt – Oberteile:** `blouse_collar` (Bluse mit Bubikragen: flacher runder Kragen in zwei Hälften, der Rand
+    steht etwas ab und wirft Schatten; lange Puffärmel, über dem Bündchen gerafft; Perlmuttknöpfe; nur Frauen) und
+    `turtleneck` (Rollkragenpullover: dicker umgeschlagener Kragen bis knapp unters Kinn, gerippt, Schattenfuge unter dem
+    Umschlag; Frauen und Männer). Gebaut in `chibi_garments.py`. Neu: runder Halsausschnitt `chibi_outfit.neckline`
+    (Oval um den Hals statt waagerechtem Schnitt) – auch T-Shirt und Pullover haben ihn jetzt; vorher schnitt der
+    waagerechte Schnitt oben an den abfallenden Schultern eine Delle in das T-Shirt. Die Verschattung vom Körper wird auf
+    dem Stoff geglättet (`AO_SMOOTH`) – der Bauchnabel zeichnet sich nicht mehr als Punkt auf dem T-Shirt ab.
+- **Nächster Schritt:** 4b – Röcke und Hosen (Faltenrock, A-Linien-Midirock, weite Jeans mit Umschlag).

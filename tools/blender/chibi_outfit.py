@@ -35,6 +35,8 @@ INNER = 0.0018        # Innenseite des Stoffs so weit über der Haut (m)
 INNER_BAND = 2        # Innenseite nur so viele Reihen tief ab dem Saum
 HAIR_GRID = 0.0095    # Rasterweite der Frisuren (m)
 HAIR_HIDDEN = 0.004   # Flächen der Frisur, die so tief im Kopf liegen, entfallen (nie zu sehen)
+AO_SMOOTH = 10        # Verschattung vom Körper so oft glätten (Stoff spannt über kleine Dellen wie den Bauchnabel)
+NECK_Y = 0.014        # Mitte des Halses (y; der Hals sitzt etwas hinter der Körpermitte)
 
 
 def smoothstep(a, b, x):
@@ -185,6 +187,10 @@ def shell(P, faces, W, ao, cuts, offset, fields, shifts, smooth=10, floor=False)
                     q[gv] = 0.5 * Pg[s][gv] + 0.25 * (Pg[s][loop_nb[gv][0]] + Pg[s][loop_nb[gv][1]])
             Pg[s] = q
     g_nbrs = neighbor_lists(m, gf)
+    # Verschattung glätten (seit Schritt 4 von .scratch/outfits): der Stoff liegt nicht in kleinen Dellen – vorher
+    # zeichnete sich der Bauchnabel als dunkler Punkt auf dem T-Shirt ab
+    for _ in range(AO_SMOOTH):
+        aog = 0.5 * aog + 0.5 * np.array([aog[nb].mean() if len(nb) else aog[i] for i, nb in enumerate(g_nbrs)])
     is_rim = np.zeros(m, bool)
     is_rim[bverts] = True
     t_out = offset(Pg["Basis"], Ng["Basis"])
@@ -231,6 +237,23 @@ def front(p, y0=0.0, depth=0.07):
     return np.clip(-(p[:, 1] - y0) / depth, 0.0, 1.0) ** 1.5
 
 
+def neckline(body, rx, ry_back, ry_front, drop, high):
+    """Runder Halsausschnitt (seit Schritt 4 von .scratch/outfits – vorher ein waagerechter Schnitt, der oben an den
+    abfallenden Schultern eine Kerbe in den Stoff schnitt). Ausgeschnitten wird, was über der Ebene liegt (hinten
+    neck_base - high, vorn um drop tiefer) und zugleich im Oval um den Hals (rx zur Seite, ry_back nach hinten, ry_front
+    nach vorn, um die Halsmitte NECK_Y); über neck_base + 0,028 m bleibt nichts (Kopf). Liefert f(p) (behalten, wo f >= 0; etwa der Abstand zum Ausschnitt in m)."""
+    nb = body.neck_base
+
+    def f(p):
+        plane = (nb - high - drop * front(p, 0.01)) - p[:, 2]
+        dy = p[:, 1] - NECK_Y
+        ry = np.where(dy < 0.0, ry_front, ry_back)
+        radial = (np.hypot(p[:, 0] / rx, dy / ry) - 1.0) * min(rx, ry_back)
+        # nie höher als knapp über dem Halsansatz (der Kopf ist breiter als das Oval um den Hals)
+        return np.minimum(np.maximum(plane, radial), (nb + 0.028) - p[:, 2])
+    return f
+
+
 def garment_specs(body):
     """Schnitte und Abstände der Kleidungsstücke für die Maße von body."""
     cr, T, nb = body.crotch, body.T, body.neck_base
@@ -247,9 +270,6 @@ def garment_specs(body):
 
     def sleeve(x0):
         return lambda p: x0 - np.abs(p[:, 0])
-
-    def neckline(drop, high):
-        return lambda p: (nb - high - drop * front(p, 0.01)) - p[:, 2]
 
     def shoulder(p):
         # oben an den Schultern etwas mehr Luft (seit Etappe 6j: beim Hinknien mit Armen nach vorn drückte dort die Haut
@@ -272,9 +292,11 @@ def garment_specs(body):
         return 0.0055 * (1.0 - smoothstep(-0.55, -0.85, n[:, 2]))
 
     return {
-        "tshirt": dict(cuts=[above(cr + 0.15 * T), neckline(0.030 if fem else 0.022, 0.010), sleeve(sx + 0.075)],
+        "tshirt": dict(cuts=[above(cr + 0.15 * T), neckline(body, 0.085 if fem else 0.080, 0.062, 0.10,
+                                                             0.030 if fem else 0.022, 0.004), sleeve(sx + 0.075)],
                        offset=tshirt_off, smooth=14),
-        "sweater": dict(cuts=[above(cr + 0.13 * T), neckline(0.016, 0.004), sleeve(wrist - 0.014)],
+        "sweater": dict(cuts=[above(cr + 0.13 * T), neckline(body, 0.068, 0.058, 0.075, 0.014, 0.0),
+                              sleeve(wrist - 0.014)],
                         offset=sweater_off, smooth=16),
         "trousers": dict(cuts=[below(waist), above(0.072)], offset=trousers_off, smooth=10),
         "shoes": dict(cuts=[below(0.082)], offset=shoes_off, smooth=4, floor=True),

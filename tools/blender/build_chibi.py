@@ -561,7 +561,7 @@ def outfit_context(obj, bodies, weights, names, offsets):
 
 # Zuschnitt der Muster je Kleidungsstück (chibi_pattern_uv; Schuhe ohne Muster)
 PATTERN_LAYOUTS = {"tshirt": "top", "sweater": "top", "trousers": "bottom", "skirt": "skirt",
-                   "blouse_puff": "top", "dungarees": "dungarees"}
+                   "blouse_puff": "top", "dungarees": "dungarees", "blouse_collar": "top", "turtleneck": "top"}
 
 
 def build_outfit(obj, arm, bodies, weights, names, offsets):

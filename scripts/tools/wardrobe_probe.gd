@@ -19,6 +19,7 @@ const ROW_DEPTH := 1.3   # Abstand der Reihen (Standard)
 const OUTFIT_COLORS := {
 	"blouse_puff": Color(0.93, 0.88, 0.76), "dungarees": Color(0.56, 0.64, 0.50), "boots_lace": Color(0.50, 0.32, 0.18),
 	"hair_braids": Color(0.30, 0.19, 0.12), "hat_sun": Color(0.82, 0.46, 0.20),
+	"blouse_collar": Color(0.95, 0.93, 0.88), "turtleneck": Color(0.45, 0.17, 0.17),
 }
 ## Farben zum Anschauen je Platz am Körper (Frisur, Oberteil, Unterteil, Schuhe, Hut)
 const COLORS: Array[Color] = [Color(0.36, 0.23, 0.14), Color(0.86, 0.80, 0.62), Color(0.30, 0.34, 0.46),
