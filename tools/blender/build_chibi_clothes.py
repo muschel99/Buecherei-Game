@@ -28,6 +28,7 @@ import bpy  # noqa: E402
 import build_chibi as B  # noqa: E402
 import character_lib as C  # noqa: E402
 import chibi_garments as G  # noqa: E402
+import chibi_hair as H  # noqa: E402
 
 OUT_DIR = os.path.join(B.OUT_DIR, "clothes")
 FIGURES = [(g, h) for g in ("female", "male") for h in ("small", "medium", "tall")]
@@ -80,9 +81,10 @@ def build_garments(octx, arm, gender, hairs, wanted):
         mat = B.principled("cloth_" + pid, G.PREVIEW[pid], rough=0.8)
         out.append(B.piece_object("Cloth_" + pid, data, arm, names, mat, octx["body"]))
     if gender == "female" and (want("hair_braids") or want("hat_sun")):
-        field, ties = G.braids_field(octx)
-        data = B.hair_data("braids", octx["body"], names, field=field, grid=0.0062)
-        data["W"], data["color"] = G.braid_weights_colors(octx, data["P"]["Basis"], ties)
+        # seit Schritt 4d aus Strähnen (chibi_hair): Haube darunter, dann Strähnen und Zöpfe
+        cap = B.hair_data("cap", octx["body"], names, grid=0.0085,
+                          field=H.cap_field(octx["body"].chin, front=0.310, half_w=0.165, side=0.175, back=0.110))
+        data = H.braids(octx, (cap["P"]["Basis"], cap["faces"]))
         obj = B.piece_object("Hair_braids", data, arm, names, B.principled("hair_braids", G.PREVIEW["hair_braids"], rough=0.45))
         hairs["hair_braids"] = obj
         if want("hair_braids"):

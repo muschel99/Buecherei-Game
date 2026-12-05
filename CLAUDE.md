@@ -158,6 +158,7 @@ screenshots/         Testbilder (nicht in Git)
   `build_storybook_steps.py`, Pflanzen `build_storybook_plants.py`, Herbst-Deko `build_storybook_autumn.py`, Taschen/Körbe
   `build_storybook_bags.py`, Autos `build_vehicles.py`, Fahrräder `build_storybook_vehicles.py`, Tiere `build_animals.py`,
   Figuren `build_chibi.py` (Kleidung und Frisuren `build_chibi_clothes.py`, Stücke mit Details `chibi_garments.py`,
+  Frisuren aus Strähnen mit Ursprung am Scheitel/Haaransatz `chibi_hair.py`,
   Datenblätter `data/clothes/`, Hauptfiguren mit festem Aussehen `data/characters/`, Muster-Koordinaten der Stücke
   `chibi_pattern_uv.py`, Muster-Vorlagen `data/patterns/`),
   Hauptmenü-Garten `build_title_garden.py`, Hauptmenü-Buch `build_title_book.py`, Möbel `tools/build_furniture.sh [ids]`,

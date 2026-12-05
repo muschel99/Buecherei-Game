@@ -6,7 +6,7 @@ Baut auf chibi_outfit auf (Hülle aus dem Körper, Saum im Shader) und ergänzt:
   Formregler (dünn/dick) kommen von den nächsten Körper-Ecken, so bewegen sie sich mit. Feste Farbe je Ecke ("color":
   Deckkraft 0 = Stoff, 0,25 = Metall; ohne feste Farbe weiß mit Deckkraft 1 = Farbe aus Godot, chibi_cloth.gdshader).
 - Hut: gedrehtes Profil, passt sich an die Frisuren darunter an (hat).
-- Zöpfe: Form aus schrägen Strähnen entlang eines Wegs, der um Schultern und Brust herumführt (braids_field).
+- Frisuren aus Strähnen (auch Violettas Zöpfe) seit Schritt 4d: chibi_hair.py.
 
 Würde es in echt funktionieren? Knöpfe sitzen auf dem Stoff, Träger enden an Knöpfen, Rüschen wachsen aus dem Saum,
 Schnürsenkel liegen auf dem Stiefel, Lagen liegen außen auf dem Stück, der Hut sitzt auf der Frisur.
@@ -29,7 +29,6 @@ BRASS = (0.80, 0.62, 0.30)        # Knöpfe der Latzhose
 SOCK = (0.92, 0.87, 0.76)         # cremefarbene Socken
 LACE = (0.80, 0.68, 0.50)         # Schnürsenkel
 HAT_BAND = (0.52, 0.27, 0.13)     # Band am Sonnenhut
-BRAID_TIE = (0.47, 0.57, 0.42)    # Haarband an den Zöpfen (salbeigrün wie die Latzhose)
 
 # Vorschau-Farben (Kontrollbilder in Blender; in Godot frei wählbar)
 PREVIEW = {"shoes_loafer": (0.36, 0.16, 0.12), "shoes_mary_jane": (0.13, 0.12, 0.12), "boots_chelsea": (0.42, 0.27, 0.16),
@@ -65,16 +64,6 @@ def body_surface(field, origins, dirs, r_max=0.4):
         lo = np.where(inside, mid, lo)
         hi = np.where(inside, hi, mid)
     return origins + dirs * hi[:, None]
-
-
-def field_normal(field, p, h=1e-4):
-    p = np.atleast_2d(p)
-    g = np.zeros_like(p)
-    for i in range(3):
-        e = np.zeros(3)
-        e[i] = h
-        g[:, i] = field.eval_points(p + e) - field.eval_points(p - e)
-    return g / np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-12)
 
 
 def from_body(ctx, pts, k=6):
@@ -1042,128 +1031,6 @@ def boots_chelsea(ctx):
         v, f = slab_grid(np.array(top), np.array(bot))
         parts.append(solid(ctx, v, f, fixed(ELASTIC), ao_scale=0.3))
     return merge(parts)
-
-
-# ---------------------------------------------------------------------------------------------
-# Zöpfe
-# ---------------------------------------------------------------------------------------------
-
-def _catmull(points, samples):
-    p = np.asarray(points, np.float64)
-    p = np.concatenate([[2 * p[0] - p[1]], p, [2 * p[-1] - p[-2]]])
-    out = []
-    for i in range(1, len(p) - 2):
-        for t in np.linspace(0.0, 1.0, samples, endpoint=False):
-            t2, t3 = t * t, t * t * t
-            out.append(0.5 * ((2 * p[i]) + (-p[i - 1] + p[i + 1]) * t + (2 * p[i - 1] - 5 * p[i] + 4 * p[i + 1] - p[i + 2]) * t2
-                              + (-p[i - 1] + 3 * p[i] - 3 * p[i + 1] + p[i + 2]) * t3))
-    out.append(p[-2])
-    return np.array(out)
-
-
-def braid_path(ctx, side, clearance):
-    """Weg eines Zopfs (Meter): hinter dem Ohr gebunden, unter dem Ohr nach vorn, über das Schlüsselbein und vorn auf
-    die Brust. Nie näher als clearance an Rumpf und Hals (dicke Form, mit Platz für Kleidung)."""
-    b = ctx["body"]
-    chin, T = b.chin, b.T
-    k = T / 0.452
-    keys = [S.head_point(chin, side * 0.172, 0.085, 0.115), S.head_point(chin, side * 0.178, 0.025, -0.025),
-            np.array([side * 0.150 * k, -0.05, chin - 0.24 * T]), np.array([side * 0.120 * k, -0.12, chin - 0.42 * T]),
-            np.array([side * 0.110 * k, -0.14, chin - 0.56 * T])]
-    path = _catmull(keys, 10)
-    fat = ctx["bodies"]["fat"].parts
-    trunk = S.Group("trunk", [("union", fat["torso"], 0.0), ("union", fat["neck"], 0.01)])
-    for _ in range(3):
-        for _ in range(6):
-            d = trunk.eval_points(path) - clearance
-            push = np.maximum(-d, 0.0)
-            push[: len(path) // 5] = 0.0     # oben am Kopf bleibt der Zopf, wo er gebunden ist
-            path = path + field_normal(trunk, path) * push[:, None]
-        q = path.copy()
-        q[1:-1] = 0.25 * path[:-2] + 0.5 * path[1:-1] + 0.25 * path[2:]
-        path = q
-    return path
-
-
-def braids_field(ctx):
-    """Frisur „zwei geflochtene Zöpfe“ (Kopf-Einheiten wie chibi_outfit.hair_field): Haube mit Mittelscheitel, Strähnen
-    an den Schläfen, zwei Zöpfe aus schrägen Strähnen mit Haarband und Büschel. Liefert (Form, Haarbänder [Mitte, Achse])."""
-    b = ctx["body"]
-    chin = b.chin
-    k = S.HEAD_K
-    E, C = O._E, O._C
-    items = [
-        ("union", E(chin, (0, 0.024, 0.240), (0.224, 0.200, 0.198)), 0.0),
-        ("union", E(chin, (0.160, 0.020, 0.170), (0.070, 0.130, 0.110)), 0.05 * k),
-        ("union", E(chin, (-0.160, 0.020, 0.170), (0.070, 0.130, 0.110)), 0.05 * k),
-        # hinten bis in den Nacken (die Haare laufen zu den Zöpfen)
-        ("union", E(chin, (0, 0.090, 0.140), (0.205, 0.135, 0.160)), 0.05 * k),
-        ("intersect", O._cut_below(chin, 0.090, 0.030), 0.02 * k),
-        ("subtract", O._B(chin, (0.0, -0.30, (0.262 - 0.10) / 2.0), (0.150 - 0.035, 0.26 - 0.035, (0.262 + 0.10) / 2.0 - 0.035), 0.035), 0.020 * k),
-        # Mittelscheitel
-        ("subtract", E(chin, (0.0, -0.05, 0.436), (0.007, 0.17, 0.028)), 0.004 * k),
-    ]
-    # lose Strähnen an den Schläfen (rahmen das Gesicht, neben den Augen)
-    for s in (1, -1):
-        items.append(("union", C(chin, (s * 0.160, -0.118, 0.215), (s * 0.172, -0.146, 0.125), 0.016, 0.010), 0.02 * k))
-        items.append(("union", C(chin, (s * 0.172, -0.146, 0.125), (s * 0.164, -0.138, 0.065), 0.010, 0.005), 0.01 * k))
-    ties = []
-    for s in (1, -1):
-        path = braid_path(ctx, s, 0.050)
-        seg = np.linalg.norm(np.diff(path, axis=0), axis=1)
-        arc = np.concatenate([[0.0], np.cumsum(seg)])
-        total = arc[-1]
-
-        def at(a):
-            i = int(np.clip(np.searchsorted(arc, a) - 1, 0, len(path) - 2))
-            t = (a - arc[i]) / max(seg[i], 1e-9)
-            p = path[i] * (1 - t) + path[i + 1] * t
-            tan = path[i + 1] - path[i]
-            return p, tan / np.linalg.norm(tan)
-
-        # Ansatz: dicker Strang aus der Haube
-        p0, t0 = at(0.0)
-        p1, _ = at(0.035)
-        items.append(("union", S.RoundCone("root", p0, p1, 0.032, 0.025), 0.02))
-        tie_a = total - 0.050
-        a, i = 0.020, 0
-        while a < tie_a - 0.006:
-            p, t = at(a)
-            out = p - S.head_point(chin, 0.0, 0.05, 0.10)
-            out -= t * (out @ t)
-            out /= np.linalg.norm(out)
-            lat = np.cross(t, out)
-            r = 0.025 - 0.007 * (a / tie_a)
-            sig = 1.0 if i % 2 == 0 else -1.0
-            lobe_a = p + lat * sig * 0.40 * r - t * 0.011 + out * 0.002
-            lobe_b = p - lat * sig * 0.18 * r + t * 0.013
-            items.append(("union", S.RoundCone("lobe", lobe_a, lobe_b, 0.82 * r, 0.66 * r), 0.0035))
-            a += 0.022
-            i += 1
-        pt, tt = at(tie_a)
-        rot = np.stack(frame(tt) + (tt,), axis=1)   # Spalten: quer, quer, entlang
-        items.append(("union", S.Ellipsoid("tie", pt, np.array([0.0165, 0.0165, 0.0065]), rot=rot), 0.002))
-        ties.append((pt, tt))
-        pe, te = at(min(total, tie_a + 0.040))
-        items.append(("union", S.RoundCone("tuft", pt + tt * 0.004, pe, 0.012, 0.019), 0.004))
-        items.append(("union", S.RoundCone("tip", pe, pe + te * 0.014, 0.019, 0.005), 0.004))
-    return S.Group("hair_braids", items), ties
-
-
-def braid_weights_colors(ctx, p, ties):
-    """Gewichte (oben Kopf, unten die Brust – die Zöpfe liegen auf) und Farben (Haarbänder) der Zopf-Frisur."""
-    b = ctx["body"]
-    names = ctx["names"]
-    W = np.zeros((len(p), len(names)))
-    chest = O.smoothstep(b.chin - 0.02, b.chin - 0.13, p[:, 2])
-    W[:, names.index("Head")] = 1.0 - chest
-    W[:, names.index("UpperChest")] = chest
-    color = np.tile(WHITE, (len(p), 1))
-    for c, t in ties:
-        along = np.abs((p - c) @ t)
-        near = np.linalg.norm(p - c, axis=1) < 0.026
-        color[(along < 0.0064) & near] = fixed(BRAID_TIE)
-    return W, color
 
 
 # ---------------------------------------------------------------------------------------------

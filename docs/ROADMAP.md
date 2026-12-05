@@ -2039,7 +2039,7 @@ Seit dem 24.11.2026 „rückwärts“ (Wunsch der Entwicklerin): erst alles im f
 und Freischaltungen in der Story zum Schluss (Zettel 07).
 Wünsche aus der Testrunde: `.scratch/testrunde-8d/` (Garten-Umbau, Theke, Haltungen, Hauptmenü, Deko in der Gasse, Häuser und
 Bäume rund um den Garten).
-**Nächster Schritt:** Kleidung und Frisuren (`.scratch/outfits/spec.md`, Schritt 4d: Frisuren); offen aus der
+**Nächster Schritt:** Kleidung und Frisuren (`.scratch/outfits/spec.md`, Schritt 4d-2: Bob mit Pony und lang gewellt); offen aus der
 Testrunde nach Zettel 04: Zauber und Funke (Gespräch, sie ist sich noch nicht sicher); danach Möbel für Garten und Wohnhaus (Zettel 06).
 
 - [x] Mehr Draußen-Sachen (Zettel 01), in vier Runden – zusammen 41 neue Sachen:
@@ -2184,7 +2184,13 @@ Testrunde nach Zettel 04: Zauber und Funke (Gespräch, sie ist sich noch nicht s
         weite Hose mit Umschlag (Gürtelschlaufen, Kupferknopf, Gesäßtaschen; als Jeans oder Cord, auch für Männer)
       - [x] 4c – Schuhe: Loafer (Mokassin-Naht, Riegel mit Schlitz), Mary Janes (Riemchen mit Silberschnalle, weiße
         Söckchen mit Umschlag) und Chelsea-Stiefel (Gummizug an den Seiten, Lasche hinten, dicke Sohle)
-      - [ ] 4d – Frisuren · 4e – Strickjacke als neue Schicht · 4f – Passanten
+      - [ ] 4d – Frisuren aus Strähnen (Wunsch: viel Volumen, dicke Strähnen wie Disney Dreamlight Valley, jede mit
+        Ursprung am Scheitel oder Haaransatz):
+        - [x] 4d-1 – Strähnen-Baukasten (`chibi_hair.py`) und Violetta neu: Mittelscheitel, Vorhang-Strähnen über die
+          Stirnecken bis zur Wange, dicke Zöpfe aus drei verflochtenen Strängen; Haare matter
+        - [ ] 4d-2 – Bob mit Pony, lang gewellt · 4d-3 – Halboffen mit Schleife, Messy Bun · 4d-4 – alte
+          Passanten-Frisuren im neuen Stil
+      - [ ] 4e – Strickjacke als neue Schicht · 4f – Passanten
     - [ ] 5 – erstes Paket Männer · 6 – Jacken, Mäntel, Kleider · 7 – Accessoires · 8 – stimmig zusammenwürfeln
       („Looks“)
 - [ ] Projekt Glasanbau (Story): reparieren lassen (kaputter Zustand vorher, Zettel 07)

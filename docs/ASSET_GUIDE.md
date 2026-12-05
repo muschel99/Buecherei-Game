@@ -1089,14 +1089,23 @@ Gesicht: `chibi_face.py`).
   können im Datenblatt eine eigene Sohlenfarbe und -höhe haben. Im Code: `wear(id, farbe)`, `take_off(platz)`, `worn(platz)`; die alten Abkürzungen
   `top`, `bottom`, `shoes`, `hair` und `top_color` … gibt es weiter. Die Kleidung ist eine Hülle aus
   dem Körper – sie bewegt sich genau mit, auch dünn und dick. Neu bauen: `tools/blender/build_chibi_clothes.py` (Schnitte und
-  Formen in `tools/blender/chibi_outfit.py`, Stücke mit Details – Knöpfe, Taschen, Rüschen, Hut, geflochtene
-  Zöpfe – in `tools/blender/chibi_garments.py`), Kontrollbild in Blender `build_chibi.py --render
+  Formen in `tools/blender/chibi_outfit.py`, Stücke mit Details – Knöpfe, Taschen, Rüschen, Hut, Schuhe – in
+  `tools/blender/chibi_garments.py`, Frisuren aus Strähnen in `tools/blender/chibi_hair.py`), Kontrollbild in Blender `build_chibi.py --render
   --views=outfits`, in Godot die Probe-Szene `scenes/tools/wardrobe_probe.tscn` (alle Stücke an allen
   Figuren; mit `-- --outfit=blouse_puff,dungarees,… --figure=1` eine Figur mit einem ganzen Outfit von
   vier Seiten). Eigenes Stück aus Blender: an das Skelett der Figur hängen (gleiche Knochennamen),
   Objekt „<id>_<figur>“ nennen, je Figur eine .glb oder alle in eine, dazu ein Datenblatt.
   Farben zur Auswahl für Passanten: `GameConfig.chibi_top_colors`, `chibi_bottom_colors`,
   `chibi_shoe_colors`, `chibi_hair_colors`.
+- **Frisuren aus Strähnen (seit Schritt 4d von `.scratch/outfits`):** Jede Strähne ist ein eigener dicker, leicht
+  abgeflachter Körper (oben gewölbt, unten flacher), der an der Wurzel aus dem Scheitel, dem Wirbel oder dem
+  Haaransatz wächst, über den Kopf fließt und spitz endet – wie bei den geschnitzten Figuren aus Disney Dreamlight
+  Valley. Nachbarn liegen übereinander wie Dachziegel, dazwischen bleiben Rillen mit Schatten; darunter eine dünne
+  Haube (am Scheitel schaut keine Kopfhaut durch). Hängende Teile (Zöpfe, lange Haare) halten Abstand zu Kopf, Ohren,
+  Hals und Brust (der kräftigen Form) und hängen unten an der Brust statt am Kopf. Gebaut in
+  `tools/blender/chibi_hair.py`: eine Strähne = Schlüsselpunkte in Kopf-Einheiten, mit „lift“ auf die Kopfhaut gelegt
+  (Volumen), ohne frei. Zöpfe aus drei echt verflochtenen Strängen (`braid_strands`). Bisher so gebaut:
+  `hair_braids` (Violetta).
 - **Muster im Stoff (seit Schritt 3 von `.scratch/outfits`):** Streifen, Karo, Cord, Jeans mit Ziernähten, Rippenstrick,
   Zopfstrick, Streublümchen und Patchwork malt der Shader `assets/shaders/chibi_cloth.gdshader` auf den Stoff. Vorlagen sind
   Datenblätter `data/patterns/<id>.tres` (`ClothPattern`: Art, Farbe A, Farbe B, eigene Grundfarbe, Größe – was die Farben je

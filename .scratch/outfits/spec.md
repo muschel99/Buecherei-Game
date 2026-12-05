@@ -138,4 +138,17 @@ Später möglich: Zöpfe, Pferdeschwänze und Schals schwingen beim Gehen mit.
     Seiten ein dunkler Gummizug-Keil, hinten eine Lasche zum Anziehen, dicke dunkle Sohle; Frauen und Männer). Neu in
     `chibi_garments.py`: `shoe_opening` (Schnitt eines Halbschuhs: Oval um den Knöchel), `foot_local`, `slab_grid`
     (flache Teile mit Ober- und Unterseite), `on_piece(…, max_dist)`.
-- **Nächster Schritt:** 4d – Frisuren (lang gewellt, Messy Bun mit losen Strähnen, Halboffen mit Schleife, Bob mit Pony).
+  - **4d Frisuren – Wunsch der Entwicklerin (05.12.2026):** besonders auf Volumen achten (Violettas Zöpfe waren zu
+    dünn, die Stirnhaare nicht natürlich); gern stilisiert mit dicken Strähnen wie auf dem Bild mit den 3D-Köpfen
+    (`Game design/Kleidung/pinterest_2026-12-04_01.jpg`, unten); **jede Strähne hat einen Ursprung**, nichts sieht aus
+    wie ein runder Körper, der nur angeklebt ist; Machart wie die Frisuren aus Disney Dreamlight Valley, so genau und
+    natürlich wie möglich nach den Vorlagen. Darum neuer Baukasten `tools/blender/chibi_hair.py` (siehe ASSET_GUIDE)
+    und 4d in Etappen: 4d-1 Baukasten + Violetta neu, 4d-2 Bob mit Pony + lang gewellt, 4d-3 Halboffen mit Schleife +
+    Messy Bun, 4d-4 die vier alten Passanten-Frisuren (Bob, Dutt, Zöpfchen, Kurzhaar) im neuen Stil.
+  - **4d-1 erledigt – Strähnen-Baukasten und Violetta:** Mittelscheitel (von oben sieht man alle Strähnen vom Scheitel
+    ausgehen), je Seite 11 Strähnen vom Scheitel über den Kopf zum Zopfansatz hinter dem Ohr (abwechselnd höher wie
+    Dachziegel, oben zwei Wülste je Strähne), vorn ein Vorhang aus drei unterschiedlich langen Strähnen über die
+    Stirnecken bis zur Wange (die flache Seite zeigt nach vorn); dicke Zöpfe aus drei verflochtenen Strängen
+    (etwa 9 cm breit statt 5 cm), Haarband als Ring, Büschel aus vier Strähnen. Haar-Shader matter (seidig statt nass).
+    Der Sonnenhut passt sich an das neue Volumen an.
+- **Nächster Schritt:** 4d-2 – Bob mit Pony und lang gewellt (Strähnen-Baukasten).
