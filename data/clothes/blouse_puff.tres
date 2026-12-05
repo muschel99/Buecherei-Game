@@ -9,3 +9,4 @@ display_name = "Rüschenbluse"
 slot = 1
 model_path = "res://assets/models/characters/chibi/clothes/blouse_puff.glb"
 male = false
+patterns = Array[StringName]([&"flowers_cream", &"flowers_rose", &"stripes_navy"])

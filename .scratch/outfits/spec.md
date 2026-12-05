@@ -97,4 +97,21 @@ Später möglich: Zöpfe, Pferdeschwänze und Schals schwingen beim Gehen mit.
   Nebenbei: Kamen Anwohner oder Verkäufer vom Straßenende, meldeten sie sich noch an der Stelle, an der sie zuletzt
   verschwunden waren – `street_life_check` zählte das manchmal als „im Blickfeld erschienen“ (Fehlalarm); jetzt erst an den
   Startpunkt, dann melden (`StreetHomes._come_home`, `_vendor_come`).
-- **Nächster Schritt:** Schritt 3 – Muster im Stoff.
+- 04.12.2026: **Schritt 3 erledigt – Muster im Stoff.** Acht Arten im Shader `chibi_cloth.gdshader`: Streifen, Karo
+  (Tartan mit Köperbindung), Cord (Rippen der Länge nach), Jeans (Köper, abgeriebene Nähte, zwei Reihen Ziernähte neben jeder
+  Naht und über jedem Saum), Rippenstrick, Zopfstrick (mit Rippenbündchen an den Säumen), Streublümchen, Patchwork (Flicken mit
+  kleinen Mustern und Stichen). Rippen, Cord, Zöpfe und Flickennähte haben Relief (aus dem Gefälle der Muster, nie aus
+  Bildschirm-Ableitungen); feine Teile werden in der Ferne zur Mischfarbe. Die Muster kleben am Stoff: Beim Bauen bekommen
+  T-Shirt, Pullover, Hose, Rock, Rüschenbluse und Latzhose Muster-Koordinaten in m wie echte Schnittteile
+  (`tools/blender/chibi_pattern_uv.py`: Vorder- und Rückenteil mit Seitennähten, Ärmel mit Naht unten, Hosenbeine mit Innen-
+  und Außennaht, Mittelnaht); das Netz wird dafür an den Nähten gerade aufgeschnitten. Dazu je Ecke der Abstand zur Naht
+  (Ziernähte) und die Nummer des Teils. Vorlagen `data/patterns/<id>.tres` (`ClothPattern`: Art, zwei Farben, eigene
+  Grundfarbe, Größe) – 13 Stück (Streifen dunkelblau/rost, Karo rot/grün/camel, Cord, Jeans dunkel/hell, Rippen-, Zopfstrick,
+  Blümchen creme/rosa, Patchwork). An der Figur: `ChibiCharacter.patterns` (Stück → Muster, im Inspektor „Patterns“),
+  `wear(id, farbe, muster)`; Hauptfiguren `CharacterLook.patterns`; im Datenblatt eines Stücks `patterns` = passende Vorlagen,
+  davon tragen Passanten manchmal eins (`GameConfig.passerby_pattern_share` = 0,3 je Ober- und Unterteil). Violetta bleibt
+  einfarbig. Probe-Szene: `--pattern=<id>`, `--pattern=all` (eine Figur je Vorlage), `--pattern=debug` (Zuschnitte).
+  Gefunden beim Prüfen (schon vor den Mustern so, beim nächsten Neubau aller Stücke mit erledigen): Auf dem T-Shirt der
+  Männer zeichnet sich der Bauchnabel als kleiner dunkler Punkt ab (Verschattung vom Körper übernommen), und oben am
+  linken Ärmelansatz des T-Shirts ist eine kleine Delle.
+- **Nächster Schritt:** Schritt 4 – erstes Paket Frauen (Herbst).

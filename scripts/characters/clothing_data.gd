@@ -33,6 +33,9 @@ enum Legs { NONE, SHORTS, LONG }
 ## Nie vereinfachen (der Saum wird im Shader genau an der Schnittlinie abgeschnitten – vereinfachte Netze in der Ferne
 ## hätten einen zackigen Saum).
 @export var keep_detail := true
+## Muster-Vorlagen (ids aus data/patterns), die zu diesem Stück passen – Passanten tragen manchmal eins davon
+## (GameConfig.passerby_pattern_share). Leer = Passanten tragen es immer einfarbig. Anziehen lässt sich jedes Muster.
+@export var patterns: Array[StringName] = []
 
 
 ## Name des Netzes in der .glb für eine Figur ("female_small" …).

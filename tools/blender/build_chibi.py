@@ -36,6 +36,7 @@ import chibi_cage as G  # noqa: E402
 import chibi_anim as A  # noqa: E402
 import chibi_face as F  # noqa: E402
 import chibi_outfit as O  # noqa: E402
+import chibi_pattern_uv as PU  # noqa: E402
 import chibi_ride as RD  # noqa: E402
 import chibi_rig as R  # noqa: E402
 import chibi_sdf as S  # noqa: E402
@@ -459,10 +460,11 @@ def vertex_ao(obj):
     return ao
 
 
-def piece_object(name, data, arm, names, mat):
+def piece_object(name, data, arm, names, mat, body=None):
     """Blender-Objekt aus einem Kleidungsstück/einer Frisur (chibi_outfit): Formregler, Gewichte,
     Verschattung (UV2.x) und Höhe über dem Boden (UV2.y, für die Schuhsohle). Die Flächen zeigen
-    schon richtig nach außen (Außenseite wie der Körper, Innenstreifen umgedreht)."""
+    schon richtig nach außen (Außenseite wie der Körper, Innenstreifen umgedreht).
+    Mit data["pattern"] (Zuschnitt, siehe chibi_pattern_uv) und body: dazu Muster-Koordinaten (3. und 4. Ebene)."""
     obj = mesh_from_arrays(name, data["P"]["Basis"], data["faces"])
     if len(data["P"]) > 1:
         obj.shape_key_add(name="Basis", from_mix=False)
@@ -494,6 +496,19 @@ def piece_object(name, data, arm, names, mat):
     smooth_shading(obj)
     me.materials.append(mat)
     bind(obj, arm, R.prune(data["W"]), names)
+    if body is not None and data.get("pattern"):
+        # Muster-Koordinaten (seit Schritt 3 von .scratch/outfits): an den Nähten aufschneiden, dann je Ecke der Fläche
+        # (u, v) in m, Nahtabstand und Zuschnitt-Teil; die aktive Ebene bestimmt die Tangenten beim Export (Relief)
+        labels = PU.cut_seams(obj, data["pattern"], body)
+        polys = [list(f.vertices) for f in me.polygons]
+        verts = coords(obj)
+        uvp, seam, panel = PU.pattern_layout(verts, polys, labels, body)
+        li = np.concatenate([np.asarray(f) for f in polys])
+        pattern = me.uv_layers.new(name="Pattern")
+        pattern.data.foreach_set("uv", uvp.astype(np.float32).ravel())
+        seams = me.uv_layers.new(name="Seam")
+        seams.data.foreach_set("uv", np.stack([seam[li], panel], axis=1).astype(np.float32).ravel())
+        me.uv_layers.active = pattern
     return obj
 
 
@@ -544,6 +559,11 @@ def outfit_context(obj, bodies, weights, names, offsets):
             "body": body, "bodies": bodies, "names": names, "offsets": offsets}
 
 
+# Zuschnitt der Muster je Kleidungsstück (chibi_pattern_uv; Schuhe ohne Muster)
+PATTERN_LAYOUTS = {"tshirt": "top", "sweater": "top", "trousers": "bottom", "skirt": "skirt",
+                   "blouse_puff": "top", "dungarees": "dungarees"}
+
+
 def build_outfit(obj, arm, bodies, weights, names, offsets):
     """Alle Kleidungsstücke und Frisuren der Figur (für die Kontrollbilder hier und für build_chibi_clothes.py,
     das sie als eigene Dateien schreibt)."""
@@ -568,10 +588,13 @@ def build_outfit(obj, arm, bodies, weights, names, offsets):
     parts = []
     for name, spec in O.garment_specs(body).items():
         data = O.shell(P, faces, weights, ao, fields=fields, shifts=shifts, **spec)
+        data["pattern"] = PATTERN_LAYOUTS.get(name)
         mat = principled("cloth_" + name, O.PREVIEW_COLORS[name], rough=0.8)
-        parts.append(piece_object("Cloth_" + name, data, arm, names, mat))
+        parts.append(piece_object("Cloth_" + name, data, arm, names, mat, body))
     data = O.skirt(bodies, names, offsets, P["Basis"], weights)
-    parts.append(piece_object("Cloth_skirt", data, arm, names, principled("cloth_skirt", O.PREVIEW_COLORS["skirt"], rough=0.8)))
+    data["pattern"] = "skirt"
+    parts.append(piece_object("Cloth_skirt", data, arm, names, principled("cloth_skirt", O.PREVIEW_COLORS["skirt"], rough=0.8),
+                              body))
     for style in O.HAIRS:
         data = hair_data(style, body, names)
         parts.append(piece_object("Hair_" + style, data, arm, names, principled("hair_" + style, O.PREVIEW_COLORS["hair"], rough=0.45)))

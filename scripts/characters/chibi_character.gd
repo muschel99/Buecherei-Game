@@ -131,6 +131,12 @@ const FIGURE_NAMES: Array[String] = ["female_small", "female_medium", "female_ta
 	set(value):
 		outfit = value
 		_apply_outfit()
+## Muster im Stoff (seit Schritt 3 von .scratch/outfits): id eines getragenen Stücks → Muster (ClothPattern; Vorlagen in
+## data/patterns/ hierher ziehen oder „Neues ClothPattern“ mit eigenen Farben). Stücke ohne Eintrag sind einfarbig.
+@export var patterns: Dictionary[StringName, ClothPattern] = {}:
+	set(value):
+		patterns = value
+		_apply_outfit()
 
 ## Abkürzungen für die Grundstücke (wie vor dem Kleiderschrank, z. B. für Passanten): setzen = an- oder ausziehen.
 ## Trägt die Figur auf dem Platz ein anderes Stück, liefern sie NONE bzw. false.
@@ -295,8 +301,9 @@ func _apply_outfit() -> void:
 		_body.set_instance_shader_parameter("lower_cloth_color", _lower_cloth_color())
 
 
-## Ein Stück anziehen (ersetzt, was auf demselben Platz am Körper getragen wird).
-func wear(id: StringName, color: Color) -> void:
+## Ein Stück anziehen (ersetzt, was auf demselben Platz am Körper getragen wird); pattern = Muster im Stoff (null =
+## einfarbig).
+func wear(id: StringName, color: Color, pattern: ClothPattern = null) -> void:
 	var data := Wardrobe.item(id)
 	if data == null:
 		push_warning("ChibiCharacter: Kleidungsstück '%s' fehlt in data/clothes/." % id)
@@ -308,6 +315,13 @@ func wear(id: StringName, color: Color) -> void:
 			next[other] = outfit[other]
 	next[id] = color
 	_slot_colors[data.slot] = color
+	var next_patterns: Dictionary[StringName, ClothPattern] = {}
+	for other: StringName in patterns:
+		if next.has(other) and other != id:
+			next_patterns[other] = patterns[other]
+	if pattern:
+		next_patterns[id] = pattern
+	patterns = next_patterns
 	outfit = next
 
 
@@ -316,6 +330,10 @@ func take_off(slot: ClothingData.Slot) -> void:
 	var id := worn(slot)
 	if id == &"":
 		return
+	if patterns.has(id):
+		var rest: Dictionary[StringName, ClothPattern] = patterns.duplicate()
+		rest.erase(id)
+		patterns = rest
 	var next: Dictionary[StringName, Color] = outfit.duplicate()
 	next.erase(id)
 	outfit = next
@@ -384,7 +402,17 @@ func _dress(wanted: Dictionary) -> void:
 			if mi == null:
 				continue
 		keep[node_name] = true
-		mi.set_instance_shader_parameter("base_color", wanted[id])
+		var pattern: ClothPattern = patterns.get(id)
+		var color: Color = wanted[id]
+		if pattern and pattern.base_color.a > 0.0:
+			color = pattern.base_color
+		mi.set_instance_shader_parameter("base_color", color)
+		if mi.name.begins_with("Cloth_"):
+			mi.set_instance_shader_parameter("pattern_kind", int(pattern.kind) if pattern else 0)
+			if pattern:
+				mi.set_instance_shader_parameter("pattern_color_a", pattern.color_a)
+				mi.set_instance_shader_parameter("pattern_color_b", pattern.color_b)
+				mi.set_instance_shader_parameter("pattern_scale", pattern.scale)
 		if data.sole:
 			mi.set_instance_shader_parameter("sole_color",
 				data.sole_color if data.sole_color.a > 0.0 else GameConfig.chibi_sole_color)

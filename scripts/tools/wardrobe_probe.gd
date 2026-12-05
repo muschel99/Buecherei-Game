@@ -6,9 +6,12 @@ extends Node3D
 ## Optionen (nach --): --pieces=tshirt,hair_bob (nur diese Stücke), --shape=-1|0|1 (dünn/mittel/dick), --turn=180 (von hinten),
 ## --row_depth=6 (Abstand der Reihen in Metern – für Testbilder einer Reihe ohne andere Figuren davor),
 ## --outfit=blouse_puff,dungarees,… (statt der Reihen: eine Figur mit all diesen Stücken, von vorn, links, hinten, rechts;
-## dazu --figure=0…5 wie ChibiCharacter.Figure)
+## dazu --figure=0…5 wie ChibiCharacter.Figure),
+## --pattern=<id aus data/patterns> (Muster auf allen Ober- und Unterteilen; debug = Prüfmuster: Felder, Nähte, Relief;
+## all = mit --outfit eine Figur je Muster-Vorlage nebeneinander, von vorn, mit Namen)
 
 const CHARACTER := preload("res://scenes/characters/chibi_character.tscn")
+var _pattern: ClothPattern = null
 const SPACING := 0.85
 const ROW_DEPTH := 1.3   # Abstand der Reihen (Standard)
 
@@ -28,6 +31,19 @@ func _ready() -> void:
 		if a.begins_with("--") and "=" in a:
 			args[a.substr(2, a.find("=") - 2)] = a.substr(a.find("=") + 1)
 	# "--pieces" statt "--only": --only gehört schon dem Testbild-Werkzeug (screenshot_tour)
+	if args.get("pattern", "") == "all":
+		_show_patterns(String(args.get("outfit", "sweater,skirt")).split(",", false), int(args.get("figure", "1")),
+			float(args.get("turn", "0")))
+		return
+	if args.has("pattern"):
+		var pid := StringName(args.pattern)
+		if pid == &"debug":
+			_pattern = ClothPattern.new()
+			_pattern.kind = 99 as ClothPattern.Kind
+		else:
+			_pattern = ClothPattern.preset(pid)
+			if _pattern == null:
+				push_warning("Kleiderschrank-Probe: Muster '%s' fehlt in data/patterns/." % pid)
 	if args.has("outfit"):
 		_show_outfit(String(args.outfit).split(",", false), int(args.get("figure", "1")), float(args.get("shape", "0")))
 		return
@@ -62,7 +78,14 @@ func _ready() -> void:
 
 ## Genau dieses eine Stück anziehen (frei aus dem Kleiderschrank – so geht es auch mit neuen Stücken).
 func _wear(c: ChibiCharacter, data: ClothingData) -> void:
-	c.wear(data.id, COLORS[data.slot])
+	c.wear(data.id, COLORS[data.slot], _pattern_for(data))
+
+
+## Muster aus --pattern für Ober- und Unterteile (sonst keins).
+func _pattern_for(data: ClothingData) -> ClothPattern:
+	if data.slot == ClothingData.Slot.TOP or data.slot == ClothingData.Slot.BOTTOM:
+		return _pattern
+	return null
 
 
 ## Eine Figur mit einem ganzen Outfit, viermal nebeneinander (gedreht um 0, 90, 180, 270 Grad).
@@ -77,4 +100,30 @@ func _show_outfit(ids: PackedStringArray, figure: int, shape: float) -> void:
 		for id in ids:
 			var data := Wardrobe.item(StringName(id))
 			if data:
-				c.wear(data.id, COLORS[data.slot] if not OUTFIT_COLORS.has(id) else OUTFIT_COLORS[id])
+				c.wear(data.id, COLORS[data.slot] if not OUTFIT_COLORS.has(id) else OUTFIT_COLORS[id], _pattern_for(data))
+
+
+## Eine Figur je Muster-Vorlage (data/patterns) in einer Reihe, alle mit denselben Stücken (Muster auf Ober- und
+## Unterteilen), Name darunter.
+func _show_patterns(ids: PackedStringArray, figure: int, turn_deg: float) -> void:
+	var presets: Array[ClothPattern] = []
+	for file_name in ResourceLoader.list_directory(ClothPattern.FOLDER):
+		if file_name.ends_with(".tres"):
+			presets.append(load(ClothPattern.FOLDER + file_name) as ClothPattern)
+	for i in presets.size():
+		var c: ChibiCharacter = CHARACTER.instantiate()
+		c.figure = figure as ChibiCharacter.Figure
+		c.rotation.y = deg_to_rad(turn_deg)
+		c.position = Vector3((i - (presets.size() - 1) / 2.0) * SPACING, 0.0, 0.0)
+		add_child(c)
+		_pattern = presets[i]
+		for id in ids:
+			var data := Wardrobe.item(StringName(id))
+			if data:
+				c.wear(data.id, COLORS[data.slot] if not OUTFIT_COLORS.has(id) else OUTFIT_COLORS[id], _pattern_for(data))
+		var label := Label3D.new()
+		label.text = presets[i].display_name
+		label.font_size = 32
+		label.pixel_size = 0.0025
+		label.position = Vector3(c.position.x, 0.08, 0.35)
+		add_child(label)

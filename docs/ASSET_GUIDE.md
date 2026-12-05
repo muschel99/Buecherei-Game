@@ -1097,9 +1097,24 @@ Gesicht: `chibi_face.py`).
   Objekt „<id>_<figur>“ nennen, je Figur eine .glb oder alle in eine, dazu ein Datenblatt.
   Farben zur Auswahl für Passanten: `GameConfig.chibi_top_colors`, `chibi_bottom_colors`,
   `chibi_shoe_colors`, `chibi_hair_colors`.
+- **Muster im Stoff (seit Schritt 3 von `.scratch/outfits`):** Streifen, Karo, Cord, Jeans mit Ziernähten, Rippenstrick,
+  Zopfstrick, Streublümchen und Patchwork malt der Shader `assets/shaders/chibi_cloth.gdshader` auf den Stoff. Vorlagen sind
+  Datenblätter `data/patterns/<id>.tres` (`ClothPattern`: Art, Farbe A, Farbe B, eigene Grundfarbe, Größe – was die Farben je
+  Art bedeuten, steht oben in `scripts/characters/cloth_pattern.gd`). An der Figur im Inspektor unter **Kleidung → Patterns**:
+  Stück (id) → Muster; eine Vorlage aus `data/patterns/` dorthin ziehen oder „Neues ClothPattern“ mit eigenen Farben. Hat die
+  Vorlage keine eigene Grundfarbe (Deckkraft 0), bleibt der Stoff in der Farbe aus dem Outfit (Strick, Cord, Blümchen); Karos
+  und Jeans bringen ihre Grundfarbe mit. Im Code `wear(id, farbe, muster)`. Neue Vorlage = neues Datenblatt; neue Art = eine
+  Funktion im Shader + ein Eintrag in `ClothPattern.Kind`. Welche Vorlagen zu einem Stück passen, steht in dessen Datenblatt
+  unter **Patterns** – Passanten tragen manchmal eins davon (`GameConfig.passerby_pattern_share`), Hauptfiguren im eigenen
+  Datenblatt (`CharacterLook.patterns`). Damit die Muster am Stoff kleben, bekommen die Stücke beim Bauen Muster-Koordinaten
+  wie echte Schnittteile (Vorder- und Rückenteil mit Seitennähten, Ärmel mit Naht unten, Hosenbeine mit Innen- und Außennaht,
+  `tools/blender/chibi_pattern_uv.py`; eingetragen in `build_chibi.PATTERN_LAYOUTS`). Eigene Stücke aus Blender: zweite
+  UV-Ebene „Pattern“ (in m auf dem Stoff) und dritte „Seam“ (Abstand zur Naht in m, Nummer des Teils), sonst bleibt das Stück
+  einfarbig. Ansehen: `wardrobe_probe` mit `-- --outfit=sweater,trousers --pattern=all` (eine Figur je Vorlage) oder
+  `--pattern=<id>`; `--pattern=debug` zeigt die Zuschnitte als 2-cm-Felder.
 - **Hauptfiguren mit festem Aussehen (seit Schritt 2 von `.scratch/outfits`):** Datenblatt
   `data/characters/<id>.tres` (`CharacterLook`: Name, Figur, Körperform, Haut, Augen, Augenbrauen, Outfit,
-  Größe, Laden). Steht unter **Shop** ein Teil des Laden-Modells (z. B. `flower_shop`), arbeitet sie dort
+  Muster, Größe, Laden). Steht unter **Shop** ein Teil des Laden-Modells (z. B. `flower_shop`), arbeitet sie dort
   als Verkäuferin statt einer zufälligen Figur. Heute: **Violetta** im Blumenladen
   (`data/characters/violetta.tres`). Aussehen ändern: Datenblatt in Godot doppelklicken, im Inspektor
   Farben und Outfit anpassen, speichern.

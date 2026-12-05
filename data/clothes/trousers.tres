@@ -9,3 +9,4 @@ display_name = "Hose"
 slot = 2
 model_path = "res://assets/models/characters/chibi/clothes/trousers.glb"
 legs = 2
+patterns = Array[StringName]([&"denim", &"denim_light", &"corduroy", &"tartan_camel", &"tartan_green"])

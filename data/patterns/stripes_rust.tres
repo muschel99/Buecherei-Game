@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ClothPattern" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/cloth_pattern.gd" id="1_pattern"]
+
+[resource]
+script = ExtResource("1_pattern")
+id = &"stripes_rust"
+display_name = "Streifen Rost mit Senf"
+kind = 1
+color_a = Color(0.62, 0.3, 0.18, 1)
+color_b = Color(0.86, 0.68, 0.25, 1)
+base_color = Color(0, 0, 0, 0)
+scale = 1.0

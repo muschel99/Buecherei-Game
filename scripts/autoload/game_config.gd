@@ -1091,6 +1091,9 @@ var chibi_bottom_colors: Array[Color] = [
 	Color(0.24, 0.27, 0.36), Color(0.34, 0.30, 0.26), Color(0.44, 0.42, 0.38), Color(0.20, 0.20, 0.22),
 	Color(0.52, 0.44, 0.34), Color(0.30, 0.38, 0.50), Color(0.62, 0.34, 0.28), Color(0.38, 0.46, 0.38),
 ]
+## Muster im Stoff (seit Schritt 3 von .scratch/outfits): so oft (0–1) trägt ein Passant auf dem Ober- bzw. Unterteil ein
+## Muster – eins der Vorlagen, die im Datenblatt des Stücks unter patterns stehen.
+var passerby_pattern_share: float = 0.3
 var chibi_shoe_colors: Array[Color] = [
 	Color(0.16, 0.12, 0.10), Color(0.38, 0.25, 0.16), Color(0.86, 0.84, 0.80), Color(0.30, 0.22, 0.20),
 ]

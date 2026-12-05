@@ -2039,7 +2039,7 @@ Seit dem 24.11.2026 „rückwärts“ (Wunsch der Entwicklerin): erst alles im f
 und Freischaltungen in der Story zum Schluss (Zettel 07).
 Wünsche aus der Testrunde: `.scratch/testrunde-8d/` (Garten-Umbau, Theke, Haltungen, Hauptmenü, Deko in der Gasse, Häuser und
 Bäume rund um den Garten).
-**Nächster Schritt:** Kleidung und Frisuren (`.scratch/outfits/spec.md`, Schritt 3: Muster im Stoff); offen aus der
+**Nächster Schritt:** Kleidung und Frisuren (`.scratch/outfits/spec.md`, Schritt 4: erstes Paket Frauen); offen aus der
 Testrunde nach Zettel 04: Zauber und Funke (Gespräch, sie ist sich noch nicht sicher); danach Möbel für Garten und Wohnhaus (Zettel 06).
 
 - [x] Mehr Draußen-Sachen (Zettel 01), in vier Runden – zusammen 41 neue Sachen:
@@ -2170,8 +2170,13 @@ Testrunde nach Zettel 04: Zauber und Funke (Gespräch, sie ist sich noch nicht s
       fünf neue Stücke für den Kleiderschrank (`chibi_garments.py`; Knöpfe und Bänder mit fester Farbe). Violetta arbeitet
       immer im Blumenladen (Datenblatt `data/characters/violetta.tres`, im Gespräch steht ihr Name); neue Hauptfigur =
       neues Datenblatt
-    - [ ] Schritt 2 – Violetta im Gärtner-Outfit · 3 – Muster im Stoff · 4/5 – erste Pakete Frauen und Männer · 6 – Jacken,
-      Mäntel, Kleider · 7 – Accessoires · 8 – stimmig zusammenwürfeln („Looks“)
+    - [x] Schritt 3 – Muster im Stoff: Streifen, Karo (Tartan), Cord, Jeans mit Ziernähten, Rippenstrick, Zopfstrick,
+      Streublümchen, Patchwork – im Shader, auf Muster-Koordinaten wie echte Schnittteile (Seitennähte, Ärmelnaht, Innen- und
+      Außennaht der Hosenbeine), so kleben die Muster am Stoff und wandern beim Gehen nicht; Rippen, Cord und Zöpfe mit Relief.
+      13 Vorlagen in `data/patterns/` (Farben frei), an der Figur im Inspektor „Patterns“ (Stück → Muster); Passanten tragen
+      manchmal ein passendes Muster (`GameConfig.passerby_pattern_share`)
+    - [ ] 4/5 – erste Pakete Frauen und Männer · 6 – Jacken, Mäntel, Kleider · 7 – Accessoires · 8 – stimmig zusammenwürfeln
+      („Looks“)
 - [ ] Projekt Glasanbau (Story): reparieren lassen (kaputter Zustand vorher, Zettel 07)
 - [ ] Projekt Gasse und Torbogen (Story): aufräumen lassen → der Garten gehört zur Bücherei, gestalten, Gäste kommen hinein
   (Reihenfolge mit dem Glasanbau frei wählbar)

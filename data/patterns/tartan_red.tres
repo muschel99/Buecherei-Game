@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ClothPattern" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/cloth_pattern.gd" id="1_pattern"]
+
+[resource]
+script = ExtResource("1_pattern")
+id = &"tartan_red"
+display_name = "Karo Rot"
+kind = 2
+color_a = Color(0.13, 0.27, 0.18, 1)
+color_b = Color(0.86, 0.68, 0.25, 1)
+base_color = Color(0.55, 0.12, 0.12, 1)
+scale = 1.0

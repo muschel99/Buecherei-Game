@@ -228,6 +228,7 @@ func randomize_look(rng: RandomNumberGenerator, female_wish: int = -1) -> void:
 	mood = Mood.NEUTRAL
 	_mood_left = 0.0
 	_mood_wait = rng.randf_range(GameConfig.chibi_mood_wait.x, GameConfig.chibi_mood_wait.y)
+	patterns = _random_patterns(rng)
 	_measure()
 
 
@@ -240,8 +241,27 @@ func apply_look(look: CharacterLook) -> void:
 	iris_color = look.iris_color
 	eye_shape = look.eye_shape
 	brow_color = look.brow_color
+	patterns = look.patterns.duplicate()
 	outfit = look.outfit.duplicate()
 	_measure()
+
+
+## Muster im Stoff (seit Schritt 3 von .scratch/outfits): auf Ober- und Unterteil je mit GameConfig.passerby_pattern_share
+## eins der passenden Vorlagen (ClothingData.patterns). Am Ende von randomize_look gewürfelt und immer gleich viele
+## Zufallszahlen – so bleibt alles andere am Aussehen wie vor den Mustern.
+func _random_patterns(rng: RandomNumberGenerator) -> Dictionary[StringName, ClothPattern]:
+	var picked: Dictionary[StringName, ClothPattern] = {}
+	for slot: ClothingData.Slot in [ClothingData.Slot.TOP, ClothingData.Slot.BOTTOM]:
+		var roll := rng.randf()
+		var pick := rng.randi()
+		var id := worn(slot)
+		var data := Wardrobe.item(id) if id != &"" else null
+		if data == null or data.patterns.is_empty() or roll >= GameConfig.passerby_pattern_share:
+			continue
+		var preset := ClothPattern.preset(data.patterns[pick % data.patterns.size()])
+		if preset:
+			picked[id] = preset
+	return picked
 
 
 func _pick(rng: RandomNumberGenerator, colors: Array[Color]) -> Color:

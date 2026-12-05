@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ClothPattern" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/cloth_pattern.gd" id="1_pattern"]
+
+[resource]
+script = ExtResource("1_pattern")
+id = &"patchwork"
+display_name = "Patchwork"
+kind = 8
+color_a = Color(0.84, 0.64, 0.28, 1)
+color_b = Color(0.52, 0.6, 0.46, 1)
+base_color = Color(0, 0, 0, 0)
+scale = 1.0

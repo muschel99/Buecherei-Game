@@ -8,3 +8,4 @@ id = &"sweater"
 display_name = "Pullover"
 slot = 1
 model_path = "res://assets/models/characters/chibi/clothes/sweater.glb"
+patterns = Array[StringName]([&"cable_knit", &"rib_knit", &"stripes_navy", &"stripes_rust"])

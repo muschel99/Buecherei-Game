@@ -67,8 +67,9 @@ def build_garments(octx, arm, gender, hairs, wanted):
         if female_only and gender != "female" or not want(pid):
             continue
         data = build(octx)
+        data["pattern"] = B.PATTERN_LAYOUTS.get(pid)
         mat = B.principled("cloth_" + pid, G.PREVIEW[pid], rough=0.8)
-        out.append(B.piece_object("Cloth_" + pid, data, arm, names, mat))
+        out.append(B.piece_object("Cloth_" + pid, data, arm, names, mat, octx["body"]))
     if gender == "female" and (want("hair_braids") or want("hat_sun")):
         field, ties = G.braids_field(octx)
         data = B.hair_data("braids", octx["body"], names, field=field, grid=0.0062)
@@ -129,8 +130,10 @@ def export_piece(pid, figures):
     if count == 0:
         return
     path = os.path.join(OUT_DIR, pid + ".glb")
+    # Stücke mit Muster-Koordinaten: Tangenten mitschreiben (Richtung der Muster für das Relief, chibi_cloth.gdshader)
+    tangents = any("Pattern" in pieces[pid].data.uv_layers for _, pieces in figures if pid in pieces)
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_skins=True,
-                              export_morph=True, export_morph_normal=True, export_colors=True,
+                              export_morph=True, export_morph_normal=True, export_colors=True, export_tangents=tangents,
                               export_animations=False, export_extras=False, export_apply=False, export_yup=True,
                               export_image_format="AUTO")
     print(f"geschrieben: {pid} ({count} Figuren, {os.path.getsize(path) // 1024} KB)")

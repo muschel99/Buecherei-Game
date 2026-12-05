@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ClothPattern" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/cloth_pattern.gd" id="1_pattern"]
+
+[resource]
+script = ExtResource("1_pattern")
+id = &"flowers_rose"
+display_name = "Streublümchen Rosa"
+kind = 7
+color_a = Color(0.82, 0.48, 0.48, 1)
+color_b = Color(0.95, 0.9, 0.78, 1)
+base_color = Color(0, 0, 0, 0)
+scale = 1.0

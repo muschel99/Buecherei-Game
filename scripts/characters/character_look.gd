@@ -21,6 +21,8 @@ const FOLDER := "res://data/characters/"
 @export var brow_color := Color(0.25, 0.16, 0.10)
 ## Was sie trägt: id aus data/clothes → Farbe (wie ChibiCharacter.outfit)
 @export var outfit: Dictionary[StringName, Color] = {}
+## Muster im Stoff: id eines Stücks aus outfit → Muster (wie ChibiCharacter.patterns; Vorlagen aus data/patterns/)
+@export var patterns: Dictionary[StringName, ClothPattern] = {}
 ## Größe (1 = wie gebaut; Passanten würfeln zwischen GameConfig.passerby_height_range)
 @export_range(0.8, 1.2, 0.01) var size := 1.0
 ## Laden, in dem sie arbeitet (Teil des Modell-Pfads, z. B. "flower_shop"); leer = keiner

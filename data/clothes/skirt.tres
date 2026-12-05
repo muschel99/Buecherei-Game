@@ -11,3 +11,4 @@ model_path = "res://assets/models/characters/chibi/clothes/skirt.glb"
 male = false
 legs = 1
 keep_detail = false
+patterns = Array[StringName]([&"tartan_red", &"tartan_green", &"tartan_camel", &"denim", &"corduroy", &"flowers_cream", &"flowers_rose", &"patchwork"])
