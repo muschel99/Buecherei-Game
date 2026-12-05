@@ -1115,7 +1115,9 @@ Gesicht: `chibi_face.py`).
   (`np.random.default_rng`, z. B. `BOB_SEED`) gibt jeder Strähne etwas andere Lage, Breite, Länge, Helligkeit und Spitze –
   bei jedem Bau gleich; links und rechts nie gespiegelt; eine untere Lage schaut unten unregelmäßig hervor. Bisher so
   gebaut: `hair_braids` (Violetta), `hair_bob` (runder Bob mit tiefem Seitenscheitel ohne Pony, nach einem Foto der
-  Entwicklerin: dicht am Kopf, leicht gewölbt, Spitzen nach innen – `hanging_path(bulge=…, curl=…)`), `hair_long_wavy`
+  Entwicklerin: dicht am Kopf, leicht gewölbt, Spitzen nach innen – `hanging_path(bulge=…, curl=…)`; wenige dicke
+  Strähnen mit stumpfen Spitzen statt vieler fransiger; nie zwei Lagen in verschiedener Richtung übereinander, sonst
+  entsteht ein Rautenmuster), `hair_long_wavy`
   (lang gewellt mit Mittelscheitel, nur Frauen).
 - **Muster im Stoff (seit Schritt 3 von `.scratch/outfits`):** Streifen, Karo, Cord, Jeans mit Ziernähten, Rippenstrick,
   Zopfstrick, Streublümchen und Patchwork malt der Shader `assets/shaders/chibi_cloth.gdshader` auf den Stoff. Vorlagen sind

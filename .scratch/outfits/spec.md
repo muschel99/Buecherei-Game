@@ -172,7 +172,13 @@ Später möglich: Zöpfe, Pferdeschwänze und Schals schwingen beim Gehen mit.
     dahinter bis zum Kiefer (das Ohr bleibt frei, die Schläfe ist bedeckt); hinten aus dem Wirbel am Ende des Scheitels
     bis in den Nacken. Bis zur Wange folgen die Haare der Kopfform, darunter verschieden tief übereinander (kein
     Brett). Wunsch „bissl runder so wie auf dem Bild, da richten sich die Enden nach innen“: der hängende Teil wölbt
-    sich leicht nach außen, alle Spitzen drehen sich auf den letzten 6 cm nach innen zu Kinn und Hals (`BOB_ROUND`). Natürlich statt
+    sich leicht nach außen, alle Spitzen drehen sich auf den letzten 6 cm nach innen zu Kinn und Hals (`BOB_ROUND`).
+    **Nachgebessert (05.12.2026):** „Von vorn sieht die rechte Seite viel zu leer aus, als wären die Haare abrasiert –
+    unterm/hinterm Ohr mehr Haare, die man von vorn sieht“ und „die Enden zu fransig, lieber dickere Strähnen“: auf
+    der Scheitel-Seite hängt das Haar jetzt direkt hinter dem Ohr, etwas weiter außen und stärker gewölbt
+    (`BOB_BEHIND`) – von vorn sichtbar bis zum Kiefer; weniger, dafür breitere und dickere Strähnen (`BOB_STRAND`) mit
+    stumpfen, runden Spitzen, gleichmäßigere Längen, keine Wellen, die untere Lage schaut nicht mehr vor; die Strähnen
+    vom Scheitel enden an der Seite des Hinterkopfs, dahinter liegen nur die aus dem Wirbel (kein Rautenmuster). Natürlich statt
     regelmäßig: Zufall mit festem Startwert für Lage, Breite, Länge, Helligkeit und Spitzen jeder Strähne (mal nach
     innen, mal nach außen), leichter Schwung, darunter eine Lage, die unten unregelmäßig hervorschaut.
     Neu `hair_long_wavy` („Lang gewellt“, nur Frauen): Mittelscheitel wie bei Violetta, Vorhang-Strähnen, Volumen neben

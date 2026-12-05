@@ -603,20 +603,23 @@ BOB_SIDE = 1                 # Scheitel auf dieser Seite (+1 = linke Seite der F
 # werden auf die Kopfhaut gelegt)
 BOB_PART = [(0.00, (0.080, -0.160, 0.305)), (0.35, (0.082, -0.060, 0.400)), (0.70, (0.070, 0.040, 0.412)),
             (1.00, (0.036, 0.135, 0.372))]
-BOB_SWEEP_N = 17             # Strähnen zur Schwung-Seite (die vorderen im Bogen über die Stirn)
+BOB_SWEEP_N = 13             # Strähnen zur Schwung-Seite (die vorderen im Bogen über die Stirn)
 BOB_TUCK_N = 7               # Strähnen zur Scheitel-Seite (über dem Ohr nach hinten, hinter dem Ohr hängend)
 BOB_TEMPLE_N = 3             # dazu vom Haaransatz an der Schläfe der Scheitel-Seite (bedecken die Schläfe)
-BOB_BACK_N = 10              # Strähnen vom Wirbel nach hinten
+BOB_BACK_N = 9               # Strähnen vom Wirbel nach hinten
 BOB_VOLUME = 0.050           # so hoch steht das Haar neben dem Scheitel auf der Schwung-Seite (Kopf-Einheiten)
 BOB_RISE = 0.026             # erster Anstieg gleich neben dem Scheitel (Kopf-Einheiten), dann sanft bis BOB_VOLUME
 BOB_FULL = 0.036             # so weit liegt das Haar an den Seiten über dem Kopf (Kopf-Einheiten): dicht am Kopf
                              # (Wunsch der Entwicklerin: nicht weit vom Kopf entfernt)
 BOB_END = 0.010              # Länge: Spitzen etwa auf Kinnhöhe (Kopf-Einheiten über dem Kinn); vorn etwas länger
-BOB_WAVE = (0.004, 0.16)     # ein leichter Schwung im hängenden Teil: Ausschlag, Länge (m)
+BOB_STRAND = (0.100, 0.052)  # Breite und Dicke einer Strähne (Kopf-Einheiten): wenige dicke Strähnen mit stumpfen,
+                             # runden Spitzen (Wunsch der Entwicklerin: Enden nicht so fransig)
+BOB_BEHIND = 2.2             # hinter dem Ohr der Scheitel-Seite so viel stärker gewölbt: von vorn sieht man dort Haar
+                             # bis zum Kiefer (sonst wirkt die Seite wie abrasiert)
 BOB_ROUND = (0.012, (0.018, 0.030), 0.060)   # runder Bob (wie im Foto): Wölbung nach außen (m), die Spitzen so weit
                              # nach innen (m, von/bis), auf den letzten … m
 BOB_SEED = 11                # Zufall mit festem Startwert: unregelmäßig wie echtes Haar, aber bei jedem Bau gleich
-BOB_FILL = 0.65              # so viele Lücken bekommen eine Strähne der unteren Lage (schaut unten verschieden weit vor)
+BOB_FILL = 0.65              # so viele Lücken bekommen eine Strähne der unteren Lage (etwas kürzer, füllt nur Lücken)
 BOB_SPIRAL = 8.0             # Wirbel: Strähnen am Wirbel um so viele Grad verdreht (stärker kreuzten sie die
                              # Strähnen vom Scheitel wie ein Gitter)
 
@@ -635,7 +638,8 @@ def bob(ctx, cap):
     dahinter; hinten wachsen sie aus dem Wirbel am Ende des Scheitels bis in den Nacken. Bis zur Wange folgen sie der
     Kopfform, darunter hängen sie gerade nach unten (nicht am Hals anliegend), verschieden tief übereinander (kein
     flaches Brett), leicht nach außen gewölbt, alle Spitzen nach innen – rund wie im Foto. Natürlich statt regelmäßig: jede Strähne etwas anders breit, lang, hell und gebogen,
-    darunter eine Lage, die unten unregelmäßig hervorschaut. cap = Haube aus cap_field."""
+    darunter eine Lage, die nur Lücken füllt; wenige dicke Strähnen mit stumpfen Spitzen (nicht fransig). Auf der
+    Scheitel-Seite hängt das Haar direkt hinter dem Ohr, etwas gewölbt – von vorn sichtbar. cap = Haube aus cap_field."""
     head = Head(ctx["body"], ctx["bodies"]["fat"])
     body = ctx["body"]
     rng = np.random.default_rng(BOB_SEED)
@@ -659,19 +663,16 @@ def bob(ctx, cap):
         return head.m(np.array((0.0, 0.0, z_hu)))[2]
 
     def ends(scale=1.0):
-        # alle Spitzen nach innen (runder Bob wie im Foto), verschieden stark; etwas zur Seite
-        return scale * rng.uniform(*BOB_ROUND[1]), rng.uniform(-0.006, 0.006)
+        # alle Spitzen nach innen (runder Bob wie im Foto), verschieden stark; kaum zur Seite
+        return scale * rng.uniform(*BOB_ROUND[1]), rng.uniform(-0.003, 0.003)
 
-    def finish_strand(path, out, width, thick, tip=None, tip_width=None, root=0.14, root_width=0.35, wave=True):
-        if wave:
-            start = int(np.argmax(path[:, 2] < z_at(0.15)))
-            if 0 < start < len(path) - 3:
-                path, out = add_waves(head, path, start, BOB_WAVE[0], BOB_WAVE[1], rng.uniform(0.0, 6.3), 0.012)
-        v = rng.uniform(0.78, 1.22)
-        strands.append(Strand(path, width * v, thick * rng.uniform(0.75, 1.05), out, root=root,
-                              tip=rng.uniform(0.12, 0.20) if tip is None else tip,
-                              tip_width=rng.uniform(0.22, 0.42) if tip_width is None else tip_width,
-                              lobes=2 if v > 0.95 else 1, root_width=root_width, shade=rng.uniform(0.88, 1.0)))
+    def finish_strand(path, out, width, thick, tip=None, tip_width=None, root=0.14, root_width=0.35):
+        # dicke Strähnen mit stumpfen, runden Spitzen (nicht fransig); nur die breitesten mit Rille in der Mitte
+        v = rng.uniform(0.85, 1.15)
+        strands.append(Strand(path, width * v, thick * rng.uniform(0.85, 1.05), out, root=root,
+                              tip=rng.uniform(0.10, 0.14) if tip is None else tip,
+                              tip_width=rng.uniform(0.50, 0.65) if tip_width is None else tip_width,
+                              lobes=2 if v > 1.08 else 1, root_width=root_width, shade=rng.uniform(0.90, 1.0)))
 
     def beside(t, z_hu, lift):
         # Punkt dicht neben dem Kopf (mit Ohren) in Richtung t auf Höhe z_hu, lift weiter außen (Kopf-Einheiten): bis
@@ -682,15 +683,16 @@ def bob(ctx, cap):
         q = (hit[0] if ok[0] else axis + sd * 0.2) + sd * lift * K
         return (q - np.array((0.0, 0.0, head.chin))) / K
 
-    def hang_from(keys, t, lift_free, z_free, z_end, clear_head=0.014, width=0.082 * K, root_width=0.75):
+    def hang_from(keys, t, lift_free, z_free, z_end, clear_head=0.014, width=BOB_STRAND[0] * K, root_width=0.75,
+                  bulge=1.0):
         # Kopf-Schlüssel, dann dicht neben dem Kopf (verschieden tief: kein flaches Brett) nach unten bis z_end, leicht
-        # nach außen gewölbt, die Spitzen nach innen (rund)
+        # nach außen gewölbt (bulge: Anteil von BOB_ROUND), die Spitzen nach innen (rund)
         keys = keys + [(beside(t, z_free, lift_free + rng.uniform(-0.004, 0.010)), None)]
         curl, lean = ends()
         path, out, _ = hanging_path(head, body, keys, z_at(z_end), clear_head=clear_head, curl=curl, lean=lean,
-                                    bulge=BOB_ROUND[0] * rng.uniform(0.8, 1.2), curl_len=BOB_ROUND[2])
+                                    bulge=BOB_ROUND[0] * bulge * rng.uniform(0.85, 1.15), curl_len=BOB_ROUND[2])
         # am Scheitel schon breit: die Ansätze wachsen zu einer geschlossenen Fläche zusammen (sonst Zacken)
-        finish_strand(path, out, width, 0.042 * K, root=0.10, root_width=root_width)
+        finish_strand(path, out, width, BOB_STRAND[1] * K, root=0.10, root_width=root_width)
 
     # Schwung-Seite: vorn im Bogen über die Stirn zur Schläfe und neben dem Gesicht herunter, weiter hinten über den
     # Kopf zur Seite; neben dem Scheitel hoch aufgestellt (Volumen)
@@ -707,9 +709,10 @@ def bob(ctx, cap):
             keys = [root, (toward(slerp(direction(r), d_fore, 0.18)), BOB_RISE),
                     (toward(slerp(direction(r), d_fore, 0.55)), BOB_VOLUME * (0.90 + rng.uniform(-0.03, 0.03))),
                     (toward(d_fore), 0.034), (toward(d_temple), BOB_FULL)]
-            hang_from(keys, -p * (68.0 + 8.0 * f), BOB_FULL, 0.140, BOB_END - 0.012 + rng.uniform(-0.010, 0.006))
+            hang_from(keys, -p * (68.0 + 8.0 * f), BOB_FULL, 0.140, BOB_END - 0.012 + rng.uniform(-0.005, 0.004))
         else:
-            th = 62.0 + 84.0 * (u - 0.32) / 0.68 + rng.uniform(-3.0, 3.0)
+            # nur bis zur Seite des Hinterkopfs – dahinter liegen die Strähnen aus dem Wirbel (sonst kreuzen sie sich)
+            th = 62.0 + 66.0 * (u - 0.32) / 0.68 + rng.uniform(-3.0, 3.0)
             low = th > 118.0
             d_eq = scalp_dir(-p * th, -16.0 if low else 2.0)
             lift = BOB_FULL * (1.0 - 0.15 * low) + rng.uniform(-0.003, 0.004)
@@ -717,58 +720,61 @@ def bob(ctx, cap):
                     (toward(slerp(direction(r), d_eq, 0.50)),
                            BOB_VOLUME * (1.0 - 0.30 * u) * (1.0 + rng.uniform(-0.03, 0.03))),
                     (toward(d_eq), lift)]
-            z_end = BOB_END - 0.018 + 0.050 * smoothstep(0.3, 1.0, u) + rng.uniform(-0.012, 0.008)
+            z_end = BOB_END - 0.018 + 0.050 * smoothstep(0.3, 1.0, u) + rng.uniform(-0.005, 0.004)
             hang_from(keys, -p * th, lift, 0.120 if low else 0.150, z_end)
     # Scheitel-Seite vorn: vom Haaransatz an der Schläfe über dem Ohr nach hinten (der Haaransatz sitzt tiefer, die
     # Schläfe ist bedeckt – sonst wirkt die Stirn zu groß)
     for th in spread(rng, 40.0, 76.0, BOB_TEMPLE_N, 0.25):
         d_h = scalp_dir(p * th, 20.0 - 0.30 * (th - 40.0))
         d_over = scalp_dir(p * (th + 30.0), 2.0)
-        th_end = p * (110.0 + rng.uniform(-3.0, 3.0))
-        keys = [(toward(d_h), 0.011), (toward(slerp(d_h, d_over, 0.35)), BOB_RISE), (toward(d_over), 0.032),
-                (toward(scalp_dir(th_end, -10.0)), 0.034)]
-        hang_from(keys, th_end, 0.034, 0.110, BOB_END + 0.006 + rng.uniform(-0.010, 0.008), width=0.072 * K)
+        th_end = p * (104.0 + rng.uniform(-2.0, 2.0))
+        keys = [(toward(d_h), 0.011), (toward(slerp(d_h, d_over, 0.35)), BOB_RISE), (toward(d_over), 0.038),
+                (toward(scalp_dir(th_end, -10.0)), 0.042)]
+        hang_from(keys, th_end, 0.046, 0.110, BOB_END + 0.004 + rng.uniform(-0.005, 0.004), width=0.090 * K,
+                  bulge=BOB_BEHIND)
     # Scheitel-Seite: vom Scheitel über dem Ohr nach hinten, hinter dem Ohr gerade herunter (das Ohr bleibt frei)
     for u in np.clip(spread(rng, 0.0, 0.88, BOB_TUCK_N, 0.25), 0.0, 1.0):
         r = part(u, 1)
-        th_end = p * (108.0 + 40.0 * u + rng.uniform(-3.0, 3.0))
+        # direkt hinter dem Ohr (von vorn sichtbar), die hinteren weiter zum Hinterkopf
+        th_end = p * (106.0 + 30.0 * u + rng.uniform(-3.0, 3.0))
         d_over = scalp_dir(p * (70.0 + 30.0 * u), 12.0 - 6.0 * u)
         d_behind = scalp_dir(th_end, -12.0)
         keys = [(r, 0.011), (toward(slerp(direction(r), d_over, 0.14)), BOB_RISE),
-                (toward(slerp(direction(r), d_over, 0.40)), 0.040 + rng.uniform(-0.003, 0.003)),
-                (toward(d_over), 0.036), (toward(d_behind), 0.038)]
-        hang_from(keys, th_end, 0.038, 0.110, BOB_END + 0.006 + rng.uniform(-0.010, 0.008), width=0.082 * K)
+                (toward(slerp(direction(r), d_over, 0.40)), 0.044 + rng.uniform(-0.003, 0.003)),
+                (toward(d_over), 0.044), (toward(d_behind), 0.046)]
+        hang_from(keys, th_end, 0.054 - 0.010 * u, 0.110, BOB_END + 0.004 + rng.uniform(-0.005, 0.004),
+                  bulge=BOB_BEHIND * (1.0 - 0.5 * u))
     # hinten: aus dem Wirbel am Ende des Scheitels (Spirale) über den Hinterkopf bis in den Nacken
     dW = direction(part(1.0, 0))
-    for psi in spread(rng, -36.0, 36.0, BOB_BACK_N):
+    for psi in spread(rng, -50.0, 50.0, BOB_BACK_N):
         t = 180.0 + psi
         phi_mid, phi_low = 22.0 + rng.uniform(-4.0, 4.0), -24.0 + rng.uniform(-3.0, 3.0)
-        lift = 0.040 + rng.uniform(-0.002, 0.004)
+        lift = 0.036 + rng.uniform(-0.002, 0.003)
         d_mid, d_low = scalp_dir(t, phi_mid), scalp_dir(t, phi_low)
         keys = [(toward(slerp(dW, scalp_dir(t + BOB_SPIRAL, phi_mid), 0.10)), 0.011),
                 (toward(slerp(dW, scalp_dir(t + 0.4 * BOB_SPIRAL, phi_mid), 0.45)), 0.75 * lift),
                 (toward(d_mid), lift), (toward(d_low), 0.034)]
-        hang_from(keys, t, 0.034, 0.110, BOB_END + 0.025 + rng.uniform(-0.012, 0.010))
+        hang_from(keys, t, 0.034, 0.110, BOB_END + 0.025 + rng.uniform(-0.005, 0.004))
     # Schwung-Seite: zwei Strähnen der unteren Lage direkt über dem Ohr (es darf nirgends durch eine Lücke schauen)
     for t in (-p * 94.0, -p * 108.0):
         keys = [(toward(scalp_dir(t, 24.0)), 0.012), (toward(scalp_dir(t, 0.0)), 0.024), (beside(t, 0.150, 0.024), None)]
         path, out, _ = hanging_path(head, body, keys, z_at(BOB_END + 0.004), clear_head=0.012, curl=0.020,
                                     bulge=BOB_ROUND[0], curl_len=BOB_ROUND[2])
-        finish_strand(path, out, 0.090 * K, 0.030 * K, tip=0.22, root=0.25, root_width=0.5)
+        finish_strand(path, out, 0.090 * K, 0.034 * K, root=0.25, root_width=0.5)
     # untere Lage: beginnt verdeckt unter den Strähnen darüber, schaut unten verschieden weit hervor
     for t0, t1, n, phi_hi, phi_lo, lift_lo, z_free, z_end in (
-            (-p * 66.0, -p * 150.0, 8, 24.0, 0.0, 0.020, 0.150, BOB_END),
+            (-p * 66.0, -p * 130.0, 6, 24.0, 0.0, 0.020, 0.150, BOB_END),
             (p * 150.0, p * 214.0, 5, 0.0, -24.0, 0.018, 0.110, BOB_END + 0.025),
-            (p * 114.0, p * 146.0, 2, 0.0, -24.0, 0.018, 0.110, BOB_END + 0.006)):
+            (p * 124.0, p * 150.0, 3, 0.0, -24.0, 0.018, 0.110, BOB_END + 0.006)):
         for t in spread(rng, t0, t1, n, 0.4):
             if rng.random() > BOB_FILL:
                 continue
             d_hi, d_lo = scalp_dir(t, phi_hi), scalp_dir(t, phi_lo)
             keys = [(toward(d_hi), 0.012), (toward(d_lo), lift_lo), (beside(t, z_free, lift_lo), None)]
-            path, out, _ = hanging_path(head, body, keys, z_at(z_end + rng.uniform(-0.014, 0.004)), clear_head=0.012,
-                                        curl=0.8 * rng.uniform(*BOB_ROUND[1]), lean=rng.uniform(-0.006, 0.006),
-                                        bulge=BOB_ROUND[0], curl_len=BOB_ROUND[2])
-            finish_strand(path, out, 0.070 * K, 0.032 * K, tip=0.20, root=0.25, root_width=0.5)
+            path, out, _ = hanging_path(head, body, keys, z_at(z_end + rng.uniform(0.006, 0.014)), clear_head=0.012,
+                                        curl=0.8 * rng.uniform(*BOB_ROUND[1]), bulge=BOB_ROUND[0],
+                                        curl_len=BOB_ROUND[2])
+            finish_strand(path, out, 0.080 * K, 0.034 * K, root=0.25, root_width=0.5)
     v_cap, f_cap = cap
     V, F, shade, color = assemble(strands, [(v_cap, f_cap, None, 0.85)])
     return finish(ctx, V, F, shade, color)
