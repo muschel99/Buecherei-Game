@@ -1078,12 +1078,13 @@ Gesicht: `chibi_face.py`).
   der Name des Datenblatts ohne .tres) und Farbe – mit **Add Key/Value Pair** ein Stück dazunehmen.
   Je Platz am Körper (Frisur, Oberteil, Unterteil, Schuhe, Hut) gilt ein Stück. Heute gibt es: `tshirt`,
   `sweater`, `trousers`, `skirt`, `shoes` (mit heller Sohle), `hair_bob` (Bob mit Seitenscheitel), `hair_bun`
-  (Dutt), `hair_pigtails` (Zöpfe), `hair_short` (Kurzhaar); seit Schritt 2 (Violettas Gärtner-Outfit)
+  (Dutt: bei Frauen ein großer gedrehter Knoten im Nacken, bei Männern ein kleiner oben am Hinterkopf), `hair_pigtails`
+  (Zöpfchen mit Schleifen, nur Frauen), `hair_short` (Kurzhaar, nur Männer); seit Schritt 2 (Violettas Gärtner-Outfit)
   `blouse_puff` (Rüschenbluse mit Puffärmeln, Perlmuttknöpfen und Rüschenkragen, nur Frauen),
   `dungarees` (Latzhose mit Brusttasche, Umschlag und Messingknöpfen), `boots_lace` (Schnürstiefel mit
   dunkler Sohle, Schnürsenkeln und Socken), `hair_braids` (zwei geflochtene Zöpfe mit Haarband, nur
-  Frauen), `hat_sun` (Sonnenhut mit breiter Krempe und Band; passt über Bob, Zöpfe, geflochtene Zöpfe,
-  lang gewellt und Kurzhaar, nicht über den Dutt, halboffen und Messy Bun); seit Schritt 4d `hair_long_wavy`
+  Frauen), `hat_sun` (Sonnenhut mit breiter Krempe und Band; passt über Bob, geflochtene Zöpfe,
+  lang gewellt und Kurzhaar, nicht über Dutt, Zöpfchen, halboffen und Messy Bun); seit Schritt 4d `hair_long_wavy`
   (lang gewellt), `hair_half_up` (halboffen mit Schleife), `hair_messy_bun` (Messy Bun mit Haargummi und losen
   Strähnen), alle nur Frauen. Augenbrauen über **Brow Color** passend zum Haar.
   Die Farbe aus dem Outfit gilt für den Stoff; Knöpfe, Bänder, Socken und Schnürsenkel haben eine
@@ -1127,6 +1128,19 @@ Gesicht: `chibi_face.py`).
   Strähne auf ihrem eigenen Großkreis um den Dutt, so kreuzt keine; am Dutt biegen sie nach oben und laufen unter dem
   gedrehten Haargummi in den Dutt; der Dutt ist ein gedrehter Strang, zum Ring gewickelt; lose gelockte Strähnen vor
   den Ohren und im Nacken). Am Haaransatz sind die Strähnen dünn (keine dicke Kante wie ein Helmrand).
+  Seit Schritt 4d-4 sind auch die alten Passanten-Frisuren so gebaut: `hair_bun` bei Frauen (`low_bun`: tiefer Seitenscheitel,
+  die Strähnen legen sich über die Ohren in den Nacken und laufen in einen Knoten aus fünf umeinander gedrehten, ringförmig
+  geschlossenen Strähnen – `rope_ring(closed=True)`, so sieht man kein Ende; eine lose Strähne vor jedem Ohr) und bei
+  Männern (`man_bun`: alles zurückgekämmt zum kleinen Dutt mit dunklem Gummi, der Haaransatz folgt genau der Haube –
+  `cap_edge`), `hair_pigtails` (`pigtails`: Mittelscheitel bis in den Nacken, Haargummi und Schleife in festem Ocker,
+  Vorhang-Strähnen an der Stirn) und `hair_short` (`short`: alle Strähnen wachsen aus einem Wirbel am Hinterkopf, vorn
+  schräg in die Stirn gestrichen, Seiten und Nacken kürzer). Gemeinsame Bausteine: `into_knot` (Strähnen laufen auf eigenen
+  Bahnen in einen Knoten, keine kreuzt), `scrunchie` (Haargummi), `bow` (Schleife). Spitzen enden rund (`round_tip`), gerade
+  Stücke bekommen nur so viele Querschnitte wie nötig (`lean`: halb so viele Dreiecke bei gleicher Form). Was frei schwingt
+  (Zöpfchen, lose Strähnen), hängt ganz am Kopf (`finish(on_chest=False)`), sonst zieht es sich beim Kopfdrehen lang.
+  **Neue Frisur prüfen:** von allen Seiten und oben (`wardrobe_probe`), beim Winken und Kopfdrehen
+  (`pose_probe -- wave <figur 0-5> <frisur>`) und am Steuer (`godot --headless --path . res://scenes/tools/vehicle_showroom.tscn
+  -- fit`: jede Frisur in jedem Auto, mindestens 4 cm Luft zu Dach, Türen und Scheiben).
 - **Muster im Stoff (seit Schritt 3 von `.scratch/outfits`):** Streifen, Karo, Cord, Jeans mit Ziernähten, Rippenstrick,
   Zopfstrick, Streublümchen und Patchwork malt der Shader `assets/shaders/chibi_cloth.gdshader` auf den Stoff. Vorlagen sind
   Datenblätter `data/patterns/<id>.tres` (`ClothPattern`: Art, Farbe A, Farbe B, eigene Grundfarbe, Größe – was die Farben je

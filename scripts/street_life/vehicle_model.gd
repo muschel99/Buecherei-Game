@@ -101,17 +101,26 @@ func build(rng: RandomNumberGenerator, color: Color) -> void:
 		_driver.position = Vector3(driver_seat.x, 0.0, driver_seat.z)
 	if _driver:
 		_driver.randomize_look(rng)
-		# Größe nach der Kopffreiheit (Kopf + Frisur bleiben unter dem Dach)
-		var size := driver_scale
-		if driver_headroom > 0.0:
-			size = minf(size, (driver_headroom - driver_seat.y) / maxf(_driver.head_above_seat(), 0.3))
-		_driver.scale = Vector3.ONE * size
-		_driver.sit_height = driver_seat.y / maxf(size, 0.1)
+		fit_driver()
 	_pitch = 0.0
 	_pitch_speed = 0.0
 	_roll = 0.0
 	_roll_speed = 0.0
 	_steer = 0.0
+
+
+## Person am Steuer so groß, dass sie hineinpasst: Kopf samt Frisur bleibt unter dem Dach (driver_headroom).
+func fit_driver() -> void:
+	var size := driver_scale
+	if driver_headroom > 0.0:
+		size = minf(size, (driver_headroom - driver_seat.y) / maxf(_driver.head_above_seat(), 0.3))
+	_driver.scale = Vector3.ONE * size
+	_driver.sit_height = driver_seat.y / maxf(size, 0.1)
+
+
+## Die Person am Steuer (null, solange der Wagen noch nie gefahren ist) – für Prüfwerkzeuge.
+func driver() -> ChibiPasserbyModel:
+	return _driver
 
 
 func _apply(color: Color) -> void:

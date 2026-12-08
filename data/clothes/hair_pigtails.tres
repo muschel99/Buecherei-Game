@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_data")
 id = &"hair_pigtails"
-display_name = "Zöpfe"
+display_name = "Zöpfchen"
 slot = 0
 model_path = "res://assets/models/characters/chibi/clothes/hair_pigtails.glb"
 male = false

@@ -2,7 +2,7 @@ extends Node3D
 ## Prüfbilder einzelner Haltungen der Chibi-Figuren (seit Etappe 6i): Animation an festen Zeitpunkten, Gesten (Fegen, Umarmen,
 ## Trinken) und Gegenstände in der Hand – viel schneller als Bilder der ganzen Straße.
 ## Start: xvfb-run -a -s "-screen 0 700x700x24" godot --path . --rendering-method gl_compatibility --rendering-driver opengl3
-##   --resolution 700x700 --audio-driver Dummy res://scenes/tools/pose_probe.tscn -- <water|doors|sweep|hug|drink|eat|card|…>
+##   --resolution 700x700 --audio-driver Dummy res://scenes/tools/pose_probe.tscn -- <water|doors|sweep|hug|drink|eat|card|wave|…>
 ## drink und eat ohne die beiden --rendering-…-Angaben starten (Forward+): Im Container übersetzt die Software-Grafik im
 ## Kompatibilitätsmodus den Shader von Becher und Kuchenteller endlos (die Probe hängt dann vor dem ersten Bild).
 ## Bilder: screenshots/poses/
@@ -192,7 +192,8 @@ func _go():
 					get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path(OUT + "bench_chat_%d.png" % i))
 			print("groesste Kopfdrehung gegen Hüfte: %.0f Grad" % worst)
 		"grid":
-			# Alle sechs Grundfiguren in drei Körperformen und mehreren Haltungen (seit 6j: Netzfehler suchen)
+			# Alle sechs Grundfiguren in drei Körperformen und mehreren Haltungen (seit 6j: Netzfehler suchen):
+			# grid [haltung oder all] [stücke mit Komma, z. B. trousers_wide,tshirt – ids aus data/clothes]
 			m.queue_free()
 			var cam2: Camera3D = get_node("Cam")
 			var figs: Array[ChibiPasserbyModel] = []
@@ -201,17 +202,23 @@ func _go():
 				add_child(f)
 				var r := RandomNumberGenerator.new(); r.seed = 20 + i
 				f.randomize_look(r)
+				f.take_off(ClothingData.Slot.HAIR)
 				f.figure = i as ChibiCharacter.Figure
 				f.skin_color = f.skin_color
 				f.top = ChibiCharacter.Top.TSHIRT if i % 2 == 0 else ChibiCharacter.Top.SWEATER
 				f.bottom = ChibiCharacter.Bottom.SKIRT if i == 1 or i == 2 else ChibiCharacter.Bottom.TROUSERS
 				f.hair = [ChibiCharacter.Hair.BOB, ChibiCharacter.Hair.BUN, ChibiCharacter.Hair.PIGTAILS, ChibiCharacter.Hair.SHORT, ChibiCharacter.Hair.SHORT, ChibiCharacter.Hair.BUN][i]
+				if mode.size() > 2:
+					for piece_id in String(mode[2]).split(","):
+						var piece := Wardrobe.item(StringName(piece_id))
+						if piece and (piece.female if i < 3 else piece.male):
+							f.wear(piece.id, [Color(0.55, 0.38, 0.22), Color(0.35, 0.45, 0.6), Color(0.6, 0.3, 0.28)][i % 3])
 				f.give_bag(false)
 				f.position = Vector3((i % 3) * 0.8, 0.0, 0.0 if i < 3 else 50.0)
 				figs.append(f)
 			await get_tree().process_frame
 			await get_tree().process_frame
-			var only := String(mode[1]) if mode.size() > 1 else ""
+			var only := String(mode[1]) if mode.size() > 1 and mode[1] != "all" else ""
 			for shape: float in [-0.9, 0.0, 1.0]:
 				for f in figs:
 					f.body_shape = shape
@@ -260,6 +267,21 @@ func _go():
 					await get_tree().process_frame
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path(OUT + "close_%d_%s_%s_%s.png" % [fi, mode[3], mode[5], view[0]]))
+		"wave":
+			# Winken wie im Spiel (Arm über dem Stehen, Hand neben dem Kopf): wave <figur 0-5> <stücke mit Komma> – passt die Hand
+			# an der Frisur vorbei?
+			m.take_off(ClothingData.Slot.HAIR)
+			m.figure = int(mode[1]) as ChibiCharacter.Figure
+			for piece_id in String(mode[2]).split(","):
+				m.wear(StringName(piece_id), Color(0.45, 0.3, 0.18))
+			m.give_bag(false)
+			m.wave_hello(3.0)
+			for i in 75:
+				m.animate(&"idle", 0.0, 1.0 / 30.0)
+				await get_tree().process_frame
+				if i % 12 == 11:
+					await _shot(m, Vector3(0.0, 0.2, 1.0), "wave_%s_%02d_front" % [mode[1], i])
+					await _shot(m, Vector3(-1.0, 0.2, 0.3), "wave_%s_%02d_side" % [mode[1], i])
 		"animal":
 			# Tier in allen Bewegungen: animal <cat|cat_adult|bird|pigeon> [bewegung,…] [aussehen]
 			m.queue_free()

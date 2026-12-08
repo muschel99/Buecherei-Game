@@ -49,10 +49,37 @@ GARMENTS = {
     "shoes_mary_jane": (True, G.shoes_mary_jane),
     "boots_chelsea": (False, G.boots_chelsea),
 }
-# Frisuren unter dem Sonnenhut (der Hut passt sich an sie an; der Dutt oben auf dem Kopf passt nicht darunter)
-HAT_HAIRS = ("hair_bob", "hair_pigtails", "hair_short", "hair_braids", "hair_long_wavy")
-# alte Hüllen-Frisuren (chibi_outfit), die seit Schritt 4d aus Strähnen gebaut werden (chibi_hair)
-STRAND_HAIRS = ("hair_bob",)
+# Frisuren unter dem Sonnenhut (der Hut passt sich an sie an; Schleifen, Dutt und Knoten oben am Kopf passen nicht darunter)
+HAT_HAIRS = ("hair_bob", "hair_short", "hair_braids", "hair_long_wavy")
+
+
+def strand_hair(octx, arm, pid, build, grid=0.0085, **cap_shape):
+    """Frisur aus Strähnen (chibi_hair) über ihrer dünnen Haube (Rasterweite grid in m) als Blender-Objekt."""
+    names = octx["names"]
+    cap = B.hair_data("cap", octx["body"], names, grid=grid, field=H.cap_field(octx["body"].chin, **cap_shape))
+    data = build(octx, (cap["P"]["Basis"], cap["faces"]))
+    return B.piece_object("Hair_" + pid[len("hair_"):], data, arm, names,
+                          B.principled(pid, G.PREVIEW["hair_braids"], rough=0.45))
+
+
+# Frisuren (seit Schritt 4d von .scratch/outfits alle aus Strähnen, chibi_hair): je Geschlecht id → (Bau-Funktion, Maße
+# der dünnen Haube darunter, siehe chibi_hair.cap_field, grid siehe strand_hair)
+STRAND_HAIRS = {
+    "female": {
+        "hair_bob": (H.bob, dict(front=0.300, half_w=0.165, side=0.150, back=0.080)),
+        "hair_long_wavy": (H.long_wavy, dict(front=0.330, half_w=0.165, side=0.150, back=0.060)),
+        "hair_half_up": (H.half_up, dict(front=0.330, half_w=0.165, side=0.150, back=0.060)),
+        "hair_messy_bun": (H.messy_bun, dict(front=0.330, half_w=0.165, side=0.170, back=0.050)),
+        "hair_braids": (H.braids, dict(front=0.330, half_w=0.165, side=0.175, back=0.110)),
+        "hair_bun": (H.low_bun, dict(front=0.300, half_w=0.165, side=0.170, back=0.050, grid=0.016)),
+        "hair_pigtails": (H.pigtails, dict(front=0.322, half_w=0.165, side=0.170, back=0.040, grid=0.016)),
+    },
+    "male": {
+        "hair_bun": (H.man_bun, dict(front=0.300, half_w=0.165, side=0.170, back=0.050, corner=0.090, lift=0.005,
+                                     grid=0.010)),
+        "hair_short": (H.short, dict(front=0.320, half_w=0.165, side=0.170, back=0.060, grid=0.016)),
+    },
+}
 
 
 def piece_id(object_name):
@@ -67,8 +94,8 @@ def piece_id(object_name):
     return None
 
 
-def build_garments(octx, arm, gender, hairs, wanted):
-    """Die Stücke mit Details bauen (Blender-Objekte). hairs = {id: Frisur-Objekt} (für den Hut)."""
+def build_garments(octx, arm, gender, wanted):
+    """Die Stücke mit Details, die Frisuren und den Hut bauen (Blender-Objekte)."""
     names = octx["names"]
     out = []
 
@@ -82,48 +109,14 @@ def build_garments(octx, arm, gender, hairs, wanted):
         data["pattern"] = B.PATTERN_LAYOUTS.get(pid)
         mat = B.principled("cloth_" + pid, G.PREVIEW[pid], rough=0.8)
         out.append(B.piece_object("Cloth_" + pid, data, arm, names, mat, octx["body"]))
-    if gender == "female" and (want("hair_bob") or want("hat_sun")):
-        # seit Schritt 4d-2 aus Strähnen (chibi_hair): Bob mit Seitenscheitel, ohne Pony
-        cap = B.hair_data("cap", octx["body"], names, grid=0.0085,
-                          field=H.cap_field(octx["body"].chin, front=0.300, half_w=0.165, side=0.150, back=0.080))
-        data = H.bob(octx, (cap["P"]["Basis"], cap["faces"]))
-        obj = B.piece_object("Hair_bob", data, arm, names, B.principled("hair_bob", G.PREVIEW["hair_braids"], rough=0.45))
-        hairs["hair_bob"] = obj
-        if want("hair_bob"):
-            out.append(obj)
-    if gender == "female" and (want("hair_long_wavy") or want("hat_sun")):
-        # seit Schritt 4d-2: lang gewellt mit Mittelscheitel
-        cap = B.hair_data("cap", octx["body"], names, grid=0.0085,
-                          field=H.cap_field(octx["body"].chin, front=0.330, half_w=0.165, side=0.150, back=0.060))
-        data = H.long_wavy(octx, (cap["P"]["Basis"], cap["faces"]))
-        obj = B.piece_object("Hair_long_wavy", data, arm, names,
-                             B.principled("hair_long_wavy", G.PREVIEW["hair_braids"], rough=0.45))
-        hairs["hair_long_wavy"] = obj
-        if want("hair_long_wavy"):
-            out.append(obj)
-    if gender == "female" and want("hair_half_up"):
-        # seit Schritt 4d-3: halboffen mit Schleife (das Deckhaar am Hinterkopf zusammengebunden; der Hut passt nicht
-        # darüber – die Schleife sitzt, wo die Krempe aufläge)
-        cap = B.hair_data("cap", octx["body"], names, grid=0.0085,
-                          field=H.cap_field(octx["body"].chin, front=0.330, half_w=0.165, side=0.150, back=0.060))
-        data = H.half_up(octx, (cap["P"]["Basis"], cap["faces"]))
-        out.append(B.piece_object("Hair_half_up", data, arm, names,
-                                  B.principled("hair_half_up", G.PREVIEW["hair_braids"], rough=0.45)))
-    if gender == "female" and want("hair_messy_bun"):
-        # seit Schritt 4d-3: Messy Bun mit losen Strähnen (Dutt oben – kein Hut darüber, wie beim Dutt)
-        cap = B.hair_data("cap", octx["body"], names, grid=0.0085,
-                          field=H.cap_field(octx["body"].chin, front=0.330, half_w=0.165, side=0.170, back=0.050))
-        data = H.messy_bun(octx, (cap["P"]["Basis"], cap["faces"]))
-        out.append(B.piece_object("Hair_messy_bun", data, arm, names,
-                                  B.principled("hair_messy_bun", G.PREVIEW["hair_braids"], rough=0.45)))
-    if gender == "female" and (want("hair_braids") or want("hat_sun")):
-        # seit Schritt 4d aus Strähnen (chibi_hair): Haube darunter, dann Strähnen und Zöpfe
-        cap = B.hair_data("cap", octx["body"], names, grid=0.0085,
-                          field=H.cap_field(octx["body"].chin, front=0.330, half_w=0.165, side=0.175, back=0.110))
-        data = H.braids(octx, (cap["P"]["Basis"], cap["faces"]))
-        obj = B.piece_object("Hair_braids", data, arm, names, B.principled("hair_braids", G.PREVIEW["hair_braids"], rough=0.45))
-        hairs["hair_braids"] = obj
-        if want("hair_braids"):
+    # Frisuren aus Strähnen; die unter dem Hut werden auch für ihn gebaut (er passt sich an sie an)
+    hairs = {}
+    for pid, (build, cap_shape) in STRAND_HAIRS[gender].items():
+        if not (want(pid) or (pid in HAT_HAIRS and want("hat_sun"))):
+            continue
+        obj = strand_hair(octx, arm, pid, build, **cap_shape)
+        hairs[pid] = obj
+        if want(pid):
             out.append(obj)
     if want("hat_sun"):
         points = [B.coords(hairs[h]) for h in HAT_HAIRS if h in hairs]
@@ -141,19 +134,13 @@ def build_figure(gender, height, wanted):
     arm.data.name = figure
     parts = B.build_outfit(ctx["obj"], arm, ctx["bodies"], ctx["weights"], ctx["names"], ctx["offsets"])
     octx = B.outfit_context(ctx["obj"], ctx["bodies"], ctx["weights"], ctx["names"], ctx["offsets"])
-    hairs = {piece_id(o.name): o for o in parts if o.name.startswith("Hair_")}
-    # Frisuren, die es seit Schritt 4d aus Strähnen gibt (chibi_hair, nur Frauen): die alte Hülle fällt weg – bei den
-    # Männern dient sie nur noch dem Hut als Maß (er bleibt, wie er war), bei den Frauen ersetzt die neue sie
-    old = [o for o in parts if piece_id(o.name) in STRAND_HAIRS]
-    parts = [o for o in parts if o not in old]
-    if gender == "female":
-        for o in old:
-            del hairs[piece_id(o.name)]
-    parts += build_garments(octx, arm, gender, hairs, wanted)
-    for o in old:
+    # die alten Hüllen-Frisuren (chibi_outfit.hair_field) sind nur noch für die Kontrollbilder von build_chibi da
+    for o in [o for o in parts if o.name.startswith("Hair_")]:
+        parts.remove(o)
         mesh = o.data
         bpy.data.objects.remove(o)
         bpy.data.meshes.remove(mesh)
+    parts += build_garments(octx, arm, gender, wanted)
     pieces = {}
     for o in parts:
         pid = piece_id(o.name)

@@ -205,6 +205,7 @@ var _leg_length := LEG_REFERENCE
 func randomize_look(rng: RandomNumberGenerator, female_wish: int = -1) -> void:
 	var roll := rng.randf()
 	var female := roll < 0.5 if female_wish < 0 else female_wish == 1
+	undress()
 	figure = ((0 if female else 3) + rng.randi_range(0, 2)) as Figure
 	body_shape = clampf(rng.randfn(0.0, 0.45), -0.9, 1.0)
 	skin_color = _pick(rng, GameConfig.chibi_skin_colors)
@@ -235,6 +236,7 @@ func randomize_look(rng: RandomNumberGenerator, female_wish: int = -1) -> void:
 ## Festes Aussehen einer Hauptfigur (CharacterLook, seit Schritt 2 von .scratch/outfits: Violetta). Gangart und Tasche
 ## bleiben, wie randomize_look sie gewürfelt hat.
 func apply_look(look: CharacterLook) -> void:
+	undress()
 	figure = look.figure
 	body_shape = look.body_shape
 	skin_color = look.skin_color

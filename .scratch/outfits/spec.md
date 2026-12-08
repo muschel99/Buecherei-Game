@@ -205,4 +205,18 @@ Später möglich: Zöpfe, Pferdeschwänze und Schals schwingen beim Gehen mit.
     gedrehter Strang aus sechs Strähnen, zum Ring gewickelt (von oben ein Wirbel), mit zwei losen Schlaufen. Lose
     Strähnen: je Seite zwei gelockte vor dem Ohr bis zum Kinn, je eine kurze im Nacken. Der Sonnenhut passt über keine
     der beiden (Schleife und Dutt sitzen, wo die Krempe aufläge).
-- **Nächster Schritt:** 4d-4 – die alten Passanten-Frisuren Dutt, Zöpfchen und Kurzhaar im neuen Strähnen-Stil.
+  - **4d-4 erledigt (08.12.2026) – Dutt, Zöpfchen und Kurzhaar:** Die alten Passanten-Frisuren sind neu aus Strähnen gebaut,
+    damit ist 4d fertig. `hair_bun` („Dutt“) bei Frauen: tiefer Seitenscheitel wie beim Bob, das Haar schwingt weich über die
+    Stirn zur Schläfe und läuft über den Ohren zum gedrehten Dutt im Nacken, vor jedem Ohr eine lose Strähne; bei Männern:
+    alles zurückgekämmt zu einem kleinen Knoten hinten oben mit dunklem Haargummi. `hair_pigtails` („Zöpfchen“, nur Frauen):
+    Mittelscheitel bis in den Nacken, zwei volle, gewellte Zöpfe mit Haargummi und Schleife bis knapp über die Schulter.
+    `hair_short` („Kurzhaar“, nur Männer): alles wächst aus dem Wirbel am Hinterkopf, drei Lagen wie Dachziegel, das längere
+    Deckhaar schwingt vorn schräg in die Stirn, Seiten und Nacken kürzer. Der Sonnenhut passt über das neue Kurzhaar.
+    Nebenbei: Messy Bun schwingt beim Kopfdrehen frei mit (vorher zogen sich die losen Strähnen lang), weniger Dreiecke bei
+    gleicher Form (`lean`). Neue Prüfung am Steuer (`vehicle_showroom -- fit`): keine Frisur stößt in einem Auto an; dafür
+    sitzt man im Mini 5 cm weiter vorn. Passanten ziehen sich vor dem Wechsel der Figur aus (`ChibiCharacter.undress`).
+- **Nächster Schritt:** 4e – Strickjacke als neue Schicht (offen über T-Shirt, Bluse oder Rollkragen). Danach 4f – Passanten
+  tragen die neuen Stücke. Dabei beachten:
+  - Unter langen Hosen ist das ganze Bein in Hosenfarbe gemalt (`ClothingData.Legs.LONG`). Die Latzhose endet weiter oben: Mit
+    flachen Schuhen sähe man unter dem Umschlag ein Bein in Hosenfarbe (Violettas Stiefel verdecken es) – Farbe nur bis zum Saum.
+  - Bob, geflochtene Zöpfe, lang gewellt und halboffen haben noch 71.000 bis 102.000 Dreiecke je Figur: auch `lean=True`.

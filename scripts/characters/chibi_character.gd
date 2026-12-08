@@ -346,6 +346,15 @@ func take_off(slot: ClothingData.Slot) -> void:
 	outfit = next
 
 
+## Alles ausziehen – vor einem ganz neuen Aussehen mit anderem Körper: Sonst trüge er kurz noch die alten Sachen, die es für ihn
+## vielleicht gar nicht gibt (Kurzhaar nur für Männer, Bob nur für Frauen). Die gemerkten Farben je Platz bleiben.
+func undress() -> void:
+	var plain: Dictionary[StringName, ClothPattern] = {}
+	var nothing: Dictionary[StringName, Color] = {}
+	patterns = plain
+	outfit = nothing
+
+
 ## id des Stücks auf diesem Platz am Körper (leer = nichts).
 func worn(slot: ClothingData.Slot) -> StringName:
 	var found := &""
