@@ -77,6 +77,9 @@ func _process(delta: float) -> void:
 		_check = 0.5
 		# (nicht RenderingServer.global_shader_parameter_get – das bremst außerhalb des Editors das ganze Spiel)
 		_night = smoothstep(0.15, 0.6, DayCycle.night)
+		# trübes Wetter (seit dem Wetter): die Schaufenster leuchten schon am Tag kräftiger
+		if GameConfig.weather_enabled:
+			_night = maxf(_night, 0.6 * Weather.gloom())
 	for entry in _shops:
 		var target := 1.0 if bool((entry.shop as Dictionary).get("light_on", true)) else 0.0
 		var level := float(entry.level)

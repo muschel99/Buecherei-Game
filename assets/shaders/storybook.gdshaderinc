@@ -65,6 +65,7 @@ const float SHOP_FLOOR_TOP = 3.0;
 // Alpha der Vertex-Farbe (1 = fest, z. B. am Kasten und an der Stange; 0 = frei, unten am Volant).
 // Feste Teile haben Alpha 1 und bewegen sich nie.
 uniform float wind_strength = 0.0;
+global uniform float weather_wind;
 // Immergrün (seit Etappe 8d, Wunsch der Entwicklerin): Buchs, Efeu, Olive, Lorbeer … färben sich im Herbst nicht.
 uniform bool evergreen = false;
 
@@ -130,7 +131,8 @@ void vertex() {
 	model_pos = VERTEX;
 #endif
 	model_normal = NORMAL;
-	float sway = (1.0 - COLOR.a) * wind_strength;
+	// windige Tage (seit dem Wetter, weather_wind setzt Weather): bis gut die Hälfte mehr Schwung
+	float sway = (1.0 - COLOR.a) * wind_strength * (1.0 + 0.8 * max(weather_wind - 0.2, 0.0));
 	if (sway > 0.0) {
 		// Beide Seiten des Stoffs bewegen sich gleich (fester Richtungsvektor, nicht die Normale).
 		// Der Wind bläht den Stoff nur nach außen und oben auf (0..1), nie zurück zu Kasten und

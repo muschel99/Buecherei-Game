@@ -1,11 +1,14 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
 
 ; Erzeugt von den Bilderbuch-Bau-Scripts (tools/blender/build_storybook_*.py, Blender-Material "Glas Wintergarten") – wird beim Neubau
 ; überschrieben. Werte gern ausprobieren, dauerhaft aber im Bau-Script ändern.
 
+[ext_resource type="Shader" path="res://assets/shaders/storybook_glass.gdshader" id="1_shader"]
+
 [resource]
 resource_name = "Glas Wintergarten"
-transparency = 1
-albedo_color = Color(0.840, 0.930, 0.900, 0.130)
-metallic_specular = 0.300
-roughness = 0.15
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/glass_color = Color(0.840, 0.930, 0.900, 0.130)
+shader_parameter/glass_specular = 0.300
+shader_parameter/glass_roughness = 0.150

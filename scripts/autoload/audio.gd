@@ -174,6 +174,11 @@ func get_music_mood() -> String:
 	return _music_mood
 
 
+## Gibt es Stücke für diese Stimmung (eigener Ordner, nicht leer)?
+func has_music(mood: String) -> bool:
+	return not _music_files(mood).is_empty()
+
+
 func _music_files(mood: String) -> Array:
 	var tracks := []
 	var dir := ROOT + "music/" + (mood + "/" if not mood.is_empty() else "")

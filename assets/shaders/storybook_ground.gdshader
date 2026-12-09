@@ -10,7 +10,17 @@
 //   pattern 3 = Kleinpflaster (kleine runde Steine in Reihen – Gassen)
 //   pattern 4 = ruhiger Sandstein ohne Fugen, nach der Lage im Modell (Eingangstreppe: jede Stufe
 //               ein ganzer Stein, Muster dreht sich mit der Treppe)
+// Wetter (seit dem Auftrag „20 Verbesserungen“): bei Nässe (weather_wet, setzt Weather) werden die Steine dunkler und
+// glänzen, in Senken bleiben Pfützen stehen (Pflaster und Platten), in denen bei Regen (weather_rain) Tropfenringe entstehen.
+// Die Ringe sind kleine Wellen im Relief, genau aus dem Abstand zur Ringmitte berechnet (keine Bildschirm-Ableitungen).
 shader_type spatial;
+
+global uniform float weather_wet;
+global uniform float weather_rain;
+// Himmel zum Spiegeln (setzt DayCycle): Pfützen und nasse Steine spiegeln ihn im flachen Blickwinkel
+global uniform vec4 sky_reflect_color : source_color;
+// Pfützen erlaubt (Pflaster, Platten; Stufen und Bordsteine nie)
+uniform bool puddles = true;
 
 uniform int pattern = 0;
 // Größe eines Steins in m (Kopfstein: Abstand der Steine; Platten: Reihenhöhe)
@@ -63,6 +73,27 @@ float vnoise(vec2 x) {
 float smoothstep_slope(float a, float b, float x) {
 	float t = clamp((x - a) / (b - a), 0.0, 1.0);
 	return 6.0 * t * (1.0 - t) / (b - a);
+}
+
+// Tropfenringe in einer Pfütze: Steigung (Höhe je m) der Wellen an der Stelle p (m). Zwei versetzte Raster, je Zelle ein Tropfen
+// an zufälliger Stelle und Zeit; der Ring wächst und verebbt.
+vec2 ripple_slope(vec2 p, float t) {
+	vec2 s = vec2(0.0);
+	for (int layer = 0; layer < 2; layer++) {
+		float cell_size = 0.32;
+		vec2 q = p / cell_size + float(layer) * vec2(0.5, 0.37);
+		vec2 cell = floor(q);
+		vec2 center = cell + 0.3 + 0.4 * hash22(cell + float(layer) * 13.0);
+		float phase = fract(t * (0.75 + 0.5 * hash12(cell + 5.0)) + hash12(cell * 1.7 + float(layer)));
+		vec2 d = (q - center) * cell_size;
+		float dist = length(d);
+		float radius = phase * 0.075;
+		float x = (dist - radius) / 0.008;
+		// Welle: Ableitung einer Glocke um den Ring, nach außen hin schwächer
+		float wave = -2.0 * x * exp(-x * x) * (1.0 - phase) * (1.0 - phase);
+		s += d / max(dist, 1e-4) * wave;
+	}
+	return s;
 }
 
 // Farbe eines Steins aus seiner Nummer: Mischung aus drei warmen Tönen, selten ein Akzentstein
@@ -204,15 +235,49 @@ void fragment() {
 	float far = pattern == 4 ? 0.0 : smoothstep(stone_size * 0.06, stone_size * 0.22, px);
 	col = mix(col, mix(stone_color(id), joint_color.rgb, 0.15), far * 0.6);
 	height *= 1.0 - far;
+	// Nässe: Steine dunkler und satter, Oberseiten glänzen (Fugen bleiben matter)
+	float wet = clamp(weather_wet, 0.0, 1.0);
+	float roughness = roughness_value;
+	float specular = 0.3;
+	if (wet > 0.001) {
+		col = mix(col, col * col * 1.15, 0.35 * wet) * (1.0 - 0.3 * wet);
+		roughness = mix(roughness, mix(0.5, 0.22, height), wet);
+		specular = mix(0.3, 0.5, wet);
+	}
+	// Pfützen: in großen, weichen Flecken (fest in der Welt), zuerst in den Fugen; wachsen mit der Nässe, trocknen vom Rand her
+	float puddle = 0.0;
+	if (puddles && top && pattern != 4 && pattern != 2 && wet > 0.25) {
+		float n = vnoise(world_pos.xz * 0.7 + 7.3) * 0.65 + vnoise(world_pos.xz * 2.2 + 2.1) * 0.35;
+		float level = mix(0.92, 0.72, smoothstep(0.25, 1.0, wet));
+		n += (1.0 - height) * 0.05;
+		puddle = smoothstep(level, level + 0.035, n);
+		col = mix(col, col * 0.42, puddle);
+		roughness = mix(roughness, 0.04, puddle);
+		specular = mix(specular, 0.6, puddle);
+		// im Wasser kein Steinrelief, dafür Tropfenringe (aus der Ferne ausgeblendet)
+		slope *= 1.0 - puddle;
+		if (weather_rain > 0.02) {
+			float near = 1.0 - smoothstep(0.004, 0.02, px);
+			slope += ripple_slope(uv, TIME) * puddle * near * min(weather_rain * 1.5, 1.0) * 30.0;
+		}
+	}
 	ALBEDO = col;
-	ROUGHNESS = roughness_value;
+	ROUGHNESS = roughness;
 	if (bump_strength > 0.0) {
 		// Relief aus der Steigung (in der Welt), geglättet auf die Größe eines Bildpunkts: ist die Rundung
 		// der Steinkante schmaler als ein paar Bildpunkte, wird sie sanft flacher (sonst flimmert es)
 		float soft = 1.0 - smoothstep(0.012, 0.04, px);
-		vec3 grad = (slope.x * axis_u + slope.y * axis_v) * (1.0 - far) * soft;
+		vec3 grad = (slope.x * axis_u + slope.y * axis_v) * (1.0 - far) * mix(soft, 1.0, puddle);
 		vec3 g = (VIEW_MATRIX * vec4(grad, 0.0)).xyz;
 		NORMAL = normalize(NORMAL - g * bump_strength * 0.035);
 	}
-	SPECULAR = 0.3;
+	// Spiegelung des Himmels: in Pfützen kräftig, auf nassen Steinen schwach – stärker, je flacher man darüber schaut
+	float sheen = puddle * 0.8 + wet * 0.06 * height;
+	if (sheen > 0.001) {
+		float facing = clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0);
+		float fresnel = 0.02 + 0.98 * pow(1.0 - facing, 5.0);
+		// schwach: die Pfütze bleibt dunkles Wasser mit hellem Schimmer, kein weißer Fleck
+		EMISSION = sky_reflect_color.rgb * sheen * fresnel * 0.5;
+	}
+	SPECULAR = specular;
 }

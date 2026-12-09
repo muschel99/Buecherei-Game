@@ -4,11 +4,13 @@ extends Node3D
 ## Häusern wird gekocht und geheizt, die Straße wirkt bewohnt. Die Schornsteine stehen in data/animals/spots.json (das
 ## Werkzeug bake_animal_spots misst die höchsten Punkte jedes Hauses aus); je Schornstein ein kleiner Partikel-Erzeuger
 ## (wenige weiche Wölkchen, kein Schatten). Alle Werte in GameConfig (chimney_smoke_*). Liegt unter "Outside".
+## Wetter (seit dem Auftrag „20 Verbesserungen“): An kühlen, trüben oder nassen Tagen und abends heizen mehr Häuser
+## (chimney_smoke_share_cold), der Rauch ist dichter; Wind trägt ihn weiter zur Seite.
 
 const SPOTS_FILE := "res://data/animals/spots.json"
 
 var _material: StandardMaterial3D
-var _process: ParticleProcessMaterial
+var _motion: ParticleProcessMaterial
 var _mesh: QuadMesh
 
 
@@ -32,11 +34,13 @@ func _ready() -> void:
 		var top := _chimney_top(houses[house_name].points)
 		if top == Vector3.INF:
 			continue
-		# nur ein Teil der Häuser (fest je Hausname)
+		# nur ein Teil der Häuser (fest je Hausname): wer zuerst heizt, hat den kleinsten Rang
 		rng.seed = hash(house_name)
-		if rng.randf() > GameConfig.chimney_smoke_share:
+		var rank := rng.randf()
+		if rank > maxf(GameConfig.chimney_smoke_share, GameConfig.chimney_smoke_share_cold):
 			continue
 		_add_smoke(top, rng)
+		_ranks.append(rank)
 
 
 ## Mitte des höchsten Schornsteinkopfs: eine kleine, dichte, ebene Gruppe von Sitzplätzen (der Rand des Schornsteins) –
@@ -80,6 +84,44 @@ func _chimney_top(points: Array) -> Vector3:
 	return best
 
 
+var _ranks: Array[float] = []
+var _check := 0.0
+var _wind_now := -1.0
+
+
+func _process(delta: float) -> void:
+	_check -= delta
+	if _check > 0.0 or _process_material_missing():
+		return
+	_check = 1.0
+	# wie kühl und gemütlich: Herbst, Wolken, Nässe, Regen, Abend und Nacht
+	var cold := 0.0
+	if GameConfig.weather_enabled:
+		cold = maxf(cold, smoothstep(0.5, 0.95, Weather.cover) * 0.7)
+		cold = maxf(cold, Weather.wet * 0.8)
+		cold = maxf(cold, Weather.rain)
+	cold = maxf(cold, Season.autumn * 0.45)
+	cold = maxf(cold, 0.6 * smoothstep(0.2, 0.7, DayCycle.night))
+	var share := lerpf(GameConfig.chimney_smoke_share, GameConfig.chimney_smoke_share_cold, cold)
+	var density := lerpf(0.6, 1.0, cold)
+	var i := 0
+	for smoke in get_children():
+		if not smoke is GPUParticles3D or i >= _ranks.size():
+			continue
+		var on := _ranks[i] <= share
+		(smoke as GPUParticles3D).emitting = on
+		(smoke as GPUParticles3D).amount_ratio = density
+		i += 1
+	var wind := Weather.wind if GameConfig.weather_enabled else 0.2
+	if absf(wind - _wind_now) > 0.03:
+		_wind_now = wind
+		_motion.gravity = GameConfig.chimney_smoke_wind * (1.0 + 3.0 * maxf(wind - 0.2, 0.0))
+
+
+func _process_material_missing() -> bool:
+	return _motion == null
+
+
 func _add_smoke(at: Vector3, rng: RandomNumberGenerator) -> void:
 	if _material == null:
 		_build_shared()
@@ -91,7 +133,7 @@ func _add_smoke(at: Vector3, rng: RandomNumberGenerator) -> void:
 	smoke.preprocess = GameConfig.chimney_smoke_lifetime
 	smoke.randomness = 0.6
 	smoke.speed_scale = rng.randf_range(0.85, 1.15)
-	smoke.process_material = _process
+	smoke.process_material = _motion
 	smoke.draw_pass_1 = _mesh
 	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	smoke.visibility_aabb = AABB(Vector3(-2.5, -0.5, -2.5), Vector3(7.0, 7.0, 5.0))
@@ -122,26 +164,26 @@ func _build_shared() -> void:
 	_mesh = QuadMesh.new()
 	_mesh.size = Vector2.ONE
 	_mesh.material = _material
-	_process = ParticleProcessMaterial.new()
-	_process.direction = Vector3.UP
-	_process.spread = 10.0
-	_process.initial_velocity_min = GameConfig.chimney_smoke_speed * 0.8
-	_process.initial_velocity_max = GameConfig.chimney_smoke_speed * 1.2
+	_motion = ParticleProcessMaterial.new()
+	_motion.direction = Vector3.UP
+	_motion.spread = 10.0
+	_motion.initial_velocity_min = GameConfig.chimney_smoke_speed * 0.8
+	_motion.initial_velocity_max = GameConfig.chimney_smoke_speed * 1.2
 	# der Wind trägt den Rauch langsam zur Seite, er steigt weiter
-	_process.gravity = GameConfig.chimney_smoke_wind
-	_process.damping_min = 0.05
-	_process.damping_max = 0.1
-	_process.angle_min = 0.0
-	_process.angle_max = 360.0
+	_motion.gravity = GameConfig.chimney_smoke_wind
+	_motion.damping_min = 0.05
+	_motion.damping_max = 0.1
+	_motion.angle_min = 0.0
+	_motion.angle_max = 360.0
 	# Wölkchen wachsen beim Aufsteigen
 	var size := Curve.new()
 	size.add_point(Vector2(0.0, 0.22))
 	size.add_point(Vector2(1.0, 1.0))
 	var size_texture := CurveTexture.new()
 	size_texture.curve = size
-	_process.scale_curve = size_texture
-	_process.scale_min = GameConfig.chimney_smoke_size * 0.8
-	_process.scale_max = GameConfig.chimney_smoke_size * 1.25
+	_motion.scale_curve = size_texture
+	_motion.scale_min = GameConfig.chimney_smoke_size * 0.8
+	_motion.scale_max = GameConfig.chimney_smoke_size * 1.25
 	# erscheinen weich, werden dünner und vergehen
 	var fade := Gradient.new()
 	var c := GameConfig.chimney_smoke_color
@@ -150,4 +192,4 @@ func _build_shared() -> void:
 	fade.set_color(fade.get_point_count() - 1, Color(c.r, c.g, c.b, 0.0))
 	var fade_texture := GradientTexture1D.new()
 	fade_texture.gradient = fade
-	_process.color_ramp = fade_texture
+	_motion.color_ramp = fade_texture

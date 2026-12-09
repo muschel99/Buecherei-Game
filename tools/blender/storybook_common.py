@@ -607,10 +607,14 @@ def write_game_materials(only=None):
         c = v["color"]
         head = "; Erzeugt von den Bilderbuch-Bau-Scripts (tools/blender/build_storybook_*.py, Blender-Material \"%s\") – wird beim Neubau\n; überschrieben. Werte gern ausprobieren, dauerhaft aber im Bau-Script ändern.\n" % name
         if v.get("glass"):
-            text = ('[gd_resource type="StandardMaterial3D" format=3]\n\n%s\n[resource]\nresource_name = "%s"\n'
-                    'transparency = 1\nalbedo_color = Color(%.3f, %.3f, %.3f, %s)\nmetallic_specular = %s\nroughness = 0.15\n'
-                    % (head, name, c[0], c[1], c[2], "%.3f" % v["alpha"] if "alpha" in v else "0.06",
-                       "0.300" if "alpha" in v else "0.12"))
+            # Glas (seit dem Wetter): eigener Shader mit Regentropfen auf der Scheibe (storybook_glass.gdshader)
+            text = ('[gd_resource type="ShaderMaterial" load_steps=2 format=3]\n\n%s\n'
+                    '[ext_resource type="Shader" path="res://assets/shaders/storybook_glass.gdshader" id="1_shader"]\n\n'
+                    '[resource]\nresource_name = "%s"\nrender_priority = 0\nshader = ExtResource("1_shader")\n'
+                    'shader_parameter/glass_color = Color(%.3f, %.3f, %.3f, %s)\nshader_parameter/glass_specular = %s\n'
+                    'shader_parameter/glass_roughness = 0.150\n'
+                    % (head, name, c[0], c[1], c[2], "%.3f" % v["alpha"] if "alpha" in v else "0.060",
+                       "0.300" if "alpha" in v else "0.120"))
         else:
             c2 = v.get("color2") or c
             ec = v.get("emit_color") or c

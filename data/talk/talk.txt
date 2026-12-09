@@ -10,6 +10,9 @@
 #                       Gasts), wunsch_wartet, wunsch_danke
 #   Text …              ein Satz (eine Zeile = eine Sprechblase)
 #   @morgen Text …      gilt nur zu dieser Tageszeit: @morgen (5–11 Uhr), @mittag (11–17), @abend (17–22), @nacht (22–5)
+#   @regen Text …       gilt nur bei diesem Wetter (seit dem Wetter): @sonne, @wolken, @regen, @nass (nach dem Regen),
+#                       @nebel, @wind, @trocken (alles außer Regen). Mehrere Merkmale gehen: „@morgen @nebel Text“.
+#                       Passt ein Wetter-Satz, kommt er öfter dran als die anderen.
 #   > Antwort | Satz    nur bei „frage“: eine Antwort der Spielfigur (zum Anklicken) und was der Gast darauf sagt
 #   Satz // Satz        eine kleine Geschichte über mehrere Sprechblasen (geht in allen Abschnitten außer „frage“)
 # Was eben gesagt wurde, kommt eine Weile nicht wieder – je mehr Sätze ein Abschnitt hat, desto abwechslungsreicher.
@@ -34,13 +37,18 @@ Huhu! Hast du kurz Zeit?
 @morgen Guten Morgen! Hast du gut geschlafen?
 @morgen Oh, auch so früh unterwegs? Guten Morgen!
 @mittag Guten Tag!
-@mittag Hallo! Ist das nicht ein schöner Tag?
+@mittag @sonne Hallo! Ist das nicht ein schöner Tag?
 @mittag Mahlzeit! Hast du schon gegessen?
 @abend Guten Abend!
 @abend Na, auch noch unterwegs?
-@abend Guten Abend! Was für ein schöner Abend.
+@abend @trocken Guten Abend! Was für ein schöner Abend.
 @nacht Oh – so spät noch wach?
 @nacht Psst … hallo! Alle anderen schlafen schon.
+@regen Hallo! Schnell, hier unter dem Dach ist es trocken.
+@regen Oh, hallo! Hast du keinen Schirm dabei?
+@regen Hallo! Was für ein Wetter, was?
+@nebel Hallo! Ich hätte dich im Nebel fast nicht erkannt.
+@wind Hallo! Halt deinen Hut fest – es ist so windig heute!
 
 == wieder
 Ach, da bist du ja wieder!
@@ -63,7 +71,7 @@ Ich habe gehört, im Pub gibt es bald wieder einen Rätselabend.
 Bücher sind wie kleine Reisen, findest du nicht?
 Ich habe neulich ein Buch gelesen, das ich nicht weglegen konnte. Bis spät in die Nacht!
 Deine Bücherei sieht so gemütlich aus. Man möchte gleich hineingehen.
-Wenn es regnet, gibt es nichts Schöneres als ein Buch und eine Tasse Tee.
+@trocken Wenn es regnet, gibt es nichts Schöneres als ein Buch und eine Tasse Tee.
 Die Tauben auf dem Dach haben mich heute angeschaut, als wüssten sie etwas.
 Der Bäcker hat mir heute einfach so ein Croissant extra eingepackt.
 Im Wolleladen gibt es so weiche Wolle. Ich stricke gerade einen Schal. // Er wird ein bisschen schief. Aber ich mag ihn trotzdem.
@@ -75,7 +83,7 @@ Weißt du, was ich am liebsten mag? Wenn morgens die Läden aufmachen und alles 
 Ich bin auf dem Weg zum Blumenladen. Meine Nachbarin hat heute Geburtstag.
 Im Teeladen haben sie mir eine Sorte empfohlen, die nach Apfelkuchen schmeckt. Stell dir vor!
 Ich dachte, ich hätte vorhin ein Eichhörnchen gesehen. // Es war dann doch eine Katze. Ich sollte meine Brille aufsetzen.
-Die Pflastersteine hier sind bestimmt hundert Jahre alt. Ich mag, wie sie in der Sonne glänzen.
+@sonne Die Pflastersteine hier sind bestimmt hundert Jahre alt. Ich mag, wie sie in der Sonne glänzen.
 Mein Großvater hat früher immer hier in der Straße eingekauft. Er hat so viel davon erzählt.
 Ich versuche gerade, mehr zu lesen. Jeden Abend zehn Seiten!
 Ich habe Zimtkekse gebacken. // Sie sind mir ein kleines bisschen dunkel geworden. Geschmeckt haben sie trotzdem.
@@ -84,7 +92,7 @@ Die Glocke an deiner Tür klingt so hübsch. Ich höre sie manchmal bis auf die 
 Ich habe heute dreimal meinen Schlüssel gesucht. // Er war in meiner Jackentasche. Wie immer.
 Ich mag den Geruch von alten Büchern. Ein bisschen wie Vanille, finde ich.
 Bei mir zu Hause stapeln sich die Bücher schon auf dem Fensterbrett.
-Heute ist so ein Tag, an dem man einfach langsam gehen möchte.
+@trocken Heute ist so ein Tag, an dem man einfach langsam gehen möchte.
 Ich habe einen Brief geschrieben – mit Füller! Das mache ich viel zu selten.
 Meine Katze schläft am liebsten auf meinem Lieblingspullover.
 Die Leute auf den Fahrrädern klingeln hier immer so freundlich.
@@ -95,25 +103,51 @@ Im Modegeschäft hängt ein Mantel, den ich mir schon ewig anschaue. // Vielleic
 Ich habe heute zum ersten Mal Brot gebacken. Es ist ein bisschen flach geworden, aber es duftet herrlich.
 Weißt du, wer die Blumenkästen hier alle gießt? Ich habe es noch nie gesehen. Ein kleines Rätsel!
 Ich habe mir vorgenommen, jede Woche einen neuen Laden in der Straße auszuprobieren.
-Manchmal setze ich mich einfach auf eine Bank und schaue den Leuten zu.
+@trocken Manchmal setze ich mich einfach auf eine Bank und schaue den Leuten zu.
 Eine Katze ist mir heute ein ganzes Stück nachgelaufen. Ich glaube, sie wollte nur Gesellschaft.
 @morgen Ich hole mir gleich ein frisches Brötchen. Das gehört einfach zum Morgen.
-@morgen Die Sonne kommt gerade über die Dächer. Wie schön das aussieht.
+@morgen @sonne Die Sonne kommt gerade über die Dächer. Wie schön das aussieht.
 @morgen Der Bäcker hatte noch warme Brötchen. Ich bin extra früh aufgestanden.
-@morgen Am Morgen ist die Straße so still. Nur die Vögel singen.
-@mittag Ich mache gerade eine kleine Pause. Die Sonne tut gut.
-@mittag Ich esse gleich ein Butterbrot auf der Bank. Mit Blick auf die Blumen.
-@mittag Mittags liegen die Katzen alle in der Sonne. Die haben es gut.
+@morgen @trocken Am Morgen ist die Straße so still. Nur die Vögel singen.
+@mittag @sonne Ich mache gerade eine kleine Pause. Die Sonne tut gut.
+@mittag @trocken Ich esse gleich ein Butterbrot auf der Bank. Mit Blick auf die Blumen.
+@mittag @sonne Mittags liegen die Katzen alle in der Sonne. Die haben es gut.
 @abend Die Laternen machen die Straße so gemütlich.
 @abend Gleich gibt es Abendessen. Ich freue mich schon.
 @abend Die Fenster leuchten jetzt so warm. Wie lauter kleine Bilder.
-@abend Ich drehe noch eine Runde, bevor ich mir einen Tee mache.
-@nacht Die Sterne sind heute so klar.
+@abend @trocken Ich drehe noch eine Runde, bevor ich mir einen Tee mache.
+@nacht @sonne Die Sterne sind heute so klar.
 @nacht Ich konnte nicht schlafen. Ein kleiner Spaziergang hilft immer.
 @nacht Nachts sieht die Straße aus wie in einem Märchenbuch.
+@regen Ich liebe das Geräusch von Regen auf dem Schirm. Wie ganz leises Trommeln.
+@regen Bei so einem Wetter gibt es nichts Schöneres als ein Buch und eine Tasse Tee.
+@regen Meine Schuhe sind schon ganz nass. // Egal – gleich gibt es heißen Tee.
+@regen Ich bin nur kurz raus, um Brot zu holen. Und prompt fängt es an zu regnen!
+@regen Die Pfützen sind schon ganz groß. Als Kind bin ich immer mitten hineingesprungen.
+@regen Bei Regen riecht die Straße so gut. Nach nassen Steinen und Erde.
+@regen Im Pub ist es jetzt bestimmt brechend voll. Alle wollen ins Trockene.
+@regen Schau mal, wie die Tropfen an den Fenstern herunterlaufen. Wie kleine Wettrennen.
+@nass Endlich hat der Regen aufgehört. Alles glänzt so schön.
+@nass Die Blumen in den Kästen sehen nach dem Regen ganz frisch aus.
+@nass Pass auf, die Bänke sind noch ganz nass! Ich habe mich eben fast hingesetzt.
+@nass Nach dem Regen riecht alles so frisch.
+@wolken Heute ist der Himmel ganz grau. Gut, dass die Läden so warm leuchten.
+@wolken Sieht nach Regen aus, oder? Ich habe sicherheitshalber meinen Schirm dabei.
+@wolken An grauen Tagen lese ich doppelt so viel.
+@nebel Was für ein Nebel heute Morgen! Die Häuser am Ende der Straße sind ganz verschwunden.
+@nebel Im Nebel sieht die Straße aus wie in einem alten Märchen.
+@wind Der Wind weht heute die ganzen Blätter durch die Straße.
+@wind Bei dem Wind fliegen die Wimpel fast davon.
+@sonne Bei dem Wetter sollte man eigentlich draußen lesen. Auf einer Bank in der Sonne.
 
 == drinnen
 Hier drinnen riecht es so schön nach Papier.
+@regen Wie gemütlich es hier drinnen ist, während es draußen regnet.
+@regen Ich bin vor dem Regen hier hereingeflüchtet. // Und jetzt will ich gar nicht mehr gehen.
+@regen Darf ich ein bisschen bleiben, bis der Regen nachlässt? Ich stöbere so lange.
+@regen Bei Regen leihe ich mir immer ein extra dickes Buch aus.
+@nass Draußen glänzt jetzt alles vom Regen. Aber hier drinnen ist es am schönsten.
+@sonne Die Sonne scheint so schön durchs Fenster auf die Regale.
 Ich könnte hier stundenlang stöbern.
 Deine Regale sind so gemütlich. Man weiß gar nicht, wo man anfangen soll.
 Ich habe gerade ein Buch entdeckt, von dem ich noch nie gehört hatte.

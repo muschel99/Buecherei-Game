@@ -30,6 +30,17 @@ func _shot(m, cam_dir, name_):
 	img.save_png(ProjectSettings.globalize_path(OUT + name_ + ".png"))
 	print("Bild: ", name_)
 
+## Ganze Figur samt Regenschirm (höher und weiter weg als _shot).
+func _far_shot(m, cam_dir, name_):
+	var cam: Camera3D = get_node("Cam")
+	var c := Vector3(0, 1.1, 0)
+	cam.look_at_from_position(c + cam_dir.normalized() * 3.6, c, Vector3.UP)
+	for i in 3:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path(OUT + name_ + ".png"))
+	print("Bild: ", name_)
+
 ## Nahaufnahme der rechten Hand (Kamera aus Richtung cam_dir, 0,35 m entfernt).
 func _hand_shot(m, cam_dir: Vector3, name_: String) -> void:
 	var cam: Camera3D = get_node("Cam")
@@ -380,6 +391,25 @@ func _go():
 					await get_tree().process_frame
 					await RenderingServer.frame_post_draw
 					get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path(OUT + "bagsit_%s_%s.png" % [step[0], view[0]]))
+		"umbrella":
+			# Regenschirm in der linken Hand (seit dem Wetter): im Stehen und im Gehen, aufgespannt
+			Weather.test_override = "rainy"
+			Weather.settle()
+			GameConfig.umbrella_share = 1.0
+			m.take_off(ClothingData.Slot.HAT)
+			m._umbrella_check = 0.0
+			for i in 40:
+				m.animate(&"idle", 0.0, 1.0 / 30.0)
+				await get_tree().process_frame
+			for view: Array in [["vorn", Vector3(0.0, 0.25, 1.0)], ["seite", Vector3(1.0, 0.2, 0.15)], ["schraeg", Vector3(0.7, 0.6, 0.7)],
+					["unten", Vector3(0.3, -0.35, 1.0)]]:
+				await _far_shot(m, view[1], "umbrella_" + view[0])
+			for t: float in [0.2, 0.6]:
+				m._player.play(&"walk_female", 0.0); m._player.seek(t, true); m._player.speed_scale = 0.0
+				for k in 4:
+					m.animate(&"walk", 0.0001, 1.0 / 30.0)
+					await get_tree().process_frame
+				await _far_shot(m, Vector3(0.6, 0.25, 1.0), "umbrella_walk_%.1f" % t)
 		"bag":
 			# Einkaufstasche an der Hand im Gehen (seit dem zweiten Nachtest der Überarbeitung: gesetzt in skeleton_updated)
 			m.give_bag(true, String(GameConfig.shop_bag_models["bakery"]))

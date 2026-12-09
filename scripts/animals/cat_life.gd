@@ -314,6 +314,8 @@ func step(delta: float) -> void:
 		_timer = _rng.randf_range(GameConfig.cat_interval.x, GameConfig.cat_interval.y)
 		if StreetHomes.is_quiet_time():
 			_timer *= GameConfig.cat_night_interval_factor  # nachts nur ab und zu eine Katze
+		if GameConfig.weather_enabled and Weather.is_raining():
+			_timer *= GameConfig.cat_rain_interval_factor  # bei Regen bleiben die meisten Katzen drinnen
 		_spawn()
 	_scan -= delta
 	if _scan <= 0.0:
@@ -787,7 +789,11 @@ func _visit(side: int, s0: float, exit: Dictionary, stops: bool = true) -> Array
 		var lo := minf(s0, exit.s)
 		var hi := maxf(s0, exit.s)
 		var used_seat := false
-		if _rng.randf() < GameConfig.cat_seat_chance:
+		# Wetter (seit dem Auftrag „20 Verbesserungen“): bei Regen und auf nassen Bänken kein Sitzen draußen, keine Mauern,
+		# kein Garten – dafür will die Katze viel lieber ins Trockene, in die Bücherei
+		var wet := StreetLife.seats_wet()
+		var raining := GameConfig.weather_enabled and Weather.is_raining()
+		if _rng.randf() < GameConfig.cat_seat_chance and not wet:
 			var seats: Array[Dictionary] = []
 			for e in street.get_street_seats():
 				if e.s > lo + 1.0 and e.s < hi - 1.0 and (e.seat as SeatPoint).is_free():
@@ -814,14 +820,15 @@ func _visit(side: int, s0: float, exit: Dictionary, stops: bool = true) -> Array
 		var window := street.get_node_or_null("WindowSpots/LibraryFront") as Node3D
 		var entrance := StreetPaths.library_entrance()
 		var entrance_s := street.centerline.project(entrance).x
-		if _door and _room and _rng.randf() < GameConfig.cat_enter_chance and entrance_s > lo and entrance_s < hi:
+		var enter_chance := minf(1.0, GameConfig.cat_enter_chance * (GameConfig.cat_rain_enter_factor if raining else 1.0))
+		if _door and _room and _rng.randf() < enter_chance and entrance_s > lo and entrance_s < hi:
 			plan.append({"kind": "door", "s": entrance_s, "side": 1})
 		elif window and _rng.randf() < GameConfig.cat_window_chance:
 			var w := _outside.to_local(window.global_position)
 			var ws := street.centerline.project(Vector2(w.x, w.z)).x
 			if ws > lo and ws < hi:
 				plan.append({"kind": "window", "s": ws, "side": 1, "node": window})
-		if _rng.randf() < GameConfig.cat_wall_chance:
+		if _rng.randf() < GameConfig.cat_wall_chance and not raining:
 			# Gartenmauer: hinauf, oben entlang (in Laufrichtung), am anderen Ende herunter
 			var walls: Array[Dictionary] = []
 			for w in _walls:
@@ -837,7 +844,7 @@ func _visit(side: int, s0: float, exit: Dictionary, stops: bool = true) -> Array
 			var birds_there := street.birds != null and street.birds.court_birds() > 0
 			var chance := GameConfig.cat_garden_birds_chance if birds_there else GameConfig.cat_garden_chance
 			var gs := float(_garden.s)
-			if _rng.randf() < chance and gs > lo + 0.5 and gs < hi - 0.5:
+			if _rng.randf() < chance and gs > lo + 0.5 and gs < hi - 0.5 and not raining:
 				plan.append({"kind": "garden", "s": gs, "side": 1})
 		if _rng.randf() < GameConfig.cat_rub_chance:
 			# an einer Laterne, einem Kübel oder einer Bank reiben

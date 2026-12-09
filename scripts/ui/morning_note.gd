@@ -35,7 +35,11 @@ func _show_latest() -> void:
 	if int(stats.get("day", 0)) != GameClock.day - 1 or Lending.note_shown_day >= int(stats.day):
 		return
 	Lending.note_shown_day = int(stats.day)
-	show_note(stats)
+	# dazu das Wetter für heute (seit dem Wetter) – nur auf dem Zettel am Morgen, nicht bei den alten Zetteln
+	var with_forecast := stats.duplicate()
+	if GameConfig.weather_enabled:
+		with_forecast.forecast = Weather.forecast(GameClock.day)
+	show_note(with_forecast)
 
 
 func show_note(stats: Dictionary) -> void:
@@ -132,7 +136,11 @@ class NotePaper:
 		var x := 56.0 * s
 		var day := int(stats.get("day", 1))
 		var weekday: String = GameClock.WEEKDAYS[(day - 1) % 7]
-		draw_string(_font, Vector2(x, top - 10 * s), "%s, Tag %d" % [weekday, day], HORIZONTAL_ALIGNMENT_LEFT, -1, int(24 * s), INK)
+		var title := "%s, Tag %d" % [weekday, day]
+		# Wetter des Tages (seit dem Wetter; aus der Nummer des Tages gewürfelt, darum nicht gespeichert)
+		if GameConfig.weather_enabled and stats.has("day"):
+			title += " · %s" % Weather.NAMES.get(Weather.kind_for_day(day), "")
+		draw_string(_font, Vector2(x, top - 10 * s), title, HORIZONTAL_ALIGNMENT_LEFT, w - x - 10 * s, int(24 * s), INK)
 		var lines := lines_for(stats)
 		for i in lines.size():
 			draw_string(_font, Vector2(x, top + gap * (i + 1) - 8 * s), lines[i], HORIZONTAL_ALIGNMENT_LEFT, w - x - 10 * s,
@@ -150,6 +158,8 @@ class NotePaper:
 		if visitors == 0 and returned == 0:
 			result.append("Ein ganz ruhiger Tag.")
 			result.append("Zeit für Tee und Bücher ♥")
+			if day_stats.has("forecast"):
+				result.append("Heute: %s" % day_stats.forecast)
 			return result
 		result.append("Besucher: %d" % visitors)
 		result.append("Ausgeliehen: %d %s" % [borrowed, "Buch" if borrowed == 1 else "Bücher"])
@@ -161,4 +171,6 @@ class NotePaper:
 		if nothing > 0:
 			result.append("Nichts gefunden: %d" % nothing)
 		result.append("Einnahmen: %s" % Wallet.format(income))
+		if day_stats.has("forecast"):
+			result.append("Heute: %s" % day_stats.forecast)
 		return result

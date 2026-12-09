@@ -909,7 +909,9 @@ var season_blend_time: float = 2.5
 ## Herbstlaub (AutumnLeaves): fallende Blätter rund um die Spielfigur (Anzahl, Kasten-Halbmesser in m, Höhe der Mitte
 ## über der Kamera, Lebensdauer in s, Fallgeschwindigkeit m/s, Wind m/s, Flattern), je Baum, Laub am Boden (Schritt
 ## entlang der Straße in m, Dichte in der Rinne/an Wänden 0–1, vereinzelt 0–1)
-var autumn_fall_count: int = 320
+var autumn_fall_count: int = 420
+## An ruhigen Tagen fällt dieser Anteil davon (an windigen alle – seit dem Wetter).
+var autumn_calm_share: float = 0.76
 var autumn_fall_radius: float = 18.0
 var autumn_fall_height: float = 7.0
 var autumn_fall_lifetime: float = 24.0
@@ -951,7 +953,10 @@ var light_sky_horizon_color: Color = Color(0.96, 0.84, 0.68) # vorher (0.86, 0.8
 ## Lebensdauer (s), Steigtempo (m/s), Wind (m/s² – trägt den Rauch zur Seite), Größe am Ende (m), Farbe mit Deckkraft.
 var chimney_smoke_enabled: bool = true
 var chimney_smoke_share: float = 0.4
-var chimney_smoke_amount: int = 10
+## An kalten, trüben, nassen Tagen und abends rauchen so viele Schornsteine (seit dem Wetter); Wölkchen je Schornstein bei
+## voller Dichte (an warmen Tagen 60 % davon).
+var chimney_smoke_share_cold: float = 0.75
+var chimney_smoke_amount: int = 16
 var chimney_smoke_lifetime: float = 7.0
 var chimney_smoke_speed: float = 0.42
 var chimney_smoke_wind: Vector3 = Vector3(0.09, 0.03, 0.03)
@@ -1313,6 +1318,10 @@ var bird_near_distance: float = 26.0
 var bird_court_share: float = 0.4
 ## Gartenhof: so oft landet ein kleiner Schwarm (bis 3 Vögel) auf dem Rand des Vogelbads statt im Gras (seit „Modelle schöner“)
 var bird_bath_share: float = 0.35
+## Selbst aufgestellte Vogeltränke/Vogelhäuschen vor der Bücherei (seit dem Auftrag „20 Verbesserungen“): so oft wählt ein
+## Schwarm Singvögel einen Platz dort (wenn welche stehen). Bei starkem Regen so viel weniger Vögel (Anteil).
+var bird_placed_share: float = 0.3
+var rain_bird_drop: float = 0.65
 var bird_court_stay_factor: float = 1.8
 var bird_court_stay_share: float = 0.5
 ## Fluggeschwindigkeit (m/s), beim Auffliegen schneller
@@ -1422,6 +1431,9 @@ var cat_meet_distance: float = 2.2
 var cat_meet_cooldown: float = 50.0
 var cat_window_chance: float = 0.5
 var cat_enter_chance: float = 0.55
+## Bei Regen (seit dem Wetter): Katzen kommen seltener (Abstand mal so viel) und wollen so viel öfter in die Bücherei.
+var cat_rain_interval_factor: float = 2.2
+var cat_rain_enter_factor: float = 3.0
 var cat_play_chance: float = 0.5
 var cat_toy_chance: float = 0.3
 ## Vögel am Boden: so oft lauert eine Katze ihnen auf (sie fängt nie einen), Tempo beim Anschleichen (m/s)
@@ -1519,6 +1531,85 @@ var sky_moon_max_elevation: float = 40.0
 ## Wolken: Bedeckung (0 = klar, 1 = zu; später das Wetter) und Wind (Verschiebung je Sekunde echter Zeit).
 var sky_cloud_cover: float = 0.42
 var sky_cloud_wind: Vector2 = Vector2(0.012, 0.004)
+## Wetter (seit dem Auftrag „20 Verbesserungen“ vom 09.12.2026, Autoload „Weather“): jeder Tag hat sein Wetter, gewürfelt aus
+## dem Tag (gleicher Tag = gleiches Wetter, auch nach dem Laden). Wahrscheinlichkeiten je Jahreszeit: sonnig, heiter, wolkig,
+## Schauer, Regentag (zusammen 1). Der erste Tag (Tutorial) ist immer heiter.
+var weather_enabled: bool = true
+var weather_seed: int = 1871
+var weather_chances: Dictionary = {
+	"summer": {"sunny": 0.36, "fair": 0.30, "cloudy": 0.14, "showers": 0.14, "rainy": 0.06},
+	"autumn": {"sunny": 0.22, "fair": 0.26, "cloudy": 0.22, "showers": 0.18, "rainy": 0.12},
+}
+## Wolkendecke je Wetter (0 = klar, 1 = zu) und bei Regen.
+var weather_cover: Dictionary = {"sunny": 0.16, "fair": 0.42, "cloudy": 0.80, "showers": 0.55, "rainy": 0.86}
+var weather_cover_rain: float = 0.97
+## Schauer: so viele am Tag, so lang (Spielminuten), zwischen diesen Stunden, so stark (0–1).
+var weather_showers: Vector2i = Vector2i(1, 3)
+var weather_shower_minutes: Vector2 = Vector2(25.0, 70.0)
+var weather_shower_hours: Vector2 = Vector2(8.0, 21.0)
+var weather_shower_strength: Vector2 = Vector2(0.45, 0.9)
+## Regentag: zwei lange Regenzeiten (Beginn in Stunden, Dauer in Stunden), Stärke.
+var weather_rainy_spans: Array[Vector4] = [Vector4(6.0, 10.0, 2.5, 5.0), Vector4(13.0, 18.0, 2.0, 4.0)]
+var weather_rainy_strength: Vector2 = Vector2(0.6, 1.0)
+## Regen setzt so weich ein und hört so weich auf (Spielminuten).
+var weather_rain_ramp: float = 12.0
+## Nässe: so viele Spielminuten, bis bei starkem Regen alles nass ist, und bis es wieder trocken ist.
+var weather_wet_minutes: float = 18.0
+var weather_dry_minutes: float = 150.0
+## Wolken folgen dem Wetter so schnell (Spielminuten für ganz zu/ganz auf).
+var weather_cover_minutes: float = 50.0
+## Windige Tage und Morgennebel: Chance je Jahreszeit.
+var weather_wind_chance: Dictionary = {"summer": 0.15, "autumn": 0.35}
+var weather_fog_chance: Dictionary = {"summer": 0.08, "autumn": 0.3}
+## Morgennebel: dicht bis zur ersten Stunde, weg bis zur zweiten.
+var weather_fog_hours: Vector2 = Vector2(7.5, 10.0)
+## Wirkung auf das Licht (bei voller Bedeckung): Sonne so viel schwächer, Umgebungslicht so viel stärker, Himmel so grau
+## (0–1), Dunst so viel dichter; Regenwolken so dunkel (0–1).
+var weather_sun_dim: float = 0.7
+var weather_ambient_boost: float = 0.35
+var weather_sky_grey: float = 0.55
+var weather_sky_grey_color: Color = Color(0.62, 0.66, 0.72)
+var weather_haze_boost: float = 2.2
+var weather_rain_darkness: float = 0.75
+## Morgennebel: Dunst so viel dichter.
+var weather_fog_haze_boost: float = 9.0
+## Wind: Wolken ziehen so viel schneller.
+var weather_wind_cloud_speed: float = 3.0
+## Regentropfen (Rain): so viele bei vollem Regen, in diesem Umkreis um die Kamera (m), so hoch darüber (m), so schnell (m/s);
+## Schräge bei Wind (m/s zur Seite); Spritzer am Boden (Anzahl gleichzeitig). 0 Tropfen = kein sichtbarer Regen.
+var rain_count: int = 5000
+var rain_radius: float = 13.0
+var rain_height: float = 9.0
+var rain_speed: float = 8.5
+var rain_wind_slant: float = 1.6
+var rain_splash_count: int = 1400
+## Regenschirme (seit dem Wetter): Anteil der Passanten, die bei Regen draußen einen aufspannen (die anderen eilen), Modell,
+## Farben des Stoffs (je Passant eine; jeder vierte Schirm hat Streifen in der zweiten Farbe), linkes Handgelenk so weit vom
+## Kopf-Knochen (Raum des Skeletts, m: +x links, +z vorn – vor der Brust, der Stiel steht vor dem Gesicht senkrecht), Lage des
+## Griffs in der linken Faust (Hand-Achsen: +y Finger, +z Handrücken; der Stiel zeigt zum Daumen nach oben), Sekunden zum
+## Auf- und Zuklappen.
+var umbrella_share: float = 0.8
+var umbrella_model: String = "res://assets/models/characters/props/umbrella.glb"
+var umbrella_colors: Array[Color] = [Color(0.62, 0.2, 0.18), Color(0.22, 0.35, 0.52), Color(0.3, 0.45, 0.3),
+	Color(0.85, 0.66, 0.25), Color(0.55, 0.32, 0.5), Color(0.18, 0.2, 0.24), Color(0.9, 0.84, 0.72), Color(0.75, 0.42, 0.3)]
+var umbrella_wrist_offset: Vector3 = Vector3(0.27, -0.24, 0.22)
+## Richtung des Schirmstocks (Raum der Figur: +X links, +Z vorn): fast senkrecht, etwas nach hinten; mit der Hand seitlich läuft er neben
+## dem Gesicht vorbei und das Dach sitzt über dem Kopf
+var umbrella_shaft: Vector3 = Vector3(-0.04, 1.0, -0.16)
+var umbrella_hold: Dictionary = {"pos": Vector3(0.0, 0.05, -0.028), "basis": Basis(Vector3(0, -1, 0), Vector3(1, 0, 0), Vector3(0, 0, 1))}
+var umbrella_open_time: float = 0.6
+## Bei Regen gehen alle so viel schneller (Anteil), so viele Leute sind bei starkem Regen noch unterwegs (Anteil), und ab so viel
+## Nässe bleiben Bänke draußen leer.
+var rain_hurry: float = 0.22
+var rain_street_activity: float = 0.55
+var rain_wet_seats: float = 0.3
+## Bei starkem Regen besuchen so viel mehr Passanten einen Laden oder das Pub (Anteil).
+var rain_shop_boost: float = 0.6
+## Staubteilchen im Lichtstrahl der Ladenfenster an ganz trüben Tagen (Anteil; bei Sonne alle).
+var dust_overcast_share: float = 0.3
+## Regenrauschen (assets/audio/ambience/rain.ogg, sobald es eine Aufnahme gibt): Lautstärke bei vollem Regen (dB).
+var rain_sound_volume_db: float = -8.0
+
 ## Laternen an (abends) und aus (morgens), Stunden.
 var lanterns_on_hour: float = 19.75
 var lanterns_off_hour: float = 6.5

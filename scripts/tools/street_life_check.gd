@@ -21,6 +21,7 @@ extends Node
 ## --gate_closed (das Gartentor in der Gasse ist zu, AlleyGate: es muss für alle von allein aufgehen; seit Zettel 04b der Oase),
 ## --gate_log (jedes Auf- und Zugehen des Gartentors ausgeben, mit wem und wo), --garden_walk (alle Spaziergänger und Katzen,
 ## die an der Gasse vorbeikommen, gehen in den Garten – viel Betrieb am Gartentor).
+## --weather=<sunny|cloudy|rainy|fog> (Wetter fest wie die Testtaste F12; seit dem Wetter: Schirme, Eile, nasse Bänke).
 
 const STEP := 1.0 / 30.0
 const TURN_SPEED := deg_to_rad(40.0)
@@ -160,6 +161,9 @@ func _run() -> void:
 		GameClock.load_save_data({"day": 1, "minute": float(_args.hour) * 60.0})
 		# --run_clock: die Uhr läuft weiter (z. B. --hour=21.9 --run_clock: Verkäufer gehen nach Ladenschluss nach Hause)
 		GameClock.running = _args.has("run_clock")
+	if _args.has("weather"):
+		Weather.test_override = String(_args.weather)
+		Weather.settle()
 	if _args.has("day_test"):
 		# Tageswechsel prüfen (seit Etappe 7): Zahlen gehen in die Geschichte, um 6 Uhr erscheint der Notizzettel
 		GameClock.running = false

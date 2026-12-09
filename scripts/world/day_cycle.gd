@@ -5,7 +5,9 @@ extends Node
 ## dasselbe Licht (Knoten "Sun") die Rolle des Mondes – nie zwei Schattenlichter gleichzeitig. Gemalter Himmel:
 ## assets/shaders/storybook_sky.gdshader (Wolken ziehen mit GameConfig.sky_cloud_wind). Laternen: abends an, morgens aus.
 ## Das Tageslicht durch die Fenster der Bücherei wird mit dem Tageslicht schwächer.
-## Später: Wetter (cloud_cover, cloud_darkness) und Jahreszeiten (Sonnenbahn) – die Werte stehen schon bereit.
+## Wetter (seit dem Auftrag „20 Verbesserungen“, Autoload Weather): Wolkendecke und Regenwolken im Himmel, bei Bedeckung
+## schwächere Sonne, mehr Umgebungslicht, grauerer Himmel und dichterer Dunst; Morgennebel; Wind schiebt die Wolken schneller;
+## an trüben Nachmittagen gehen Laternen und Fensterlicht früher an. Später: Jahreszeiten (Sonnenbahn).
 
 const SKY_SHADER := preload("res://assets/shaders/storybook_sky.gdshader")
 ## Diese Werte werden zwischen den Stützpunkten gemischt.
@@ -23,6 +25,8 @@ var environment: Environment
 var _sky_material: ShaderMaterial
 var _cloud_offset := Vector2.ZERO
 var _lanterns_lit := -1
+var _gloomy_lanterns := false
+var _sky_reflect := Color(-1, -1, -1)
 var _night_cover := 0.0
 var _player: Node3D
 
@@ -58,6 +62,7 @@ func _process(delta: float) -> void:
 func apply(delta: float) -> void:
 	var hour := GameClock.minute_of_day() / 60.0
 	var v := _values_at(hour)
+	_apply_weather(v)
 	# Sonne: Bahn von Sonnenaufgang (links, vom Laden aus gesehen) über Mittag bis Sonnenuntergang (rechts)
 	var sun_up := GameConfig.sky_sunrise
 	var sun_down := GameConfig.sky_sunset
@@ -94,11 +99,17 @@ func apply(delta: float) -> void:
 	sky_fill.light_energy = v.fill_energy
 	_update_haze(v, delta)
 	# Himmel
-	_cloud_offset += GameConfig.sky_cloud_wind * delta
+	var gust := clampf((Weather.wind - 0.2) / 0.8, 0.0, 1.0)
+	_cloud_offset += GameConfig.sky_cloud_wind * delta * lerpf(1.0, GameConfig.weather_wind_cloud_speed, gust)
 	var m := _sky_material
 	m.set_shader_parameter("top_color", v.sky_top)
 	m.set_shader_parameter("horizon_color", v.sky_horizon)
 	m.set_shader_parameter("ground_color", (v.sky_horizon as Color).darkened(0.6))
+	# Spiegelbild des Himmels in Pfützen (seit dem Wetter): Farbe am Horizont, mit der Belichtung – nachts dunkel
+	var reflect := (v.sky_horizon as Color).lerp(v.sky_top, 0.3) * clampf(float(v.ambient_energy), 0.05, 1.2)
+	if not reflect.is_equal_approx(_sky_reflect):
+		_sky_reflect = reflect
+		RenderingServer.global_shader_parameter_set(&"sky_reflect_color", reflect)
 	m.set_shader_parameter("curve", GameConfig.light_sky_curve)
 	m.set_shader_parameter("sun_dir", to_sun)
 	m.set_shader_parameter("sun_color", v.sun_color)
@@ -106,12 +117,19 @@ func apply(delta: float) -> void:
 	m.set_shader_parameter("moon_dir", to_moon)
 	m.set_shader_parameter("moon_visible", smoothstep(-2.0, 3.0, moon_el))
 	m.set_shader_parameter("stars", v.stars)
-	m.set_shader_parameter("cloud_cover", GameConfig.sky_cloud_cover)
+	m.set_shader_parameter("cloud_cover", Weather.cover if GameConfig.weather_enabled else GameConfig.sky_cloud_cover)
+	m.set_shader_parameter("cloud_darkness", maxf(Weather.rain * GameConfig.weather_rain_darkness,
+		0.3 * smoothstep(0.6, 1.0, Weather.cover)))
 	m.set_shader_parameter("cloud_offset", _cloud_offset)
 	m.set_shader_parameter("cloud_lit", v.cloud_lit)
 	m.set_shader_parameter("cloud_shade", v.cloud_shade)
-	# Laternen: abends an, morgens aus
-	var lit := 1 if GameClock.is_between(GameConfig.lanterns_on_hour, GameConfig.lanterns_off_hour) else 0
+	# Laternen: abends an, morgens aus – an trüben Nachmittagen schon früher (mit etwas Abstand, damit sie nicht flackern)
+	var gloom := Weather.gloom()
+	if _gloomy_lanterns:
+		_gloomy_lanterns = gloom > 0.45 and hour >= 15.0
+	else:
+		_gloomy_lanterns = gloom > 0.6 and hour >= 15.5
+	var lit := 1 if GameClock.is_between(GameConfig.lanterns_on_hour, GameConfig.lanterns_off_hour) or _gloomy_lanterns else 0
 	if lit != _lanterns_lit:
 		_lanterns_lit = lit
 		if main.has_method("set_street_lanterns"):
@@ -119,6 +137,9 @@ func apply(delta: float) -> void:
 	_update_window_light(float(v.window_light))
 	# Nacht (seit Testrunde 7b): Licht nur in manchen Fenstern, Tusche des Malfilters nachtblau
 	var dark := clampf(1.0 - float(v.window_light), 0.0, 1.0)
+	# trüber Nachmittag: in Läden und Häusern geht schon Licht an
+	if hour >= 14.0:
+		dark = maxf(dark, 0.45 * gloom * smoothstep(14.0, 16.0, hour))
 	night = dark
 	RenderingServer.global_shader_parameter_set(&"night_glow", dark)
 	RenderingServer.global_shader_parameter_set(&"window_lit_share", _lit_share(hour))
@@ -133,13 +154,42 @@ func _update_haze(v: Dictionary, delta: float) -> void:
 	if not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group(&"player") as Node3D
 	var inside := _player != null and _player.global_position.y > -0.25
-	var target := GameConfig.haze_density * (GameConfig.haze_inside_share if inside else 1.0)
+	var weather := 1.0 + GameConfig.weather_haze_boost * smoothstep(0.5, 1.0, Weather.cover) \
+		+ GameConfig.weather_fog_haze_boost * Weather.fog
+	var target := GameConfig.haze_density * weather * (GameConfig.haze_inside_share if inside else 1.0)
 	if delta <= 0.0:
 		environment.fog_density = target
 	else:
 		environment.fog_density = move_toward(environment.fog_density, target,
 			GameConfig.haze_density * GameConfig.haze_blend_speed * delta)
 	environment.fog_light_color = (v.sky_horizon as Color).lerp(v.sun_color, 0.25)
+
+
+## Wetter in die Werte der Tabelle mischen: Bei Bedeckung schwächere Sonne (auch der Mond), mehr Umgebungslicht, grauerer
+## Himmel und Wolken, weniger Tageslicht durch die Fenster der Bücherei; etwas mehr Belichtung, damit es gemütlich bleibt.
+func _apply_weather(v: Dictionary) -> void:
+	if not GameConfig.weather_enabled:
+		return
+	var overcast := smoothstep(0.45, 1.0, Weather.cover)
+	var grey := GameConfig.weather_sky_grey * overcast + 0.25 * Weather.fog
+	v.sun_energy = float(v.sun_energy) * (1.0 - GameConfig.weather_sun_dim * overcast)
+	v.moon_energy = float(v.moon_energy) * (1.0 - 0.6 * overcast)
+	v.fill_energy = float(v.fill_energy) * (1.0 + 0.3 * overcast)
+	v.ambient_energy = float(v.ambient_energy) * (1.0 + GameConfig.weather_ambient_boost * overcast)
+	v.exposure = float(v.exposure) * (1.0 + 0.12 * overcast)
+	for key: String in ["sky_top", "sky_horizon", "ambient_color", "cloud_lit"]:
+		v[key] = _toward_grey(v[key], grey)
+	v.cloud_shade = _toward_grey(v.cloud_shade, grey * 0.6)
+	v.window_light = float(v.window_light) * (1.0 - 0.3 * overcast)
+	v.stars = float(v.stars) * (1.0 - overcast)
+
+
+## Farbe zum Regengrau hin mischen (gleich hell bleiben – nachts bleibt der Himmel dunkel).
+func _toward_grey(color: Color, amount: float) -> Color:
+	var target := GameConfig.weather_sky_grey_color
+	var lum := maxf(target.get_luminance(), 0.01)
+	target = Color(target.r, target.g, target.b) * (color.get_luminance() / lum)
+	return color.lerp(target, clampf(amount, 0.0, 1.0))
 
 
 ## Anteil der Häuser/Stockwerke mit Licht im Fenster (GameConfig.window_lit_share_by_hour, zwischen den Stunden gemischt).

@@ -655,6 +655,7 @@ func _animate_clips(state: StringName, speed: float, delta: float) -> void:
 		set_skirt_sit(_skirt_sit)
 	_update_bag(delta)
 	_update_chore(delta)
+	_update_umbrella(state, delta)
 
 
 ## Einzelner Auftritt je Bild: Abschnitt hin und her, danach vorwärts zu Ende oder rückwärts zum Anfang.
@@ -680,6 +681,110 @@ func _update_shot(delta: float) -> float:
 		_shot = {}
 		return 1.0
 	return direction
+
+
+## Regenschirm (seit dem Wetter): Regnet es und steht die Figur draußen unter freiem Himmel (kein Dach, keine Markise, kein
+## Torbogen über ihr – Strahl nach oben), spannt sie ihn in der linken Hand auf (umbrella_share der Passanten; nicht im Sitzen,
+## nicht mit Hut). Er klappt weich auf und zu (das Dach wächst aus dem Stiel), die Farbe ist je Figur fest.
+var _umbrella: Node3D
+var _umbrella_canopy: Array[Node3D] = []
+var _umbrella_want := false
+var _umbrella_check := 0.0
+var _umbrella_open := 0.0
+
+
+func _update_umbrella(state: StringName, delta: float) -> void:
+	# Figur neu gebaut oder umgezogen (anderes Aussehen räumt die Netze am Skelett ab)? Dann den Schirm neu machen
+	var broken := _umbrella != null and (not is_instance_valid(_umbrella) or not _umbrella.is_inside_tree())
+	for part in _umbrella_canopy:
+		broken = broken or not is_instance_valid(part)
+	if broken:
+		if is_instance_valid(_umbrella):
+			_umbrella.get_parent().queue_free()
+		_umbrella = null
+		_umbrella_canopy.clear()
+		_umbrella_open = 0.0
+	_umbrella_check -= delta
+	if _umbrella_check <= 0.0:
+		_umbrella_check = randf_range(0.4, 0.8)
+		_umbrella_want = _wants_umbrella(state)
+	if _umbrella_want and _umbrella == null:
+		_make_umbrella()
+	if _umbrella == null:
+		return
+	_umbrella_open = move_toward(_umbrella_open, 1.0 if _umbrella_want else 0.0, delta / maxf(GameConfig.umbrella_open_time, 0.05))
+	var spread := smoothstep(0.0, 1.0, _umbrella_open)
+	for part: Node3D in _umbrella_canopy:
+		# zu: Dach eng am Stiel und etwas tiefer; auf: ganz
+		part.scale = Vector3(lerpf(0.08, 1.0, spread), lerpf(0.75, 1.0, spread), lerpf(0.08, 1.0, spread))
+	if _gesture_modifier:
+		var head := _skeleton.find_bone("Head")
+		var base := _skeleton.get_bone_global_rest(head).origin if head >= 0 else Vector3(0.0, _hip_height * 1.65, 0.0)
+		_gesture_modifier.umbrella_point = base + GameConfig.umbrella_wrist_offset * (_hip_height / 0.71)
+		_gesture_modifier.umbrella_weight = minf(1.0, _umbrella_open * 2.0)
+		_gesture_modifier.grip_left = _gesture_modifier.umbrella_weight
+	_umbrella.visible = _umbrella_open > 0.02
+	if _umbrella_open <= 0.0 and not _umbrella_want:
+		_umbrella.get_parent().queue_free()
+		_umbrella = null
+		_umbrella_canopy.clear()
+		if _gesture_modifier:
+			_gesture_modifier.umbrella_weight = 0.0
+			_gesture_modifier.grip_left = 0.0
+
+
+func _wants_umbrella(state: StringName) -> bool:
+	if not GameConfig.weather_enabled or not Weather.is_raining() or not is_visible_in_tree() or _skeleton == null:
+		return false
+	if state == &"sit" or state == &"ride" or _seated > 0.0 or worn(ClothingData.Slot.HAT) != &"":
+		return false
+	# je Figur fest: spannt sie überhaupt einen auf?
+	if float(absi(hash(get_instance_id())) % 1000) / 1000.0 >= GameConfig.umbrella_share:
+		return false
+	# unter freiem Himmel? (Dach, Markise, Torbogen, Decke der Bücherei)
+	var space := get_world_3d().direct_space_state
+	var from := global_position + Vector3.UP * 1.0
+	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3.UP * 14.0, 1)
+	return space.intersect_ray(query).is_empty()
+
+
+func _make_umbrella() -> void:
+	var scene := load(GameConfig.umbrella_model) as PackedScene
+	var left := _skeleton.find_bone("LeftHand")
+	if scene == null or left < 0:
+		_umbrella_want = false
+		return
+	var mount := BoneAttachment3D.new()
+	mount.name = "UmbrellaMount"
+	mount.bone_name = "LeftHand"
+	_skeleton.add_child(mount)
+	_umbrella = scene.instantiate() as Node3D
+	_umbrella.name = "Umbrella"
+	_umbrella_canopy.clear()
+	mount.add_child(_umbrella)
+	_umbrella.position = GameConfig.umbrella_hold.get("pos", Vector3.ZERO)
+	_umbrella.basis = GameConfig.umbrella_hold.get("basis", Basis())
+	_umbrella_open = 0.0
+	# Farbe je Figur: Stoff (Material „Schirmstoff“) bekommt eine eigene Kopie; jeder vierte mit Streifen
+	var colors := GameConfig.umbrella_colors
+	var h := absi(hash(get_instance_id() * 7 + 3))
+	var color := colors[h % colors.size()] if not colors.is_empty() else Color(0.6, 0.2, 0.2)
+	var second := colors[(h / 7) % colors.size()] if not colors.is_empty() else color
+	# Dach und Speichen klappen zusammen (eigene Netze, Materialien „Schirmstoff“ und „Schirmspeichen“)
+	for mi: MeshInstance3D in _umbrella.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var mat := mi.mesh.surface_get_material(i) as ShaderMaterial
+			if mat == null:
+				continue
+			if mat.resource_name == "Schirmstoff":
+				var own := mat.duplicate() as ShaderMaterial
+				own.set_shader_parameter("base_color", color)
+				if h % 4 == 0 and second != color:
+					own.set_shader_parameter("second_color", second)
+					own.set_shader_parameter("stripe_width", 0.06)
+				mi.set_surface_override_material(i, own)
+			if mat.resource_name in ["Schirmstoff", "Schirmspeichen"] and not _umbrella_canopy.has(mi):
+				_umbrella_canopy.append(mi)
 
 
 ## Einkaufstasche: hängt am Griffpunkt der rechten Hand senkrecht nach unten (wie die Figur gedreht), pendelt

@@ -4,6 +4,10 @@
   - mug           Bierkrug mit Schaum (Ursprung = Unterseite)
   - tea_cup       Teetasse auf Untertasse (Ursprung = Unterseite)
   - cake_plate    Teller mit Tortenstück und Kuchengabel (Ursprung = Unterseite des Tellers)
+  - umbrella      Regenschirm (seit dem Wetter; Ursprung = Mitte des Holzgriffs, wo die Faust ihn hält; Stiel nach oben +y,
+                  Krücke nach vorn +z). Acht Stoffbahnen zwischen den Speichen, am Saum zwischen den Speichen leicht
+                  hochgezogen; darunter Speichen, Streben und Schieber am Stiel, oben die Spitze. Farbe setzt das Spiel je
+                  Passant (Material „Schirmstoff“).
 
 Jedes Teil ist ein geschlossener Körper. Koordinaten wie im Spiel: x quer, y oben, z vorn.
 
@@ -52,6 +56,9 @@ def materials():
         "cream": mk("Sahne", (0.97, 0.93, 0.86), grain="smooth", rough=0.7, vary=0.03),
         "berry": mk("Erdbeere", (0.72, 0.13, 0.13), grain="smooth", rough=0.4, vary=0.08),
         "silver": mk("Silber", (0.72, 0.73, 0.72), grain="smooth", rough=0.35, vary=0.02),
+        "canopy": mk("Schirmstoff", (0.62, 0.2, 0.18), grain="fabric", rough=0.75, vary=0.05),
+        "rib": mk("Schirmspeichen", (0.24, 0.23, 0.22), grain="smooth", rough=0.45, vary=0.03),
+        "handle": mk("Schirmgriff", (0.5, 0.31, 0.16), grain="wood", rough=0.55, vary=0.06),
     }
 
 
@@ -145,7 +152,78 @@ def cake_plate(M, coll):
     f.build()
 
 
-PROPS = {"watering_can": watering_can, "broom": broom, "mug": mug, "tea_cup": tea_cup, "cake_plate": cake_plate}
+# Regenschirm: Maße für die Chibi-Figuren (großer Kopf) – Spitze so hoch über dem Griff, Radius und Wölbung des Dachs
+UMB_TOP = 1.02
+UMB_R = 0.5
+UMB_DROP = 0.17
+UMB_THICK = 0.006
+UMB_RIBS = 8
+
+
+def _canopy_z(r):
+    """Höhe der Außenseite des Schirmdachs über dem Saum-Bezug (0 an der Spitze, -UMB_DROP am Rand)."""
+    return -UMB_DROP * (r / UMB_R) ** 1.6
+
+
+def umbrella(M, coll):
+    top = UMB_TOP
+    # Dach: geschlossene Schale (innen und außen, Saum dazwischen), 4 Teilstücke je Bahn
+    c = Body("Schirmdach", M["canopy"], coll, seed=1, vary=0.04, bevel=0.0)
+    rs = [UMB_R * (k / 10.0) ** 0.8 for k in range(1, 11)]
+    inner = [(r, _canopy_z(r) - UMB_THICK) for r in rs]
+    outer = [(r, _canopy_z(r)) for r in reversed(rs)]
+    profile = [(0.0, -UMB_THICK)] + inner + [(UMB_R + 0.003, _canopy_z(UMB_R) - UMB_THICK * 0.5)] + outer + [(0.0, 0.0)]
+    centre = g(0, top, 0)
+    faces = c.lathe(profile, centre, segs=UMB_RIBS * 4)
+    # Bahnen: zwischen den Speichen hängt der Stoff etwas nach innen, der Saum ist dort hochgezogen
+    verts = {v for f in faces for v in f.verts}
+    for v in verts:
+        d = v.co - centre
+        r = math.hypot(d.x, d.y)
+        if r < 1e-5:
+            continue
+        a = math.atan2(d.y, d.x)
+        f = abs(math.sin(a * UMB_RIBS / 2.0))
+        t = min(r / UMB_R, 1.05)
+        shrink = 1.0 - 0.04 * f * t * t
+        v.co.x = centre.x + d.x * shrink
+        v.co.y = centre.y + d.y * shrink
+        v.co.z += 0.032 * f * t ** 3
+    c.build()
+    # Speichen unter dem Dach (berühren die Innenseite) und Streben vom Schieber am Stiel
+    rb = Body("Speichen", M["rib"], coll, seed=2, vary=0.02, bevel=0.0)
+    runner = top - 0.27
+    for k in range(UMB_RIBS):
+        a = math.tau * k / UMB_RIBS
+        ca, sa = math.cos(a), math.sin(a)
+        pts = []
+        for r in (0.03, 0.15, 0.27, 0.39, UMB_R - 0.005):
+            pts.append(g(ca * r, top + _canopy_z(r) - UMB_THICK - 0.0026, sa * r))
+        rb.tube(pts, 0.0028, segs=5, smooth=1, round_ends=True)
+        mid_r = 0.25
+        rb.tube([g(ca * 0.012, runner + 0.01, sa * 0.012), g(ca * mid_r, top + _canopy_z(mid_r) - UMB_THICK - 0.005, sa * mid_r)],
+                0.0022, segs=5, round_ends=True)
+        # Endkappe am Saum
+        rb.blob(g(ca * (UMB_R + 0.004), top + _canopy_z(UMB_R) - UMB_THICK * 0.5, sa * (UMB_R + 0.004)), 0.006,
+                subdiv=1, lump=0.0)
+    # Schieber (Hülse am Stiel, dort enden die Streben) und Krone oben unter dem Dach
+    rb.lathe([(0.0, 0.0), (0.013, 0.0), (0.015, 0.012), (0.013, 0.026), (0.0, 0.026)], g(0, runner, 0), segs=12)
+    rb.lathe([(0.0, 0.0), (0.012, 0.0), (0.016, 0.014), (0.0, 0.016)], g(0, top - 0.024, 0), segs=12)
+    rb.build()
+    # Stiel (Metall) vom Griff bis in die Spitze, Spitze oben aus dem Dach
+    st = Body("Stiel", M["silver"], coll, seed=3, vary=0.02, bevel=0.0)
+    st.tube([g(0, 0.03, 0), g(0, top - 0.004, 0)], 0.0072, segs=10, round_ends=True)
+    st.lathe([(0.0, 0.0), (0.009, 0.0), (0.008, 0.04), (0.006, 0.07), (0.0, 0.085)], g(0, top - 0.01, 0), segs=10)
+    st.build()
+    # Holzgriff: gerade in der Faust, unten die Krücke nach vorn gebogen
+    h = Body("Griff", M["handle"], coll, seed=4, vary=0.05, bevel=0.0)
+    h.tube([g(0, 0.06, 0), g(0, -0.06, 0), g(0, -0.12, 0.012), g(0, -0.148, 0.05), g(0, -0.13, 0.088), g(0, -0.098, 0.096)],
+           0.0125, segs=10, smooth=2, round_ends=True)
+    h.lathe([(0.0, 0.0), (0.0105, 0.0), (0.0125, 0.008), (0.0, 0.01)], g(0, 0.058, 0), segs=12)
+    h.build()
+
+
+PROPS = {"watering_can": watering_can, "broom": broom, "mug": mug, "tea_cup": tea_cup, "cake_plate": cake_plate, "umbrella": umbrella}
 
 
 def export(name, coll):
@@ -153,7 +231,8 @@ def export(name, coll):
     bad = [(o.name, SB.non_manifold(o)) for o in objs if SB.non_manifold(o)]
     path = os.path.join(OUT, name + ".glb")
     os.makedirs(OUT, exist_ok=True)
-    tris, n = SC.export_objects(objs, [], path, palette=True, extra=[])
+    # Schirm ohne Sammel-Materialien: das Spiel färbt den Stoff je Passant und klappt Dach und Speichen zusammen
+    tris, n = SC.export_objects(objs, [], path, palette=name != "umbrella", extra=[])
     mapping = SC.write_game_materials(only=set(SC.LAST_EXPORT_MATERIALS))
     SC.write_import_settings(mapping, path)
     print("Spiel: %s (%d Dreiecke, %d Netze), offene Kanten: %s" % (path, tris, n, bad if bad else "keine"))
@@ -171,7 +250,10 @@ def main():
     M = materials()
     root = SB.collection("Gegenstände")
     colls = {}
+    only = [a.split("=", 1)[1] for a in argv if a.startswith("--only=")]
     for name, fn in PROPS.items():
+        if only and name not in only[0].split(","):
+            continue
         colls[name] = SB.collection(name, root)
         fn(M, colls[name])
         export(name, colls[name])
@@ -183,6 +265,8 @@ def main():
             x += 0.42
         SC.setup_render(True)
         SC.render("gegenstaende", (0.85, -2.2, 0.6), (0.85, 0.0, 0.3), 45, (1200, 620))
+    if only:
+        return  # nur einzelne Gegenstände gebaut: die Quelle (.blend mit allen) bleibt, wie sie ist
     os.makedirs(os.path.dirname(BLEND), exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=BLEND, compress=True)
     with open(STAMP, "w") as f:

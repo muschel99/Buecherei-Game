@@ -290,7 +290,9 @@ func _after_browsing(walker: Passerby) -> Array:
 	var read_chance := 1.0 if _style(walker) == "liest" else (0.0 if _style(walker) == "zielstrebig" else GameConfig.visitor_read_chance)
 	if _rng.randf() < read_chance:
 		# im Garten lesen (seit Zettel 04 der Oase) – sonst drinnen auf einem freien Platz
-		var outside: Array = _garden_read_actions(walker) if _rng.randf() < GameConfig.visitor_garden_chance else []
+		# bei Regen und auf nassen Bänken liest niemand im Garten (seit dem Wetter)
+		var outside: Array = _garden_read_actions(walker) \
+			if _rng.randf() < GameConfig.visitor_garden_chance and not StreetLife.seats_wet() else []
 		var seat := _free_seat(walker) if outside.is_empty() else null
 		if debug:
 			print("  %s setzt sich: %s" % [walker.name, "im Garten" if not outside.is_empty() else (seat.get_path() if seat else "kein Platz")])

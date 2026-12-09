@@ -91,6 +91,7 @@ func setup(life: StreetLife) -> void:
 	_collect_lamps()
 	_collect_street_furniture()
 	_collect_bird_bath()
+	_watch_outdoor_area.call_deferred()
 	_setup_court()
 	_build_ceiling()
 	_build_pool("bird", GameConfig.bird_scene, GameConfig.bird_count + 2 + GameConfig.bird_sky_count)
@@ -199,6 +200,57 @@ func _collect_bird_bath() -> void:
 		_bath.append({"pos": pos, "face": -out, "out": out, "kind": "bath", "house": "birdbath", "court": true, "taken": null})
 
 
+## Vogeltränke und Vogelhäuschen, die man selbst vor die Bücherei stellt (seit dem Auftrag „20 Verbesserungen“; Möbel
+## out_birdbath und out_birdhouse im Draußen-Raum): auf dem Rand der Tränke trinken Singvögel (4 Plätze, Blick ins Wasser), auf
+## der Sitzstange und dem Dachfirst des Häuschens sitzen sie. Die Plätze entstehen neu, wenn man draußen umräumt; wer auf einem
+## weggeräumten Platz saß, fliegt weiter. Maße aus den Modellen (furniture_outdoor.py: Rand der Schale 0,6 m hoch, innen 0,21 m
+## Radius; Häuschen auf einem 1,25-m-Pfahl).
+var _placed: Array[Dictionary] = []
+var _outdoor_room: Room
+
+
+func _watch_outdoor_area() -> void:
+	# Draußen-Raum der Hauptszene (Geschwister von Outside)
+	var main := _outside.get_parent() if _outside else null
+	_outdoor_room = main.get_node_or_null("OutdoorArea") as Room if main else null
+	if _outdoor_room == null or not _outdoor_room.outdoor:
+		return
+	_outdoor_room.layout_changed.connect(_collect_placed)
+	_collect_placed()
+
+
+func _collect_placed() -> void:
+	var old := _placed
+	_placed = []
+	if _outdoor_room == null:
+		return
+	for item: PlacedFurniture in _outdoor_room.get_placed_furniture():
+		if item.data == null:
+			continue
+		var xf := item.global_transform
+		match String(item.data.id):
+			"out_birdbath":
+				for k in 4:
+					var a := TAU * (float(k) + 0.5) / 4.0
+					var out := xf.basis * Vector3(sin(a), 0.0, cos(a))
+					out = Vector3(out.x, 0.0, out.z).normalized()
+					var pos := xf * Vector3(sin(a) * 0.238, 0.612, cos(a) * 0.238)
+					_placed.append({"pos": pos, "face": -out, "out": out, "kind": "bath", "house": "placed_%d" % item.get_instance_id(),
+						"taken": null})
+			"out_birdhouse":
+				var front := xf.basis * Vector3(0.0, 0.0, 1.0)
+				front = Vector3(front.x, 0.0, front.z).normalized()
+				for p: Vector3 in [Vector3(0.0, 1.31, 0.13), Vector3(0.0, 1.53, 0.0)]:
+					_placed.append({"pos": xf * p, "face": front, "out": front, "kind": "birdhouse",
+						"house": "placed_%d" % item.get_instance_id(), "taken": null})
+	# Wer auf einem weggeräumten Platz saß, fliegt weiter
+	for flock in _flocks.duplicate():
+		for bird: StreetBird in flock.birds:
+			if old.has(bird.spot) and bird.spot.get("taken") == bird:
+				_move_on(flock)
+				break
+
+
 ## Plätze auf den Querarmen der Straßenlaternen (Outside/Street/Lamps).
 func _collect_lamps() -> void:
 	var lamps := _outside.get_node_or_null("Street/Lamps")
@@ -287,6 +339,8 @@ func _sky_count() -> int:
 
 func _spawn_flock(kind: String) -> void:
 	var limit := GameConfig.bird_count if kind == "bird" else GameConfig.pigeon_count
+	# bei Regen sind weniger Vögel unterwegs (seit dem Wetter)
+	limit = roundi(limit * (1.0 - GameConfig.rain_bird_drop * clampf(Weather.rain * 1.4, 0.0, 1.0)))
 	var range_size: Vector2i = GameConfig.bird_flock_size if kind == "bird" else GameConfig.pigeon_flock_size
 	var size := _rng.randi_range(range_size.x, range_size.y)
 	size = mini(size, mini((_pool[kind] as Array).size(), limit - _count(kind)))
@@ -742,6 +796,14 @@ func _pick_area(kind: String, size: int, near: Vector3, radius: float, allow_gro
 			result = _group_from(_perches.filter(func(s: Dictionary) -> bool: return s.wide and s.kind in PIGEON_KINDS),
 				size, near, radius * 1.4, 3.0, high_only, PIGEON_GAP)
 		return result
+	# bei Regen nicht auf den nassen Boden (seit dem Wetter), lieber unter die Dachrinnen und Fensterbänke
+	if Weather.is_raining():
+		allow_ground = false
+	# selbst aufgestellte Tränke oder Vogelhäuschen vor der Bücherei
+	if not high_only and not _placed.is_empty() and _rng.randf() < GameConfig.bird_placed_share:
+		result = _group_from(_placed, size, near, radius * 1.5, 0.6)
+		if not result.is_empty():
+			return result
 	if allow_ground and not high_only and roll < GameConfig.bird_ground_share:
 		result = _ground_spots(size, near, radius, GROUND_GAP * 1.4, 0.45)
 	elif roll < GameConfig.bird_ground_share + GameConfig.bird_birdhouse_share:

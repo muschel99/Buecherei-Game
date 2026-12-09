@@ -8,6 +8,7 @@ extends Node
 ## F2  (Aktion "debug_skip_hour", seit Etappe 7): eine Stunde vorspringen (nicht F7: das hält in Godot das laufende Spiel an).
 ## F4  (Aktion "debug_toggle_paint"): Malstil „Aquarell“ an/aus (zum Vergleichen; wie die Einstellung).
 ##      Nicht F8: das ist in Godot „laufendes Spiel beenden“ (F7 = Pause, F5/F6 = Starten).
+## F12 (Aktion "debug_weather", seit dem Wetter): Wetter durchschalten – wie gewürfelt, sonnig, wolkig, Regen, Nebel und Wind.
 ##
 ## Alle Testtasten auf einmal abschalten: in GameConfig debug_keys_enabled = false setzen.
 
@@ -28,6 +29,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("debug_skip_hour"):
 		GameClock.skip_hour()
 		Notice.post(self, "%s %s (Test)" % [GameClock.weekday_name(true), GameClock.time_text()])
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("debug_weather"):
+		Notice.post(self, "Wetter: %s (Test)" % Weather.next_test_step())
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("debug_toggle_paint"):
 		Settings.set_value("graphics/paint_style", 1 - int(Settings.get_value("graphics/paint_style")))

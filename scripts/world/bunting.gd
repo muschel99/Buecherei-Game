@@ -18,13 +18,17 @@ const SHADER := """
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
 uniform float wind = 0.05;
+global uniform float weather_wind;
 varying float sway;
 void vertex() {
-	// UV.y = 0 an der Schnur, 1 an der Spitze; der Wind schiebt quer zur Kette (x) und etwas nach oben
-	float t = TIME * 1.7 + NODE_POSITION_WORLD.x * 0.3 + VERTEX.z * 0.9;
+	// UV.y = 0 an der Schnur, 1 an der Spitze; der Wind schiebt quer zur Kette (x) und etwas nach oben. An windigen Tagen
+	// (weather_wind, seit dem Wetter) flattern die Wimpel schneller und weiter.
+	float gust = max(weather_wind - 0.2, 0.0);
+	float t = TIME * (1.7 + 1.6 * gust) + NODE_POSITION_WORLD.x * 0.3 + VERTEX.z * 0.9;
 	float s = sin(t) * 0.7 + sin(t * 2.3 + 1.3) * 0.3;
-	VERTEX.x += s * wind * UV.y;
-	VERTEX.y += abs(s) * wind * 0.25 * UV.y;
+	float w = wind * (1.0 + 2.2 * gust);
+	VERTEX.x += s * w * UV.y;
+	VERTEX.y += abs(s) * w * 0.25 * UV.y;
 	sway = s;
 }
 void fragment() {

@@ -32,6 +32,13 @@ const KICK_CELL := 0.75
 var _litter_cells := {}
 var _kick_wait := 0.0
 var _player: CharacterBody3D
+var _applied_gust := -1.0
+## Regen (Rain) landet auf demselben Höhenfeld – es bleibt dann auch im Sommer an
+var ground_needed_by_rain := false:
+	set(value):
+		if value != ground_needed_by_rain:
+			ground_needed_by_rain = value
+			_apply_amount()
 
 
 func _ready() -> void:
@@ -315,8 +322,13 @@ func _process(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera:
 		_falling.global_position = camera.global_position + Vector3.UP * GameConfig.autumn_fall_height
-	if not is_equal_approx(_falling.amount_ratio, Season.autumn):
+	if not is_equal_approx(_falling.amount_ratio, _leaf_ratio()):
 		_apply_amount()
+	# windige Tage (seit dem Wetter): Blätter treiben schneller und weiter
+	var gust := _gust()
+	if absf(gust - _applied_gust) > 0.02:
+		_applied_gust = gust
+		(_falling.process_material as ShaderMaterial).set_shader_parameter("wind", GameConfig.autumn_wind * (1.0 + 1.6 * gust))
 
 
 ## Durchs Laub gehen: ein paar Blätter wirbeln an den Füßen auf, leises Rascheln (nur im Herbst, nur wo Laub liegt).
@@ -396,16 +408,26 @@ func _palette_gradient() -> Gradient:
 	return g
 
 
+## Wie windig (0 = ruhig wie immer, 1 = Sturmtag).
+func _gust() -> float:
+	return clampf((Weather.wind - 0.2) / 0.8, 0.0, 1.0) if GameConfig.weather_enabled else 0.0
+
+
+## Anteil der fallenden Blätter: im Herbst an ruhigen Tagen wie immer, an windigen Tagen mehr (bis alle Teilchen).
+func _leaf_ratio() -> float:
+	return Season.autumn * lerpf(GameConfig.autumn_calm_share, 1.0, _gust())
+
+
 func _apply_amount() -> void:
-	var amount := Season.autumn
+	var amount := _leaf_ratio()
 	var on := amount > 0.001
 	for p: GPUParticles3D in [_falling] + _tree_falls:
 		if p == null:
 			continue
-		p.amount_ratio = amount
+		p.amount_ratio = amount if p == _falling else Season.autumn  # unter den Bäumen wie immer
 		p.emitting = on
 		p.visible = on
 	if _litter:
 		_litter.visible = on
 	if _heightfield:
-		_heightfield.visible = on
+		_heightfield.visible = on or ground_needed_by_rain

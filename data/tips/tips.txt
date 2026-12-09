@@ -12,7 +12,8 @@
 # Die Reihenfolge hier ist die Reihenfolge im Büchlein. Wenig Text pro Seite – lieber eine
 # Seite mehr.
 # Symbole: keys (Tasten), books (Bücher), shelf (Regal), deco (Pflanze), furniture (Sessel),
-#          palette (Farbe), shop (Karton), heart (Herz), lamp (Lampe), star (Stern)
+#          palette (Farbe), shop (Karton), heart (Herz), lamp (Lampe), star (Stern), umbrella (Schirm), sun,
+#          sun_cloud, cloud, rain, fog, moon, moon_cloud (Wetter)
 
 = Steuerung | keys
 == Unterwegs in der Bücherei
@@ -199,3 +200,22 @@ Ausgeliehene Bücher kommen nach ein bis drei Tagen über den Rückgabekasten zu
 
 == Schlafen
 Im Holzhäuschen im Garten steht dein Bett. Ab 20 Uhr – wenn kein Besucher mehr da ist – kannst du dich mit <E> schlafen legen und wachst um 6 Uhr wieder auf.
+
+= Wetter | umbrella
+== Jeder Tag hat sein Wetter
+Mal scheint die Sonne, mal ziehen Wolken auf, mal gibt es einen kurzen Schauer oder einen ganzen Regentag. Neben der Uhr zeigt ein kleines Symbol, wie das Wetter gerade ist.
+
+Auf dem Notizzettel am Morgen steht, was der Tag bringt.
+
+== Regen
+Bei Regen spannen die Leute ihre Schirme auf und gehen etwas schneller. Viele flüchten in einen Laden oder ins Pub – und die Bänke draußen bleiben leer, bis sie wieder trocken sind.
+
+Die Straße wird nass und glänzt, in den Pfützen tanzen die Tropfen, und an den Fenstern laufen sie herunter. Drinnen in der Bücherei ist es dann besonders gemütlich.
+
+== Nebel und Wind
+Manchmal liegt am Morgen Nebel über der Straße – bis zum Vormittag ist er verschwunden.
+
+An windigen Tagen ziehen die Wolken schneller, die Wimpel flattern, und im Herbst fallen mehr Blätter.
+
+== Immer schön?
+Magst du lieber immer Sonnenschein? Im Pausenmenü unter „Spiel“ stellst du das Wetter auf „Immer schön“.

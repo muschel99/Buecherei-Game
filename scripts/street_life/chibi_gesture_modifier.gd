@@ -70,6 +70,12 @@ const FORK_DIR_AT_MOUTH := Vector3(0.6, 0.35, -0.72)
 const FORK_FINGERS_AT_MOUTH := Vector3(0.8, 0.0, 0.6)
 const DRINK_LIPS := Vector3(0.0, 0.05, 0.16)
 const DRINK_TILT_DEG := 55.0
+## Regenschirm (seit dem Wetter): linkes Handgelenk an umbrella_point (Raum des Skeletts), Faust mit dem Daumen nach oben –
+## der Stiel steht senkrecht vor der Brust. Gesten mit dem linken Arm (Uhr, Strecken, Umarmen) ruhen dann.
+var umbrella_point: Vector3 = Vector3.ZERO
+var umbrella_weight: float = 0.0
+## Handrücken beim Schirmhalten ungefähr nach vorn außen; die Finger umschließen den Stock (Richtung: GameConfig.umbrella_shaft)
+const UMBRELLA_BACK := Vector3(0.447, 0.0, 0.894)
 ## Hände greifen etwas (0…1; rechts: Gegenstand in der Hand, beide beim Fegen) – Finger krümmen sich
 var grip_right: float = 0.0
 var grip_left: float = 0.0
@@ -147,9 +153,13 @@ func _process_modification_with_delta(_delta: float) -> void:
 		_apply_show(skeleton)
 	if read_weight > 0.001:
 		_apply_read(skeleton)
+	if umbrella_weight > 0.001:
+		_apply_umbrella(skeleton)
 	if gesture == Gesture.NONE or weight <= 0.001:
 		return
 	var w := weight
+	if gesture in [Gesture.WATCH, Gesture.STRETCH, Gesture.HUG, Gesture.SWEEP]:
+		w *= 1.0 - umbrella_weight
 	var t := time
 	match gesture:
 		Gesture.WAVE:
@@ -395,6 +405,17 @@ func _apply_read(skeleton: Skeleton3D) -> void:
 		var target := read_point + Vector3(side * READ_HALF_WIDTH, -0.025, -0.035) * body_scale
 		_reach(skeleton, prefix, target, Vector3(side * 0.8, -1.0, -0.3), read_weight)
 		_orient_hand_along(skeleton, hand, Vector3(-side * 0.45, 0.25, 1.0).normalized(), Vector3(0.0, -1.0, 0.0), read_weight)
+
+
+func _apply_umbrella(skeleton: Skeleton3D) -> void:
+	var hand := skeleton.find_bone("LeftHand")
+	if hand < 0:
+		return
+	_reach(skeleton, "Left", umbrella_point, Vector3(0.9, -1.0, -0.5), umbrella_weight)
+	# Der Stock zeigt entlang der Daumenseite nach oben (+X der Hand): Handrücken quer dazu, Finger = Handrücken × Stock
+	var up := GameConfig.umbrella_shaft.normalized()
+	var back := (UMBRELLA_BACK - up * UMBRELLA_BACK.dot(up)).normalized()
+	_orient_hand_along(skeleton, hand, back.cross(up), back, umbrella_weight)
 
 
 func _reach(skeleton: Skeleton3D, prefix: String, target: Vector3, pole: Vector3, amount: float) -> void:

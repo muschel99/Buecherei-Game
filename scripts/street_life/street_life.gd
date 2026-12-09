@@ -194,7 +194,19 @@ func is_centerline(route: StreetRoute) -> bool:
 ## Wie belebt die Straße gerade ist (1 = normal). Später kann das von der Tageszeit abhängen
 ## (Etappe 7): dann hier die Uhrzeit einrechnen – Anzahl und Abstände richten sich danach.
 func activity() -> float:
-	return maxf(0.0, GameConfig.street_activity * time_activity())
+	return maxf(0.0, GameConfig.street_activity * time_activity() * weather_activity())
+
+
+## Bei Regen sind weniger Leute unterwegs (seit dem Wetter): 1 = wie immer … GameConfig.rain_street_activity bei starkem Regen.
+static func weather_activity() -> float:
+	if not GameConfig.weather_enabled:
+		return 1.0
+	return lerpf(1.0, GameConfig.rain_street_activity, clampf(Weather.rain * 1.4, 0.0, 1.0))
+
+
+## Nasse Bänke (seit dem Wetter): Nach Regen setzt sich niemand draußen hin, bis es wieder trocken ist.
+static func seats_wet() -> bool:
+	return GameConfig.weather_enabled and (Weather.wet > GameConfig.rain_wet_seats or Weather.is_raining())
 
 
 ## Wie belebt die Straße zur jetzigen Uhrzeit ist (seit Etappe 7, Kurve GameConfig.street_activity_by_hour: je Stunde ein
@@ -1401,8 +1413,8 @@ func _launch(plan: Dictionary) -> Passerby:
 	# Wer im Pub Platz nehmen will, kommt ohne Einkaufstasche (die hinge sonst an der Hand am Tisch)
 	if (plan.actions as Array).any(func(a: Dictionary) -> bool: return a.has("pub_seat")):
 		walker.give_bag(false)
-	# Tempo passend zur Gangart (schlendern und mit Tasche langsamer)
-	walker.speed_pref = plan.speed * walker.speed_factor()
+	# Tempo passend zur Gangart (schlendern und mit Tasche langsamer); bei Regen eiliger
+	walker.speed_pref = plan.speed * walker.speed_factor() * (1.0 + GameConfig.rain_hurry * (1.0 if Weather.is_raining() else 0.0))
 	walker.comfort_pref = plan.comfort
 	walker.side = plan.side
 	_walkers.append(walker)
@@ -1544,12 +1556,13 @@ func _plan_walker(start: Dictionary) -> Dictionary:
 
 	# Laden besuchen (seit Etappe 6i): hineingehen, stöbern, an die Theke, mit Tüte wieder heraus
 	var shop := {}
-	if homes and _rng.randf() < GameConfig.shop_visit_chance:
+	# bei Regen gehen mehr Leute in einen Laden oder ins Pub (ins Trockene)
+	if homes and _rng.randf() < GameConfig.shop_visit_chance * (1.0 + GameConfig.rain_shop_boost * Weather.rain):
 		shop = homes.pick_shop(s0, end_s, dir, start_side, cross_s, end_side)
 
 	# Bank oder Stuhl an der Straße auf dem Weg (auf der Seite, auf der man dort gerade geht)
 	var street_seat := {}
-	if _rng.randf() < GameConfig.passerby_seat_chance:
+	if _rng.randf() < GameConfig.passerby_seat_chance and not seats_wet():
 		var seats: Array[Dictionary] = []
 		for entry in _street_seats:
 			var along: float = (float(entry.s) - s0) * dir
@@ -1571,7 +1584,7 @@ func _plan_walker(start: Dictionary) -> Dictionary:
 	# Garten am Ende der Gasse neben der Bücherei: manchmal hinein und auf die Bank setzen
 	var garden_seat: SeatPoint = null
 	if (_garden_s - s0) * dir > 3.0 and (end_s - _garden_s) * dir > 3.0 \
-			and _rng.randf() < GameConfig.passerby_garden_chance:
+			and _rng.randf() < GameConfig.passerby_garden_chance and not seats_wet():
 		garden_seat = _free_seat()
 
 	var comfort := _rng.randf_range(0.2, 0.8)

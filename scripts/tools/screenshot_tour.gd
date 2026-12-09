@@ -36,6 +36,7 @@ extends Node
 ##   --quality=<0|1|2>  Grafikstufe Niedrig/Mittel/Hoch (am Ende wird die alte Stufe zurückgestellt)
 ##   --no_street_life   ohne Straßenleben (zum Vergleich)
 ##   --time=<stunde>    Uhrzeit (z. B. 7.5 = 7:30; Standard 16.5), die Uhr steht dann still
+##   --weather=<wetter> Wetter fest einstellen: sunny, cloudy, rainy, fog (wie die Testtaste F12; Standard: wie gewürfelt)
 ##   --ui=pause[:Seite] Pausenmenü (Buch) mit dieser Seite, z. B. --ui=pause:Grafik
 ##   --ui=build|shop    Gestaltungsmodus bzw. Theken-Tablet mit „Nest & Nook“ öffnen (seit Etappe 6,
 ##                      zeigt die Oberfläche mit; --tab=<nr> wählt die Kategorie, Standard 0);
@@ -99,6 +100,9 @@ func _ready() -> void:
 	# Uhrzeit (seit Etappe 7): fest für wiederholbare Bilder, Standard 16:30 (Licht wie in Etappe 6j); --time=7.5 = 7:30
 	GameClock.load_save_data({"day": 1, "minute": float(_args.get("time", 16.5)) * 60.0})
 	GameClock.running = false
+	if _args.has("weather"):
+		Weather.test_override = String(_args.weather)
+		Weather.settle()
 	# Zufall des Straßenlebens festlegen, bevor es die ersten Passanten verteilt
 	var life := main.get_node_or_null("Outside/StreetLife") as StreetLife
 	if life and _args.has("seed"):
@@ -222,7 +226,8 @@ func _capture(views: Dictionary, out_dir: String, suffix: String) -> void:
 			file += "-" + String(_args.tag)
 		var path := out_dir.path_join(file + ".png")
 		image.save_png(path)
-		print("Bild gespeichert: ", path)
+		print("Bild gespeichert: ", path, "  (Wetter %s: Wolken %.2f, Regen %.2f, nass %.2f, Nebel %.2f, Wind %.2f)" % [
+			Weather.kind, Weather.cover, Weather.rain, Weather.wet, Weather.fog, Weather.wind])
 
 
 ## Nimmt die Straße draußen heraus, bevor die Szene startet (nur der Lieferort bleibt).

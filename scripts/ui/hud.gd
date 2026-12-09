@@ -33,6 +33,7 @@ var _world_placer: LooseBooks
 var _tween: Tween
 var _money_tween: Tween
 var _clock_label: Label
+var _weather_icon: TipSymbol
 ## Ganz ausgeblendet (z. B. auf dem Hauptmenü, TitleScreen)
 var suppressed := false
 var _todo_layer: CanvasLayer
@@ -85,11 +86,21 @@ func _add_clock() -> void:
 	_clock_label.add_theme_font_size_override("font_size", 17)
 	_clock_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(_clock_label)
+	# Wetter-Symbol neben der Uhr (seit dem Wetter): Sonne, Wolke, Regen, Nebel, nachts der Mond
+	_weather_icon = TipSymbol.create(Weather.symbol(), Color(1, 0.96, 0.88, 0.92), 22.0)
+	_weather_icon.name = "WeatherIcon"
+	_weather_icon.visible = GameConfig.weather_enabled
+	box.add_child(_weather_icon)
 	GameClock.minute_passed.connect(_on_minute)
+	Weather.changed.connect(_on_weather_changed)
 	_update_clock()
 
 
 func _on_minute(_m: int) -> void:
+	_update_clock()
+
+
+func _on_weather_changed(_kind: String) -> void:
 	_update_clock()
 
 
@@ -98,6 +109,10 @@ func _update_clock() -> void:
 	var text := "%s %s" % [GameClock.weekday_name(true), GameClock.time_text(m)]
 	if _clock_label.text != text:
 		_clock_label.text = text
+	if _weather_icon and _weather_icon.kind != Weather.symbol():
+		_weather_icon.kind = Weather.symbol()
+		_weather_icon.tooltip_text = String(Weather.NAMES.get(Weather.kind, ""))
+		_weather_icon.queue_redraw()
 
 
 func _process(_delta: float) -> void:

@@ -7,6 +7,10 @@ extends RefCounted
 
 const PATH := "res://data/talk/talk.txt"
 const TIMES := {"morgen": Vector2(5, 11), "mittag": Vector2(11, 17), "abend": Vector2(17, 22), "nacht": Vector2(22, 5)}
+## Wetter-Merkmale (seit dem Wetter): ein Satz mit @sonne, @wolken, @regen, @nass, @nebel, @wind oder @trocken gilt nur bei diesem
+## Wetter (mehrere Merkmale: alle müssen passen). Gibt es passende Wetter-Sätze, kommt oft einer davon (WEATHER_SHARE).
+const WEATHERS := ["sonne", "wolken", "regen", "nass", "nebel", "wind", "trocken"]
+const WEATHER_SHARE := 0.45
 
 static var _sections: Dictionary = {}  # Abschnitt → Array[{text, time, answers: Array[{text, reply}]}]
 ## Wie Gäste nach einem Genre fragen (data/talk/genre_wishes.txt): Genre → PackedStringArray („einen spannenden Krimi“ …)
@@ -39,12 +43,18 @@ static func _load() -> void:
 			(entries.back().answers as Array).append({"text": parts[0].strip_edges(),
 				"reply": parts[1].strip_edges() if parts.size() > 1 else ""})
 			continue
+		# Merkmale vorn: Tageszeit (@morgen …) und Wetter (@regen …), auch mehrere hintereinander
 		var time := ""
-		if line.begins_with("@"):
+		var weather: Array[String] = []
+		while line.begins_with("@"):
 			var space := line.find(" ")
-			time = line.substr(1, space - 1) if space > 0 else line.substr(1)
+			var tag := line.substr(1, space - 1) if space > 0 else line.substr(1)
 			line = line.substr(space + 1).strip_edges() if space > 0 else ""
-		entries.append({"text": line, "time": time, "answers": []})
+			if WEATHERS.has(tag):
+				weather.append(tag)
+			else:
+				time = tag
+		entries.append({"text": line, "time": time, "weather": weather, "answers": []})
 
 
 ## Ein zufälliger Eintrag aus dem Abschnitt, der zur Uhrzeit passt (leer, wenn es keinen gibt).
@@ -78,12 +88,25 @@ static var _recent: Dictionary = {}  # Abschnitt → Array[String] (zuletzt gesa
 static func pick(section: String, hour: float, rng: RandomNumberGenerator) -> Dictionary:
 	_load()
 	var fitting: Array = []
+	var weather_fitting: Array = []
 	for entry: Dictionary in _sections.get(section, []):
 		var time: String = entry.time
-		if time.is_empty() or _in_time(time, hour):
-			fitting.append(entry)
+		if not (time.is_empty() or _in_time(time, hour)):
+			continue
+		var tags: Array = entry.get("weather", [])
+		var weather_ok := true
+		for tag: String in tags:
+			weather_ok = weather_ok and _weather_now(tag)
+		if not weather_ok:
+			continue
+		fitting.append(entry)
+		if not tags.is_empty():
+			weather_fitting.append(entry)
 	if fitting.is_empty():
 		return {}
+	# Passt ein Satz zum Wetter, kommt er öfter dran (sonst gingen die wenigen Wetter-Sätze unter)
+	if not weather_fitting.is_empty() and rng.randf() < WEATHER_SHARE:
+		fitting = weather_fitting
 	# zuletzt Gesagtes auslassen (die letzten RECENT_SHARE der passenden Sätze)
 	var recent: Array = _recent.get(section, [])
 	var skip := recent.slice(maxi(0, recent.size() - floori(fitting.size() * RECENT_SHARE)))
@@ -111,6 +134,28 @@ static func bubbles(text: String) -> PackedStringArray:
 		if not part.strip_edges().is_empty():
 			parts.append(part.strip_edges())
 	return parts
+
+
+## Passt das Wetter-Merkmal zum Wetter gerade?
+static func _weather_now(tag: String) -> bool:
+	if not GameConfig.weather_enabled:
+		return tag in ["sonne", "trocken"]
+	match tag:
+		"sonne":
+			return not Weather.is_raining() and Weather.cover < 0.55 and Weather.fog < 0.4
+		"wolken":
+			return not Weather.is_raining() and Weather.cover >= 0.7
+		"regen":
+			return Weather.is_raining()
+		"nass":
+			return not Weather.is_raining() and Weather.wet > 0.35
+		"nebel":
+			return Weather.fog > 0.4
+		"wind":
+			return Weather.wind > 0.7 and not Weather.is_raining()
+		"trocken":
+			return not Weather.is_raining()
+	return true
 
 
 static func _in_time(time: String, hour: float) -> bool:

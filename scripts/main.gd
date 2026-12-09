@@ -45,6 +45,10 @@ func _ready() -> void:
 	var leaves := AutumnLeaves.new()
 	leaves.name = "AutumnLeaves"
 	$Outside.add_child(leaves)
+	# Regen (seit dem Wetter): landet auf dem Höhenfeld der Blätter, darum danach
+	var rain := Rain.new()
+	rain.name = "Rain"
+	$Outside.add_child(rain)
 	var decor := AutumnDecor.new()
 	decor.name = "AutumnDecor"
 	$Outside.add_child(decor)
@@ -196,6 +200,19 @@ func _setup_paint_filter() -> void:
 	compositor.compositor_effects = [_paint]
 	($WorldEnvironment as WorldEnvironment).compositor = compositor
 	_paint.enabled = int(Settings.get_value("graphics/paint_style")) == 1
+
+
+var _dust_check := 0.0
+
+
+func _process(delta: float) -> void:
+	# Staub im Sonnenstrahl (seit dem Wetter): bei Sonne tanzen alle Teilchen im Licht, an trüben Tagen nur wenige
+	_dust_check -= delta
+	if _dust_check > 0.0 or _dust == null:
+		return
+	_dust_check = 1.0
+	var sunny := 1.0 - smoothstep(0.45, 0.95, Weather.cover) if GameConfig.weather_enabled else 1.0
+	_dust.amount_ratio = lerpf(GameConfig.dust_overcast_share, 1.0, sunny)
 
 
 ## Aufwändige Effekte je nach Grafikstufe (Werte in GameConfig.graphics_presets).
