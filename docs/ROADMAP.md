@@ -58,7 +58,7 @@
 | 10b | Fahrzeuge neu modellieren (vorgemerkt)   | offen         |
 | 11  | Atmosphäre (Tageszeit-Licht; Musik und Geräusche seit 6e) | offen |
 | 11b | Geräuschkulisse für die Straße – in 6e erledigt | fertig |
-| 11c | Wetter (Regen, Wind, Wolken, Schnee – passend zu Jahreszeit und Tageszeit) | offen |
+| 11c | Wetter (Regen, Wind, Wolken, Schnee – passend zu Jahreszeit und Tageszeit) | in Arbeit (Regen, Wolken, Wind, Nebel fertig; Schnee offen) |
 | 12  | Story und Spiegel                        | offen         |
 | 13  | Gasse, Fassade und Jahreszeiten          | offen         |
 | 14  | Feinschliff                              | offen         |
@@ -2218,6 +2218,38 @@ Testrunde nach Zettel 04: Zauber und Funke (Gespräch, sie ist sich noch nicht s
 - [ ] Projekt Holzhäuschen (Story): reparieren lassen → ein richtiges Zuhause einrichten
 - [ ] Viele Möbel für Garten und Wohnhaus; Zauber: Lichterketten, Laternen, Glühwürmchen, Nebel über dem Bach, Feentür
 
+## Wetter und 20 Verbesserungen (Auftrag der Entwicklerin vom 09.12.2026)
+„Schaue dir jeden Aspekt des Spieles an und verbessere 20 Dinge.“ Beim Rundgang fiel auf: Das Wetter fehlte ganz (Etappe 11c,
+gewünscht seit 6h) – es wurde der rote Faden, weil es Himmel, Licht, Boden, Modelle, Figuren, Tiere, Gespräche und Bedienung
+berührt. Plan und Haken: `.scratch/wetter-und-mehr/plan.md`.
+- [x] 1 Jeder Tag hat sein Wetter (Autoload `Weather`): sonnig, heiter, wolkig, Schauer, Regentag, manchmal Wind oder
+  Morgennebel – aus der Nummer des Tages gewürfelt (nichts zu speichern); Einstellung „Wetter“ (wechselnd / immer schön);
+  Testtaste F12; der erste Tag ist immer heiter
+- [x] 2 Himmel und Licht folgen dem Wetter: mehr und dunklere Wolken, schwächere Sonne, weiches Licht, grauer Dunst
+- [x] 3 Regen: Tropfen fallen rund um die Kamera und enden an Dächern, Markisen und Fensterbänken, kleine Spritzer
+- [x] 4 Nasse Straße: Pflaster, Platten und Stufen werden dunkler und glänzen, trocknen langsam wieder
+- [x] 5 Pfützen auf Straße und Gehweg: spiegeln den hellen Himmel (je flacher man darüber schaut, desto mehr), bei Regen mit
+  Tropfenringen
+- [x] 6 Regentropfen auf den Fensterscheiben (sitzende Tropfen nach dem Regen, laufende Tropfen mit Spur beim Regen)
+- [x] 7 Regenschirme: neues Modell (acht Bahnen, Speichen, Holzgriff), Passanten spannen ihn draußen auf (unter Dächern und
+  Markisen nicht), in acht Farben, manche gestreift
+- [x] 8 Passanten bei Regen: weniger unterwegs, eiliger, öfter in Läden und im Pub, keine nassen Bänke, Gäste lesen nicht im
+  Garten
+- [x] 9 Vögel bei Regen: weniger, nicht auf dem nassen Boden
+- [x] 10 Katzen bei Regen: kommen seltener, wollen viel lieber in die Bücherei, keine Mauern und Bänke
+- [x] 11 Morgennebel an manchen Tagen (bis zum Vormittag)
+- [x] 12 Windige Tage: Wolken ziehen schneller, Wimpel flattern, Markisen schwingen, im Herbst fällt mehr Laub
+- [x] 13 Kaminrauch: an kühlen, trüben, nassen Tagen und abends rauchen mehr Schornsteine, der Wind trägt den Rauch
+- [x] 14 Staub im Sonnenstrahl der Ladenfenster nur bei Sonne kräftig
+- [x] 15 Laternen und Schaufenster gehen an trüben Nachmittagen früher an
+- [x] 16 Wetter-Symbol neben der Uhr (Sonne, Wolken, Regen, Nebel, nachts Mond)
+- [x] 17 Wetter auf dem Morgenzettel („Heute: Schauer nachmittags“) und auf den alten Zetteln in der Statistik
+- [x] 18 Gespräche passen zum Wetter (neue Merkmale @regen, @sonne, @nass …; über 30 neue Sätze; Sonnen-Sätze nur bei Sonne)
+- [x] 19 Tipps-Büchlein: Thema „Wetter“
+- [x] 20 Vögel besuchen die selbst aufgestellte Vogeltränke und das Vogelhäuschen vor der Bücherei
+- Musik bei Regen aus `music/rain`, sobald dort Stücke liegen; Regenrauschen kommt mit einer Aufnahme (Wunschliste ASSET_GUIDE)
+- [ ] Später: Schnee (Winter), Gewitter, Regenrinnen tropfen, Häuser als Spiegelbild in den Pfützen
+
 ## Etappe 9 – Café
 - Café-Module an der Theke anbauen (die Theke ist seit Etappe 4a dafür vorbereitet)
 
@@ -2237,6 +2269,7 @@ Testrunde nach Zettel 04: Zauber und Funke (Gespräch, sie ist sich noch nicht s
   Fahrräder)
 
 ## Etappe 11c – Wetter (Wunsch der Entwicklerin seit Etappe 6h)
+- [x] Regen, Wolken, Wind und Nebel: erledigt am 09.12.2026 (siehe „Wetter und 20 Verbesserungen“) · [ ] Schnee, Gewitter
 - Regen (Pfützen, nasse Straße, Tropfen an Markisen, Schirme der Passanten), Wind (Bäume, Markisen, Blätter,
   Fahnen), Wolken (Himmel und Licht), Schnee (liegt auf Dächern, Fensterbänken und Gehwegen)
 - Passend zu Jahreszeit und Tageszeit (baut auf Etappe 7 – Tagesablauf – und 11 – Tageszeit-Licht – auf);

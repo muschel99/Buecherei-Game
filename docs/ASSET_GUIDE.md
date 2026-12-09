@@ -55,7 +55,8 @@ still**, es gibt keine Fehlermeldung. Nach dem Hineinlegen Godot einmal öffnen 
 | `assets/audio/voices/` | Stimmen | `laugh_female`, `giggle_female`, `hmm_male`, `oh_female` | kurze Laute der Passanten (siehe „Laute der Passanten und Sprechblasen“; Männer lachen seit 6f nicht, sondern sagen „hm“ oder lächeln still) |
 | `assets/audio/computer/` | Effekte | `keyboard_soft`, `keyboard_loud`, `mouse_click` | vorbereitet für die Computer am Arbeitsplatz (noch nicht benutzt) |
 | `assets/audio/music/day/` | Musik | beliebig | tagsüber (jetzt die drei Lo-fi-Stücke): zufällige Reihenfolge, ohne Pause, weich ineinander übergeblendet |
-| `assets/audio/music/night/`, `rain/`, `winter/` | Musik | beliebig | vorbereitet (seit 6f): Musik für Abend/Nacht, Regen und Winter – das Spiel wechselt später danach; leer = Musik von `day` |
+| `assets/audio/music/night/`, `rain/`, `winter/` | Musik | beliebig | vorbereitet (seit 6f): Musik für Abend/Nacht, Regen und Winter; `rain/` spielt seit dem Wetter, wenn es kräftig regnet; leer = Musik von `day` |
+| `assets/audio/ambience/` | Hintergrund | `rain` | Regenrauschen als Schleife (seit dem Wetter vorbereitet): wird mit dem Regen lauter und leiser (`rain_sound_volume_db`); fehlt die Datei, regnet es still |
 
 In jedem Ordner liegt eine kleine `LIESMICH.txt` mit denselben Namen und der Liste der vorhandenen Dateien.
 Feineinstellung in `scripts/autoload/game_config.gd`: `footstep_volume_db` (deine Schritte),
@@ -80,6 +81,7 @@ Bewusst nicht verwendet: `Female_eww`, `female_urgh`.
   Männer nicht (nur „hm“ oder stilles Lächeln), Frauen sagen „hm“ mit der höher gestellten Männerstimme
 - Vogel- und Katzengeräusche hängen seit Etappe 6g an sichtbaren Vögeln und Katzen (siehe „Eigene Tiere“)
 - Musik für Abend/Nacht, Regen und Winter (Ordner sind vorbereitet)
+- `ambience/rain` – Regenrauschen als Schleife (seit dem Wetter vorbereitet; schön wären auch Tropfen auf dem Schirm)
 - eine echte Aufnahme für das Pflaster-Rumpeln (jetzt erzeugt)
 - schön wären noch: Wind in Bäumen und Markisen, Lieferwagen-Tür und abgestellte Kartons, Tablet schließen
 
@@ -446,6 +448,11 @@ Tischplatte etwa 46 cm, Theke etwa 95 cm (passend zu den Chibi-Figuren).
 
 **Gegenstände der Figuren** (`tools/blender/build_storybook_chore_props.py`, Dateien in `assets/models/characters/props/`): `watering_can` (Ursprung = Griff), `broom` (Ursprung = Unterkante der
 Borsten, Stiel nach oben), `mug`, `tea_cup`, `cake_plate` (Ursprung = Unterseite). Wie sie in der Hand liegen, steht in `GameConfig.passerby_prop_hold`; welche Tüte es in welchem Laden gibt, in `GameConfig.shop_bag_models`.
+Regenschirm (seit dem Wetter): `umbrella` (Ursprung = Mitte des Holzgriffs, Stiel nach oben, Krücke nach vorn; eigene
+Materialien „Schirmstoff“ und „Schirmspeichen“ – das Spiel färbt den Stoff je Passant aus `GameConfig.umbrella_colors` und
+klappt Dach und Speichen beim Auf- und Zumachen zusammen). Er sitzt in der linken Hand (`GameConfig.umbrella_hold`, Haltung
+`umbrella_wrist_offset`); eigenes Modell: gleiche Namen und Ursprung, sonst nichts zu tun. Bau einzeln:
+`blender -b --factory-startup --python tools/blender/build_storybook_chore_props.py -- --only=umbrella`. Probe: `pose_probe -- umbrella`.
 Alle Häufigkeiten: `GameConfig`, Abschnitte „Anwohner und Türen“, „Läden“, „Begegnungen“.
 
 ## Vorlagen zum Modellieren

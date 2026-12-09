@@ -1286,6 +1286,18 @@ ruhig.
   die Sitzplätze sind einmal ausgemessen (keine Rechnung beim Spielen). Gemessen in 6g: höchstens etwa 3 % mehr
   Zeichenaufrufe.
 
+## Wetter (seit dem Auftrag „20 Verbesserungen“ vom 09.12.2026)
+- **Jeder Tag hat sein Wetter**, gewürfelt aus der Nummer des Tages (Autoload `Weather`, Werte in GameConfig „Wetter“):
+  sonnig, heiter, wolkig, ein paar Schauer oder ein Regentag; dazu manchmal Wind oder Morgennebel. Im Herbst regnet es öfter.
+  Der erste Tag ist immer heiter. Einstellung „Wetter“: wechselnd oder immer schön. Testtaste F12.
+- **Was man sieht:** Wolken und Licht (weich und grau bei Bedeckung, dunkle Regenwolken), Regentropfen (enden an Dächern und
+  Markisen), nasse, glänzende Straße mit Pfützen und Tropfenringen, Tropfen an den Fensterscheiben, Nebel am Morgen, bei
+  Wind flatternde Wimpel und mehr Laub; Laternen und Schaufenster leuchten an trüben Nachmittagen früher, mehr Kaminrauch.
+- **Wer sich anpasst:** Passanten spannen Schirme auf, gehen schneller, flüchten öfter in Läden und das Pub und setzen sich nicht
+  auf nasse Bänke; Vögel bleiben vom nassen Boden weg, Katzen wollen lieber in die Bücherei; Gespräche passen zum Wetter.
+- **Wo man es liest:** Symbol neben der Uhr, „Heute: …“ auf dem Morgenzettel, Thema „Wetter“ im Tipps-Büchlein.
+- **Später:** Schnee im Winter, Gewitter, tropfende Regenrinnen, Regenrauschen (sobald es eine Aufnahme gibt).
+
 ## Geräusche und Musik (seit Etappe 6e)
 Alle Geräusche sind Aufnahmen der Entwicklerin (Originale in „Game design/Sounds Cozy Bücherei“ bleiben
 unverändert). `tools/prepare_sounds.py` schneidet sie zurecht, entfernt Stille, blendet weich ein und aus,
