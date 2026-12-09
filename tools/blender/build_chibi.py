@@ -482,6 +482,9 @@ def piece_object(name, data, arm, names, mat, body=None):
     if "margin" in data:
         # Abstand zur Schnittlinie des Kleidungsstücks (m, negativ = wird im Shader abgeschnitten; seit Etappe 6j)
         first_uv[:, 0] = data["margin"][li]
+    if "rim" in data:
+        # dunkler Rand aufgesetzter Lagen (chibi_garments.patch, gezeichnet im Shader)
+        first_uv[:, 1] = data["rim"][li]
     first.data.foreach_set("uv", first_uv.ravel())
     layer = me.uv_layers.new(name="AO")
     uv = np.stack([data["ao"][li], data["height"][li]], axis=1)

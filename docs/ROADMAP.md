@@ -2198,6 +2198,14 @@ Testrunde nach Zettel 04: Zauber und Funke (Gespräch, sie ist sich noch nicht s
         - [x] 4d-4 – alte Passanten-Frisuren im neuen Stil: Dutt (Frauen: Seitenscheitel und gedrehter Knoten im Nacken;
           Männer: zurückgekämmt zum kleinen Knoten), Zöpfchen mit Schleifen und Kurzhaar mit Wirbel und lockerem Deckhaar;
           keine Frisur stößt im Auto an
+      - [x] Kleidung repariert (beim Prüfen gefunden):
+        - [x] Hosen: Beim Gehen zieht sich kein Zipfel Stoff mehr zwischen den Beinen (Hose, weite Hose, Latzhose), der
+          Hosenknopf drückt nicht mehr durchs T-Shirt, saubere Säume an aller Kleidung
+        - [x] Kragen: Bubikragen, Rüschenkragen und Rollkragen liegen am Hals an (vorher standen sie bis auf die Schulter
+          hinaus, mit Zacken und Zipfeln), die Ausschnitte von T-Shirt, Pullover und Blusen stehen nicht mehr ab
+        - [x] Latzhose: echte Träger – vorn angeknöpft, straff über die Mitte der Schulter, hinten am Bund
+        - [x] Kleines: keine Haut mehr in den Achseln kräftiger Figuren, saubere Nähte an Taschen und Kragen, Loafer mit
+          Riegel und Schlitz, das Riemchen der Mary Janes liegt glatt
       - [ ] 4e – Strickjacke als neue Schicht · 4f – Passanten tragen die neuen Stücke
     - [ ] 5 – erstes Paket Männer · 6 – Jacken, Mäntel, Kleider · 7 – Accessoires · 8 – stimmig zusammenwürfeln
       („Looks“)

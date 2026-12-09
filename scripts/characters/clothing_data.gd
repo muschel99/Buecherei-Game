@@ -24,6 +24,8 @@ enum Legs { NONE, SHORTS, LONG }
 @export var female := true
 @export var male := true
 @export var legs: Legs = Legs.NONE
+## Oberteil mit kurzen Ärmeln: Die Haut darunter hat die Farbe des Stoffs nur bis zum Ärmelende (ChibiCharacter).
+@export var short_sleeves := false
 ## Schuhe: unten eine Sohle in GameConfig.chibi_sole_color.
 @export var sole := false
 ## Eigene Farbe der Sohle (Deckkraft 0 = GameConfig.chibi_sole_color), z. B. dunkel bei Stiefeln.

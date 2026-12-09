@@ -66,6 +66,22 @@ def body_surface(field, origins, dirs, r_max=0.4):
     return origins + dirs * hi[:, None]
 
 
+def first_surface(field, origins, dirs, r_max=0.35, step=0.002):
+    """Wie body_surface, aber der erste Austritt aus dem Körper (nach oben kommt hinter der Schulter noch der Kopf)."""
+    origins = np.atleast_2d(np.asarray(origins, np.float64))
+    dirs = np.atleast_2d(np.asarray(dirs, np.float64))
+    dirs = dirs / np.linalg.norm(dirs, axis=1, keepdims=True)
+    t = np.arange(0.0, r_max, step)
+    outside = field.eval_points((origins[:, None] + dirs[:, None] * t[None, :, None]).reshape(-1, 3)) > 0
+    k = np.argmax(outside.reshape(len(origins), -1), axis=1)
+    lo, hi = t[np.maximum(k - 1, 0)], t[k]
+    for _ in range(16):
+        mid = 0.5 * (lo + hi)
+        inside = field.eval_points(origins + dirs * mid[:, None]) < 0
+        lo, hi = np.where(inside, mid, lo), np.where(inside, hi, mid)
+    return origins + dirs * hi[:, None]
+
+
 def from_body(ctx, pts, k=6):
     """Gewichte, Versatz je Formregler und Verschattung für Punkte nahe am Körper (aus den k nächsten Körper-Ecken)."""
     from mathutils import kdtree
@@ -273,22 +289,30 @@ def shell_piece(ctx, cuts, offset, smooth=10, floor=False, color=None):
     return d
 
 
-def patch(ctx, data, region, lift, smooth=3, color=None, rim_dark=0.0, rim_width=0.004, edge_lift=0.0, edge_width=0.006):
+def patch(ctx, data, region, lift, smooth=3, color=None, rim_dark=0.0, rim_width=0.004, edge_lift=0.0, edge_width=0.006,
+          within=None):
     """Lage auf der Außenseite eines Stücks (Tasche, Umschlag): dort, wo region >= 0, lift weiter außen (mehr als
     chibi_outfit.INNER, sonst wäre der Rand dünner als nichts). Eigene Schnittlinie = eigener glatter Saum.
-    rim_dark: am Rand so viel dunkler (Naht und Schatten – sonst sieht man eine Lage in derselben Farbe kaum).
-    edge_lift: der Rand steht so viel weiter ab (auf edge_width nach innen auslaufend) – wirft einen Schatten (Kragen)."""
+    rim_dark: am Rand so viel dunkler (Naht und Schatten – sonst sieht man eine Lage in derselben Farbe kaum), auf rim_width
+    nach innen auslaufend. Den Rand zeichnet der Shader aus dem Abstand zur Schnittlinie; dafür steht in "rim" (2. Wert der
+    ersten Texturkoordinate): ganze Zahl = Breite in halben mm, Rest = Stärke.
+    edge_lift: der Rand steht so viel weiter ab (auf edge_width nach innen auslaufend) – wirft einen Schatten (Kragen).
+    within: endet so viel m vor dem Saum des Stücks selbst (für Lagen, die bis an ihn reichen – sonst endet die Lage am Rand
+    des Netzes, und der ist zackig)."""
     m, fo = data["n_outer"], data["f_outer"]
     P = {s: p[:m] for s, p in data["P"].items()}
-    zero = {s: np.zeros((m, 3)) for s in P}
+    cuts = [region]
+    if within is not None:
+        edge = data["margin"][:m] - within
+        cuts.append(lambda p: edge)
 
     def offset(p, n):
         return lift + edge_lift * (1.0 - O.smoothstep(0.0, edge_width, region(p)))
-    d = O.shell(P, data["faces"][:fo], data["W"][:m], data["ao"][:m], cuts=[region],
-                offset=offset, fields=ctx["fields"], shifts=zero, smooth=smooth)
+    d = O.shell(P, data["faces"][:fo], data["W"][:m], data["ao"][:m], cuts=cuts,
+                offset=offset, fields=ctx["fields"], shifts=data["shift"], smooth=smooth, halves=False)
     d["color"] = np.tile(WHITE if color is None else color, (len(d["margin"]), 1))
     if rim_dark > 0.0:
-        d["ao"] = d["ao"] * (1.0 - rim_dark * (1.0 - O.smoothstep(0.0, rim_width, d["margin"])))
+        d["rim"] = np.full(len(d["margin"]), round(rim_width * 2000.0) + rim_dark)
     return d
 
 
@@ -306,7 +330,7 @@ def solid(ctx, verts, faces, color=None, ao_scale=0.5):
 def merge(parts):
     """Mehrere Teile zu einem Stück (gleiche Formregler)."""
     out = {"P": {s: [] for s in parts[0]["P"]}, "faces": [], "W": [], "ao": [], "height": [], "margin": [],
-           "color": []}
+           "color": [], "rim": []}
     base = 0
     for d in parts:
         n = len(d["margin"])
@@ -315,9 +339,10 @@ def merge(parts):
         out["faces"].append(d["faces"] + base)
         for key in ("W", "ao", "height", "margin", "color"):
             out[key].append(d[key])
+        out["rim"].append(d.get("rim", np.zeros(n)))
         base += n
     res = {"P": {s: np.concatenate(v) for s, v in out["P"].items()}, "faces": np.concatenate(out["faces"])}
-    for key in ("W", "ao", "height", "margin", "color"):
+    for key in ("W", "ao", "height", "margin", "color", "rim"):
         res[key] = np.concatenate(out[key])
     return res
 
@@ -327,17 +352,17 @@ def outer_normals(data):
     return O.vertex_normals(data["P"]["Basis"][:m], data["faces"][:fo])
 
 
-def on_piece(data, origin, direction, max_dist=np.inf):
-    """Außenpunkt eines Stücks entlang eines Strahls (origin innen, direction nach außen): der äußerste Treffer auf der
-    Außenseite (Dreiecke der Vierecke, Möller-Trumbore) bis max_dist (m; sonst trifft ein Strahl zur Innenseite eines
-    Fußes auch den anderen Fuß). Liefert (Punkt, Normale der getroffenen Fläche)."""
-    m, fo = data["n_outer"], data["f_outer"]
+def hit_piece(data, origin, direction, max_dist=np.inf):
+    """Wo ein Strahl (origin innen, direction nach außen) ein Stück verlässt: der äußerste Treffer auf der Außenseite
+    (Dreiecke der Vierecke, Möller-Trumbore) bis max_dist (m; sonst trifft ein Strahl zur Innenseite eines Fußes auch den
+    anderen Fuß). Liefert (Punkt, Normale der getroffenen Fläche, ihre drei Ecken, deren Anteile am Punkt)."""
+    fo = data["f_outer"]
     p = data["P"]["Basis"]
     f = data["faces"][:fo]
     o = np.asarray(origin, np.float64)
     d = np.asarray(direction, np.float64)
     d /= np.linalg.norm(d)
-    best_t, best_n = -1.0, None
+    best_t, best = -1.0, None
     for tri in (f[:, [0, 1, 2]], f[:, [0, 2, 3]]):
         a, b, c = p[tri[:, 0]], p[tri[:, 1]], p[tri[:, 2]]
         e1, e2 = b - a, c - a
@@ -356,16 +381,64 @@ def on_piece(data, origin, direction, max_dist=np.inf):
             if t[i] > best_t:
                 n = np.cross(e1[i], e2[i])
                 n /= np.linalg.norm(n)
-                best_t, best_n = t[i], (n if n @ d > 0 else -n)
-    if best_n is None:
-        raise ValueError(f"on_piece: kein Treffer von {o} in Richtung {d}")
-    return o + d * best_t, best_n
+                best_t, best = t[i], (n if n @ d > 0 else -n, tri[i], np.array([1.0 - u[i] - v[i], u[i], v[i]]))
+    if best is None:
+        raise ValueError(f"hit_piece: kein Treffer von {o} in Richtung {d}")
+    return (o + d * best_t,) + best
+
+
+def on_piece(data, origin, direction, max_dist=np.inf):
+    """Wie hit_piece, nur (Punkt, Normale)."""
+    return hit_piece(data, origin, direction, max_dist)[:2]
+
+
+def button_at(ctx, centers, normals, W, radius, thickness, color):
+    """Knopf: Mitte und Richtung je Form (dict), überall dieselben Gewichte W – so sitzt er in jeder Form richtig auf dem Stoff
+    und verzieht sich nicht."""
+    n0 = normals["Basis"] / np.linalg.norm(normals["Basis"])
+    v, f = ellipsoid(centers["Basis"], n0, radius, thickness)
+    d = solid(ctx, v, f, color, ao_scale=0.2)
+    P = {}
+    for s, c in centers.items():
+        # dieselben Ecken, auf kürzestem Weg von n0 nach n gedreht
+        n = normals[s] / np.linalg.norm(normals[s])
+        q, axis = v - centers["Basis"], np.cross(n0, n)
+        P[s] = c + q * (n0 @ n) + np.cross(axis, q) + np.outer(q @ axis, axis) / (1.0 + n0 @ n)
+    d["P"] = P
+    d["W"] = np.tile(W, (len(v), 1))
+    return d
+
+
+def button(ctx, main, origin, direction, lift, radius, thickness, color):
+    """Knopf auf der Außenseite eines Stücks (Strahl wie bei hit_piece), lift über dem Stoff."""
+    m, fo = main["n_outer"], main["f_outer"]
+    tri, share = hit_piece(main, origin, direction)[2:]
+    centers, normals = {}, {}
+    for s, p in main["P"].items():
+        n = share @ O.vertex_normals(p[:m], main["faces"][:fo])[tri]
+        n /= np.linalg.norm(n)
+        centers[s], normals[s] = share @ p[tri] + n * lift, n
+    return button_at(ctx, centers, normals, share @ main["W"][tri], radius, thickness, color)
+
+
+def pin(part, base, index):
+    """Kleinteil (Schnalle) fest auf eine Ecke von base setzen: Es macht deren Formen und Bewegungen mit, ohne sich zu verziehen."""
+    v = part["P"]["Basis"]
+    part["P"] = {s: v + (base["P"][s][index] - base["P"]["Basis"][index]) for s in part["P"]}
+    part["W"] = np.tile(base["W"][index], (len(v), 1))
+    return part
 
 
 def _shoulder(body):
     """Etwas mehr Luft oben an den Schultern (wie chibi_outfit.garment_specs)."""
     nb = body.neck_base
     return lambda p: 0.0065 * O.smoothstep(nb - 0.085, nb - 0.035, p[:, 2]) * O.smoothstep(0.025, 0.055, np.abs(p[:, 0]))
+
+
+def _over_waist(body):
+    """Etwas mehr Luft unten über dem Bund (wie beim T-Shirt): sonst drückt der Hosenknopf durch die Bluse."""
+    waist = body.crotch + 0.30 * body.T
+    return lambda p: 0.0028 * (1.0 - O.smoothstep(waist + 0.01, waist + 0.07, p[:, 2]))
 
 
 def _arm_axis(body, side, x):
@@ -388,6 +461,59 @@ def _leg_axis(body, side, z):
 # Rüschenbluse mit Puffärmeln
 # ---------------------------------------------------------------------------------------------
 
+def neck_base_line(ctx, neck, segs, beyond=0.005):
+    """Grundlinie eines Kragens: rundum beyond (m) außerhalb des Halsausschnitts (neck wie bei chibi_outfit.neck_opening). An
+    den Seiten steigt sie mit dem Hals an – auf gleicher Höhe wie vorn läge sie dort weit draußen auf der flachen Schulter und
+    hinge am Arm. Liefert: Winkel a (0 = vorn), Richtungen d waagerecht nach außen, skin(z) = Haut je Winkel in Höhe z,
+    Höhe der Linie je Winkel, around(werte, n) = n-mal rundum glätten."""
+    field, nb = ctx["fields"]["Basis"], ctx["body"].neck_base
+    rx, ry_back, ry_front = neck[:3]
+    a = 2.0 * math.pi * np.arange(segs) / segs
+    d = np.stack([np.sin(a), -np.cos(a), np.zeros(segs)], axis=1)
+
+    def around(values, times):
+        for _ in range(times):
+            values = 0.5 * values + 0.25 * (np.roll(values, 1) + np.roll(values, -1))
+        return values
+
+    def skin(z):
+        c = np.stack([np.zeros(segs), np.full(segs, O.NECK_Y), np.broadcast_to(z, (segs,))], axis=1)
+        return body_surface(field, c, d, 0.3)
+    r_edge = 1.0 / np.hypot(np.sin(a) / rx, np.cos(a) / np.where(np.cos(a) > 0.0, ry_front, ry_back)) + beyond
+    levels = nb + np.arange(0.0, 0.0346, 0.0015)
+    fits = np.array([np.hypot(s[:, 0], s[:, 1] - O.NECK_Y) <= r_edge for s in (skin(z) for z in levels)])
+    fits[-1] = True
+    return a, d, skin, around(levels[np.argmax(fits, axis=0)], 16), around
+
+
+def neck_rings(ctx, main, line, off, z_top, rows, lift):
+    """Ringe eines Kragens von der Grundlinie (line aus neck_base_line) bis zur Höhe z_top je Winkel: off = Abstand des Stücks
+    von der Haut, darauf lift(t, a) (t = 0 unten … 1 oben). Unten quer zur Haut (der Kragen liegt auf dem Stück main), oben
+    waagerecht vom Hals weg. Liefert (Ringe, Richtungen) für strip_ring."""
+    field = ctx["fields"]["Basis"]
+    a, d, skin, z_bot, around = line
+
+    def cloth(surf, out):
+        # wirklicher Abstand der Außenseite (das Stück ist geglättet und spannt über die Mulde am Halsansatz)
+        res = off(surf, None)
+        for i in range(len(surf)):
+            try:
+                res[i] = max(res[i], (hit_piece(main, surf[i] - out[i] * 0.02, out[i], 0.045)[0] - surf[i]) @ out[i])
+            except ValueError:      # im Ausschnitt ist kein Stoff
+                pass
+        return res
+    rings, dirs = [], []
+    for j in range(rows + 1):
+        t = j / rows
+        surf = skin(z_bot + (z_top - z_bot) * t)
+        up = float(O.smoothstep(0.0, 0.5, t))
+        out = S.normals(field, surf) * (1.0 - up) + d * up
+        out /= np.linalg.norm(out, axis=1, keepdims=True)
+        rings.append(surf + out * (around(cloth(surf, out) if t < 0.45 else off(surf, None), 8) + lift(t, a))[:, None])
+        dirs.append(out)
+    return np.array(rings), np.array(dirs)
+
+
 def blouse_puff(ctx):
     """Cremefarbene Bluse: Puffärmel bis unter den Ellbogen mit Rüsche, kleiner Rüschenkragen, Perlmuttknöpfe.
     Wird in Hose, Rock oder Latzhose gesteckt (Saum tief)."""
@@ -397,18 +523,23 @@ def blouse_puff(ctx):
     ua, fa = b.upper_arm, b.fore_arm
     elbow = sx + ua
     cut_x = elbow + 0.42 * fa
-    sh = _shoulder(b)
+    sh, low = _shoulder(b), _over_waist(b)
 
     def off(p, n):
         ax = np.abs(p[:, 0])
         puff = 0.019 * O.smoothstep(sx - 0.004, sx + 0.050, ax) * (1.0 - O.smoothstep(sx + 0.40 * ua, sx + 0.85 * ua, ax))
         gather = 0.008 * O.smoothstep(elbow - 0.01, cut_x, ax)
-        return 0.0095 + sh(p) + puff + gather
+        return 0.0095 + sh(p) + low(p) + puff + gather
 
-    cuts = [lambda p: p[:, 2] - (cr + 0.10 * T), lambda p: (nb + 0.004) - p[:, 2], lambda p: cut_x - np.abs(p[:, 0])]
-    main = shell_piece(ctx, cuts, off, smooth=10)
+    neck = (0.061, 0.056, 0.064, 0.005, -0.006)
+    opening = O.neck_opening(b, *neck)
+    off_neck = O.snug_neck(off, opening, 0.0075)
+    cuts = [lambda p: p[:, 2] - (cr + 0.10 * T), O.neckline(b, *neck), lambda p: cut_x - np.abs(p[:, 0])]
+    main = shell_piece(ctx, cuts, off_neck, smooth=10)
+    # Schatten des Kragens auf der Bluse
+    main["ao"] = main["ao"] * (1.0 - 0.22 * (1.0 - O.smoothstep(0.006, 0.024, opening(main["P"]["Basis"]))))
     parts = [main]
-    segs, rings = 40, 5
+    segs, rings = 54, 5
     ang = 2.0 * math.pi * np.arange(segs) / segs
     # Rüschen an den Ärmeln: wachsen aus dem Saum heraus und fallen weit über den Unterarm
     for side in (1, -1):
@@ -425,27 +556,23 @@ def blouse_puff(ctx):
             dirs.append(d)
         v, f = strip_ring(np.array(ring_pts), np.array(dirs), 0.0016)
         parts.append(solid(ctx, v, f))
-    # Rüschenkragen: steht am Hals hoch und fällt leicht nach außen
-    zc = nb + 0.012
-    c = np.array([0.0, 0.0, zc])
-    ext = body_surface(field, np.tile(c, (4, 1)), [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0)], 0.2)
-    c[1] = 0.5 * (ext[2, 1] + ext[3, 1])
-    d = np.stack([np.cos(ang), np.sin(ang), np.zeros(segs)], axis=1)
-    r_neck = np.linalg.norm(body_surface(field, np.tile(c, (segs, 1)), d, 0.2) - c, axis=1)
-    ring_pts, dirs = [], []
-    for j in range(rings + 1):
-        t = j / rings
-        z = nb - 0.004 + 0.030 * t
-        r = r_neck + 0.0108 + 0.012 * t ** 1.5 + 0.0028 * t * np.sin(16 * ang)
-        ring_pts.append(np.array([c[0], c[1], z]) + d * r[:, None])
-        dirs.append(d)
-    v, f = strip_ring(np.array(ring_pts), np.array(dirs), 0.0016)
-    parts.append(solid(ctx, v, f))
+    # Rüschenkragen: klein, steht am Hals hoch und fällt leicht gewellt nach außen (in den Wellentälern dunkler)
+    waves, rows = 15, 5
+    line = neck_base_line(ctx, neck, 8 * waves)
+    r, dirs = neck_rings(ctx, main, line, off_neck, line[3] + 0.021, rows,
+                         lambda t, a: 0.0020 + 0.0115 * t ** 1.4 + 0.0032 * t * np.cos(waves * a))
+    v, f = strip_ring(r, dirs, 0.0016)
+    frill = solid(ctx, v, f)
+    # schmale Paspel über der Naht, mit der sie an der Bluse sitzt
+    pv, pf = tube(r[0] - dirs[0] * 0.0012, 0.0021, sides=8, closed=True, hint=np.array([0.0, 0.0, 1.0]))
+    parts.append(solid(ctx, pv, pf, ao_scale=0.4))
+    t = np.repeat(np.arange(rows + 1) / rows, 8 * waves)
+    valley = 0.5 - 0.5 * np.cos(waves * np.tile(line[0], rows + 1))
+    frill["ao"] = frill["ao"] * np.tile(1.0 - 0.18 * (1.0 - t) - 0.20 * t * valley, 2)
+    parts.append(frill)
     # Perlmuttknöpfe vorn (unter dem Kragen; weiter unten verdeckt sie meist die Latzhose)
     for z in (nb - 0.030, nb - 0.060, nb - 0.090):
-        pt, n = on_piece(main, np.array([0.0, 0.0, z]), (0.0, -1.0, 0.0))
-        v, f = ellipsoid(pt + n * 0.0008, n, 0.0042, 0.0022)
-        parts.append(solid(ctx, v, f, fixed(PEARL), ao_scale=0.2))
+        parts.append(button(ctx, main, (0.0, 0.0, z), (0.0, -1.0, 0.0), 0.0008, 0.0042, 0.0022, fixed(PEARL)))
     return merge(parts)
 
 
@@ -462,7 +589,7 @@ def blouse_collar(ctx):
     elbow = sx + ua
     cut_x = sx + ua + fa - 0.016
     cuff_w = 0.017 * (T / 0.452)
-    sh = _shoulder(b)
+    sh, low = _shoulder(b), _over_waist(b)
 
     def off(p, n):
         ax = np.abs(p[:, 0])
@@ -470,11 +597,12 @@ def blouse_collar(ctx):
         # über dem Bündchen gerafft: der Stoff bauscht sich und fällt dann eng ins Bündchen
         blouson = 0.0065 * O.smoothstep(elbow - 0.01, cut_x - cuff_w - 0.012, ax) \
             * (1.0 - O.smoothstep(cut_x - cuff_w - 0.007, cut_x - cuff_w + 0.001, ax))
-        return 0.0095 + sh(p) + puff + blouson
+        return 0.0095 + sh(p) + low(p) + puff + blouson
 
-    neck = O.neckline(b, 0.066, 0.058, 0.074, 0.010, -0.002)
-    cuts = [lambda p: p[:, 2] - (cr + 0.10 * T), neck, lambda p: cut_x - np.abs(p[:, 0])]
-    main = shell_piece(ctx, cuts, off, smooth=10)
+    neck = (0.066, 0.058, 0.074, 0.010, -0.002)
+    opening = O.neck_opening(b, *neck)
+    cuts = [lambda p: p[:, 2] - (cr + 0.10 * T), O.neckline(b, *neck), lambda p: cut_x - np.abs(p[:, 0])]
+    main = shell_piece(ctx, cuts, O.snug_neck(off, opening), smooth=10)
     parts = [main]
     # Bündchen: Band am Ärmelende, steht 2 mm über den Ärmel hinaus (verdeckt dessen Saum)
     parts.append(patch(ctx, main, lambda p: np.minimum(np.abs(p[:, 0]) - (cut_x - cuff_w), (cut_x + 0.002) - np.abs(p[:, 0])),
@@ -483,18 +611,14 @@ def blouse_collar(ctx):
     width = 0.022 * (T / 0.452)
 
     def collar(p):
-        f = neck(p)
         a = np.arctan2(p[:, 0], -(p[:, 1] - O.NECK_Y))   # 0 = vorn
         k = np.clip((0.65 - np.abs(a)) / 0.65, 0.0, 1.0)
-        w = width * np.sqrt(np.maximum(1.0 - k * k, 0.0))
-        return np.minimum(w - f, f + 0.0015)
-    parts.append(patch(ctx, main, collar, 0.0036, smooth=2, rim_dark=0.45, rim_width=0.005, edge_lift=0.0026))
+        return width * np.sqrt(np.maximum(1.0 - k * k, 0.0)) - opening(p)
+    parts.append(patch(ctx, main, collar, 0.0036, smooth=2, rim_dark=0.34, rim_width=0.005, edge_lift=0.0026, within=0.0))
     # Perlmuttknöpfe vorn unter dem Kragen
     for i in range(4):
         z = nb - 0.040 - i * 0.028 * (T / 0.452)
-        pt, n = on_piece(main, np.array([0.0, 0.0, z]), (0.0, -1.0, 0.0))
-        v, f = ellipsoid(pt + n * 0.0008, n, 0.0040, 0.0021)
-        parts.append(solid(ctx, v, f, fixed(PEARL), ao_scale=0.2))
+        parts.append(button(ctx, main, (0.0, 0.0, z), (0.0, -1.0, 0.0), 0.0008, 0.0040, 0.0021, fixed(PEARL)))
     return merge(parts)
 
 
@@ -504,55 +628,141 @@ def blouse_collar(ctx):
 
 def turtleneck(ctx):
     """Rollkragenpullover: Pullover mit engem Ausschnitt, darauf ein dicker, umgeschlagener Kragen um den Hals bis knapp
-    unters Kinn (vorn etwas tiefer als hinten). Unten sitzt der Kragen auf dem Pullover und verdeckt dessen Ausschnitt."""
+    unters Kinn (vorn etwas tiefer als hinten). Unten liegt der Kragen rundum auf dem Pullover und verdeckt dessen
+    Ausschnitt."""
     b = ctx["body"]
-    field = ctx["fields"]["Basis"]
     cr, T, nb, sx = b.crotch, b.T, b.neck_base, b.shoulder_x
     wrist = sx + b.upper_arm + b.fore_arm
-    spec = O.garment_specs(b)["sweater"]
-    shell_off = spec["offset"]
-    cuts = [lambda p: p[:, 2] - (cr + 0.13 * T), O.neckline(b, 0.060, 0.056, 0.062, 0.004, -0.006),
-            lambda p: (wrist - 0.014) - np.abs(p[:, 0])]
-    main = shell_piece(ctx, cuts, shell_off, smooth=16)
-    # Kragen: Ringe um die Halsmitte von unten (auf dem Pullover) bis oben (unter dem Kinn). Ab FOLD liegt der
-    # umgeschlagene Teil darüber (dicker, gerippt, gewölbt); unter seiner Kante eine Schattenfuge.
-    segs, rows, fold = 96, 12, 0.30
-    a = 2.0 * math.pi * np.arange(segs) / segs
-    d = np.stack([np.sin(a), -np.cos(a), np.zeros(segs)], axis=1)   # a = 0: vorn
-    z_bot = nb + 0.003
-    z_top = nb + 0.044 - 0.004 * np.cos(a)
-    rings, dirs, shade = [], [], []
-    for j in range(rows + 1):
-        t = j / rows
-        z = z_bot + (z_top - z_bot) * t
-        c = np.stack([np.zeros(segs), np.full(segs, O.NECK_Y), z], axis=1)
-        surf = body_surface(field, c, d, 0.3)
-        # immer etwas weiter draußen als der Pullover darunter (rundum geglättet)
-        off = np.maximum(shell_off(surf, None) + 0.0022, 0.012)
-        for _ in range(4):
-            off = 0.5 * off + 0.25 * (np.roll(off, 1) + np.roll(off, -1))
-        folded = O.smoothstep(fold - 0.04, fold + 0.02, t)
-        roll = math.sin(math.pi * float(np.clip((t - fold) / (1.0 - fold), 0.0, 1.0)))
-        off = off + folded * (0.0045 + 0.0035 * roll + 0.0010 * np.cos(36.0 * a)) - 0.0020 * (t >= 1.0)
-        rings.append(surf + d * off[:, None])
-        dirs.append(d)
-        shade.append(0.62 if fold - 0.10 <= t < fold else 1.0)
-    v, f = strip_ring(np.array(rings), np.array(dirs), 0.005)
-    collar = solid(ctx, v, f, ao_scale=0.4)
-    collar["ao"] = collar["ao"] * np.tile(np.repeat(shade, segs), 2)
-    return merge([main, collar])
+    sh = _shoulder(b)
+    neck = (0.060, 0.056, 0.062, 0.004, -0.006)
+    opening = O.neck_opening(b, *neck)
+    # wie der Pullover (chibi_outfit.garment_specs), am Ausschnitt eng am Hals
+    off = O.snug_neck(lambda p, n: 0.0108 + 0.002 * O.smoothstep(sx - 0.02, sx + 0.03, np.abs(p[:, 0])) + sh(p), opening, 0.0075)
+    cuts = [lambda p: p[:, 2] - (cr + 0.13 * T), O.neckline(b, *neck), lambda p: (wrist - 0.014) - np.abs(p[:, 0])]
+    main = shell_piece(ctx, cuts, off, smooth=16)
+    # Schatten des Kragens auf dem Pullover
+    main["ao"] = main["ao"] * (1.0 - 0.25 * (1.0 - O.smoothstep(0.006, 0.026, opening(main["P"]["Basis"]))))
+    # Kragen: von unten (auf dem Pullover) bis oben (unter dem Kinn), dick, gewölbt und gerippt
+    ribs, rows = 36, 10
+    line = neck_base_line(ctx, neck, 4 * ribs)
+    a = line[0]
+    r, dirs = neck_rings(ctx, main, line, off, nb + 0.044 - 0.004 * np.cos(a) + 0.005 * np.sin(a) ** 2, rows,
+                         lambda t, a: (0.0065 + 0.0060 * math.sin(math.pi * t) - 0.0015 * t ** 3 - 0.0020 * (t >= 1.0)
+                                       + 0.0010 * np.cos(ribs * a)))
+    v, f = strip_ring(r, dirs, 0.005)
+    return merge([main, solid(ctx, v, f, ao_scale=0.4)])
 
 
 # ---------------------------------------------------------------------------------------------
 # Latzhose
 # ---------------------------------------------------------------------------------------------
 
+def taut(p):
+    """Straffer Verlauf einer Linie p (n, 3) über Höcker: in der Ebene (y, z) ihre konvexe Hülle (Anfang vorn, über oben nach
+    hinten) – Mulden werden überspannt."""
+    keep = []
+    for i in range(len(p)):
+        while len(keep) > 1:
+            a, b = p[keep[-1]] - p[keep[-2]], p[i] - p[keep[-1]]
+            if a[1] * b[2] - a[2] * b[1] < 0.0:     # knickt nach innen um den Körper herum: bleibt
+                break
+            keep.pop()
+        keep.append(i)
+    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
+    return np.stack([np.interp(s, s[keep], p[keep, k]) for k in range(3)], axis=1)
+
+
+def shoulder_strap(ctx, main, side, start, x_top, end, clear, on_main, half, thick=0.0022, steps=48):
+    """Träger: ein flaches Band von vorn (start = (x, Höhe)) über die Schulter (x_top neben der Mitte) bis hinten (end = (x,
+    Höhe)). Es liegt straff an, Mulden überspannt es. clear(p) = Abstand seiner Unterseite von der Haut, on_main(p) = 1, wo es
+    auf dem Stück main selbst liegt (dort macht es dessen Formen und Bewegungen genau mit), half = halbe Breite. Liefert
+    (Teil, Oberseite als Gitter je Form)."""
+    field, nb = ctx["fields"]["Basis"], ctx["body"].neck_base
+    zc = nb - 0.05
+
+    def surface(h, angle, x):
+        # Strahlen von innen: bis zur Höhe zc waagerecht nach vorn bzw. hinten (h = Höhe), darüber fächerförmig über die
+        # Schulter (Winkel 0 = nach vorn, 90° = nach oben, 180° = nach hinten)
+        o = np.stack([side * x, np.zeros(len(h)), h], axis=1)
+        d = np.stack([np.zeros(len(h)), -np.cos(angle), np.sin(angle)], axis=1)
+        return o, d, first_surface(field, o, d)
+    h = np.concatenate([np.linspace(start[1], zc, 60), np.full(88, zc), np.linspace(zc, end[1], 100)])
+    angle = np.concatenate([np.zeros(60), np.linspace(0.0, math.pi, 90)[1:-1], np.full(100, math.pi)])
+    # von oben gesehen gerade Linien: von vorn zur Schulter und von dort nach hinten
+    x = np.full(len(h), x_top)
+    for _ in range(6):
+        p = surface(h, angle, x)[2]
+        z, z_top = p[:, 2], p[:, 2].max()
+        near = np.where(angle < math.pi / 2, (z - start[1]) / (z_top - start[1]), (z - end[1]) / (z_top - end[1]))
+        x = x_top + (np.where(angle < math.pi / 2, start[0], end[0]) - x_top) * (1.0 - np.clip(near, 0.0, 1.0))
+    # gleich lange Schritte
+    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
+    grid = np.linspace(0.0, s[-1], steps)
+    h, angle, x = (np.interp(grid, s, v) for v in (h, angle, x))
+    across = np.array([-1.0, -0.85, 0.0, 0.85, 1.0]) * half
+    rows, tri, share, on = [], [], [], []
+    for w in across:
+        o, d, p = surface(h, angle, x + w)
+        n = S.normals(field, p)
+        q = p + n * clear(p)[:, None]
+        f = on_main(p)
+        t3, b3 = np.zeros((steps, 3), np.int64), np.zeros((steps, 3))
+        for i in np.where(f > 0.0)[0]:
+            # auf dem Stück: knapp über seiner wirklichen Außenseite (es ist geglättet)
+            try:
+                pt, _, t3[i], b3[i] = hit_piece(main, o[i], d[i], 0.35)
+            except ValueError:      # knapp neben dem Rand des Stücks
+                f[i] = 0.0
+                continue
+            short = max((pt - q[i]) @ n[i] + 0.0010, 0.0)
+            q[i] = q[i] + n[i] * short * min(1.0, 2.0 * f[i])
+        rows.append(q)
+        tri.append(t3)
+        share.append(b3)
+        on.append(f)
+    q = np.stack(rows, axis=1)
+    # straff ziehen (die Mitte gibt den Verlauf vor), quer eben
+    mid = taut(q[:, 2])
+    tilt = (q[:, 4] - q[:, 0]) / (2.0 * half)
+    for _ in range(6):
+        mid[1:-1] = 0.5 * mid[1:-1] + 0.25 * (mid[:-2] + mid[2:])
+        tilt[1:-1] = 0.5 * tilt[1:-1] + 0.25 * (tilt[:-2] + tilt[2:])
+    out = np.cross(np.gradient(mid, axis=0), tilt)
+    out /= np.linalg.norm(out, axis=1, keepdims=True)
+    out *= np.sign(np.einsum("ij,ij->i", out, mid - np.array([0.0, 0.0, zc])))[:, None]
+    # das Glätten zieht an der Schulter etwas nach innen: wieder auf Abstand
+    mid += out * np.maximum(np.einsum("ij,ij->i", q[:, 2] - mid, out), 0.0)[:, None]
+    low = mid[:, None] + tilt[:, None] * across[None, :, None]
+    top = low + out[:, None] * thick
+    v, f = slab_grid(top, low)
+    d = solid(ctx, v, f, ao_scale=0.5)
+    # Formen und Gewichte: wo das Band auf dem Stück liegt, dessen eigene; dazwischen die der Haut, längs geglättet (sie bewegt
+    # sich an Brust und Arm verschieden – das Band bekäme eine Schlangenlinie) und quer überall gleich
+    tri, share, on = np.stack(tri, axis=1), np.stack(share, axis=1), np.stack(on, axis=1).min(axis=1) > 0.99
+
+    def along(skin_values, values):
+        own = np.einsum("uvk,uvkj->uvj", share, values[tri])
+        own[~on] = 0.0
+        g = skin_values.reshape(2, steps, 5, -1).mean(axis=(0, 2))
+        fixed_rows = own.mean(axis=1)
+        for _ in range(120):
+            g[on] = fixed_rows[on]
+            g[1:-1] = 0.5 * g[1:-1] + 0.25 * (g[:-2] + g[2:])
+        full = np.where(on[:, None, None], own, g[:, None])
+        return np.tile(full.reshape(steps * 5, -1), (2, 1))
+    base = main["P"]["Basis"]
+    d["W"] = along(d["W"], main["W"])
+    d["P"] = {s: v + (along(p - v, main["P"][s] - base) if s != "Basis" else 0.0) for s, p in d["P"].items()}
+    shade_grid(d, np.tile(np.where(np.abs(across) > 0.9 * half, 0.72, 1.0), (steps, 1)))
+    return d, {s: p[:steps * 5].reshape(steps, 5, 3) for s, p in d["P"].items()}
+
+
 def dungarees(ctx):
     """Weite Latzhose: Latz mit Brusttasche, Träger über die Schultern mit Messingknöpfen, Knöpfe an der Hüfte,
     Umschlag unten. Liegt über Bluse und Shirt (Latz und Träger weiter außen als jedes Oberteil)."""
     b = ctx["body"]
     field = ctx["fields"]["Basis"]
-    cr, T, nb = b.crotch, b.T, b.neck_base
+    cr, T, sx = b.crotch, b.T, b.shoulder_x
     fem = b.gender == "female"
     waist = cr + (0.30 if fem else 0.32) * T
     top_all = waist + 0.025
@@ -578,8 +788,7 @@ def dungarees(ctx):
         x, y, z = p[:, 0], p[:, 1], p[:, 2]
         trousers = np.minimum(top_all - z, z - z_cb)
         bib = np.minimum.reduce([bib_top - z, hw(z) - np.abs(x), -(y + 0.02), z - (waist - 0.04)])
-        strap = np.minimum.reduce([sw - np.abs(np.abs(x) - xs), (nb + 0.02) - z, z - (waist - 0.01)])
-        return np.maximum.reduce([trousers, bib, strap])
+        return np.maximum(trousers, bib)
 
     def legs_off(z):
         # unten weit, oben an der Taille so weit draußen, dass keine Bluse und kein Shirt durchschaut
@@ -598,17 +807,30 @@ def dungarees(ctx):
                        rim_dark=0.25, rim_width=0.005))
     # Brusttasche mitten auf dem Latz
     pw = 0.032 * (T / 0.452)
-    parts.append(patch(ctx, main, lambda p: np.minimum.reduce([(bib_top - 0.016) - p[:, 2], p[:, 2] - (bib_top - 0.078 * (T / 0.452)),
-                                                              pw - np.abs(p[:, 0]), -(p[:, 1] + 0.03)]), 0.0036, smooth=2,
-                       rim_dark=0.35, rim_width=0.0045))
-    # Messingknöpfe: wo die Träger am Latz enden, und seitlich an der Hüfte
+    z_low, z_high = bib_top - 0.078 * (T / 0.452), bib_top - 0.016
+    parts.append(plate(main, lambda u, v: np.array([pw * (2.0 * u - 1.0), -0.03, z_low + (z_high - z_low) * v]),
+                       (0.0, -1.0, 0.0), steps=9, edge=0.05, lift=0.0034))
+    # Träger: vorn auf den Latz geknöpft, straff über die Mitte der Schulter, hinten auf den Bund genäht (laufen dort
+    # zusammen). Bis Schritt 4d-4 waren sie Streifen aus dem Körpernetz am Halsansatz – dort standen sie hoch wie Bügel.
+    def on_main(p):
+        return np.where(p[:, 1] < 0.0, O.smoothstep(bib_top + 0.010, bib_top, p[:, 2]),
+                        O.smoothstep(top_all + 0.010, top_all, p[:, 2]))
+
+    def clear(p):
+        tops = 0.0124 + 0.002 * O.smoothstep(sx - 0.02, sx + 0.03, np.abs(p[:, 0])) + sh(p)    # über jedem Oberteil
+        return tops + np.maximum(off(p, None) + 0.0010 - tops, 0.0) * on_main(p)
+    x_top = 0.068 + 0.45 * (sx - 0.068)
     for side in (1, -1):
-        pt, n = on_piece(main, np.array([side * xs, 0.0, bib_top - 0.010]), (0.0, -1.0, 0.0))
-        v, f = ellipsoid(pt + n * 0.0016, n, 0.0066, 0.0032)
-        parts.append(solid(ctx, v, f, fixed(BRASS, metal=True), ao_scale=0.2))
-        pt, n = on_piece(main, np.array([0.0, 0.0, waist - 0.012]), (side, 0.0, 0.0))
-        v, f = ellipsoid(pt + n * 0.0016, n, 0.0060, 0.0030)
-        parts.append(solid(ctx, v, f, fixed(BRASS, metal=True), ao_scale=0.2))
+        strap, grid = shoulder_strap(ctx, main, side, (xs, bib_top - 0.024), x_top, (0.60 * xs, waist + 0.004), clear, on_main, sw)
+        parts.append(strap)
+        # Messingknöpfe: wo die Träger am Latz enden, und seitlich an der Hüfte
+        i = int(np.argmin(np.abs(grid["Basis"][:12, 2, 2] - (bib_top - 0.011))))
+        normals = {s: np.cross(g[i + 1, 2] - g[i - 1, 2], g[i, 4] - g[i, 0]) for s, g in grid.items()}
+        normals = {s: n * np.sign(-n[1]) / np.linalg.norm(n) for s, n in normals.items()}
+        parts.append(button_at(ctx, {s: g[i, 2] + normals[s] * 0.0012 for s, g in grid.items()}, normals, strap["W"][i * 5 + 2],
+                               0.0066, 0.0032, fixed(BRASS, metal=True)))
+        parts.append(button(ctx, main, (0.0, 0.0, waist - 0.012), (side, 0.0, 0.0), 0.0016, 0.0060, 0.0030,
+                            fixed(BRASS, metal=True)))
     return merge(parts)
 
 
@@ -667,19 +889,48 @@ def slab_grid(top, bottom):
     return v, outward(v, np.array(faces, np.int64))
 
 
-def plate(ctx, main, outline, direction, nu=7, nv=7, lift=0.0026, color=None, rim_dark=0.35):
-    """Flaches Teil auf einem Stück (Gesäßtasche) mit scharfen Kanten: outline(u, v) für u, v in 0 … 1 → Punkt innen im
-    Körper; von dort entlang direction auf die Außenseite von main projiziert. Am Rand dunkler (Naht, Schatten)."""
-    top, bottom, rim = [], [], []
-    for i in range(nu):
-        for j in range(nv):
-            pt, n = on_piece(main, outline(i / (nu - 1), j / (nv - 1)), direction)
-            top.append(pt + n * lift)
-            bottom.append(pt + n * 0.0004)
-            rim.append(i in (0, nu - 1) or j in (0, nv - 1))
-    v, f = slab_grid(np.array(top).reshape(nu, nv, 3), np.array(bottom).reshape(nu, nv, 3))
-    d = solid(ctx, v, f, color, ao_scale=0.4)
-    d["ao"] = d["ao"] * np.tile(np.where(rim, 1.0 - rim_dark, 1.0), 2)
+def overlay(main, rays, lift, color=None, smooth=4, max_dist=np.inf):
+    """Flaches Teil (Tasche, Riemen) auf der Außenseite eines Stücks: rays = Gitter von Strahlen (Start innen, Richtung nach
+    außen), lift = Dicke in m. Jede Ecke hängt an der getroffenen Stelle des Stücks und macht dessen Formen und Bewegungen
+    genau mit – das Teil sinkt nirgends ein. smooth = so oft wird die Richtung nach außen geglättet (das Stück darunter hat
+    flache Vierecke, sonst bekäme das Teil Knicke). Liefert (Teil, Oberseite als Gitter in der Grundform)."""
+    m, fo = main["n_outer"], main["f_outer"]
+    hits = [[hit_piece(main, o, d, max_dist) for o, d in row] for row in rays]
+    tri = np.array([[h[2] for h in row] for row in hits])
+    share = np.array([[h[3] for h in row] for row in hits])
+
+    def at(values):
+        return np.einsum("uvk,uvk...->uv...", share, values[tri])
+    P, faces, grid = {}, None, None
+    for s, p in main["P"].items():
+        pts, n = at(p[:m]), at(O.vertex_normals(p[:m], main["faces"][:fo]))
+        for _ in range(smooth):
+            q = np.pad(n, ((1, 1), (1, 1), (0, 0)), mode="edge")
+            n = 0.5 * n + 0.125 * (q[:-2, 1:-1] + q[2:, 1:-1] + q[1:-1, :-2] + q[1:-1, 2:])
+        n /= np.linalg.norm(n, axis=2, keepdims=True)
+        P[s], f = slab_grid(pts + n * lift, pts + n * 0.0004)
+        if s == "Basis":
+            faces, grid = f, pts + n * lift
+    k = tri.shape[0] * tri.shape[1]
+    d = {"P": P, "faces": faces, "W": np.tile(at(main["W"][:m]).reshape(k, -1), (2, 1)),
+         "ao": np.tile(at(main["ao"][:m]).reshape(k), 2), "height": P["Basis"][:, 2], "margin": np.ones(2 * k),
+         "color": np.tile(WHITE if color is None else color, (2 * k, 1))}
+    return d, grid
+
+
+def shade_grid(d, factor):
+    """Verschattung eines Teils aus overlay: factor = Gitter von Faktoren (1 = unverändert), oben und unten gleich."""
+    d["ao"] = d["ao"] * np.tile(np.asarray(factor).reshape(-1), 2)
+
+
+def plate(main, outline, direction, steps=7, edge=0.08, lift=0.0026, color=None, rim_dark=0.35):
+    """Flaches Teil auf einem Stück (Tasche) mit scharfen Kanten: outline(u, v) für u, v in 0 … 1 → Punkt innen im Körper;
+    von dort entlang direction auf die Außenseite von main projiziert (overlay). Am Rand dunkler (Naht, Schatten), das läuft
+    auf dem Anteil edge der Breite aus."""
+    t = np.sort(np.concatenate([np.linspace(0.0, 1.0, steps), [edge, 1.0 - edge]]))
+    d, _ = overlay(main, [[(outline(u, v), direction) for v in t] for u in t], lift, color)
+    rim = (t == 0.0) | (t == 1.0)
+    shade_grid(d, np.where(rim[:, None] | rim[None, :], 1.0 - rim_dark, 1.0))
     return d
 
 
@@ -766,11 +1017,10 @@ def trousers_wide(ctx):
             bottom = z_pt - ph - 0.010 * k * (1.0 - abs(2.0 * u - 1.0))
             x = side * (0.012 * k + 2.0 * pw * u)
             return np.array([x, 0.0, bottom + (z_pt - bottom) * v])
-        parts.append(plate(ctx, main, pocket, (0.0, 1.0, 0.0)))
+        parts.append(plate(main, pocket, (0.0, 1.0, 0.0)))
     # Knopf vorn am Bund
-    pt, n = on_piece(main, np.array([0.0, 0.0, waist - band_h / 2]), (0.0, -1.0, 0.0))
-    v, f = ellipsoid(pt + n * 0.0024, n, 0.0042, 0.0024)
-    parts.append(solid(ctx, v, f, fixed(JEANS_BUTTON, metal=True), ao_scale=0.2))
+    parts.append(button(ctx, main, (0.0, 0.0, waist - band_h / 2), (0.0, -1.0, 0.0), 0.0018, 0.0042, 0.0020,
+                        fixed(JEANS_BUTTON, metal=True)))
     return merge(parts)
 
 
@@ -892,15 +1142,17 @@ def shoes_loafer(ctx):
 
     main = shell_piece(ctx, [shoe_opening(b, 0.046, 0.056, 0.042)], off, smooth=4, floor=True)
     parts = [main]
-    # Riegel quer über den Spann, in der Mitte ein Schlitz
+    # Riegel quer über den Spann, in der Mitte ein Schlitz (dunkel)
     y_s = -0.054
-
-    def saddle(p):
-        dx, dy, z = foot_local(b, p)
-        band = 0.0055 - np.abs(dy - y_s)
-        slot = (np.hypot(dx / 0.0105, (dy - y_s) / 0.0026) - 1.0) * 0.0026
-        return np.minimum.reduce([band, z - 0.026, slot])
-    parts.append(patch(ctx, main, saddle, 0.0024, smooth=2, rim_dark=0.5, rim_width=0.003))
+    phis = np.radians(np.linspace(-98.0, 98.0, 45))
+    across = np.array([-0.0055, -0.0046, -0.0027, -0.0016, 0.0016, 0.0027, 0.0046, 0.0055])
+    for side in (1, -1):
+        strap, _ = overlay(main, [[_foot_ray(b, side, y_s + w, 0.030, phi) for w in across] for phi in phis], 0.0022,
+                           max_dist=0.08)
+        rim = np.abs(across) > 0.005
+        slot = (np.abs(across) < 0.002) & (np.abs(phis)[:, None] < math.radians(19.0))
+        shade_grid(strap, np.where(slot, 0.38, np.where(rim, 0.62, 1.0)))
+        parts.append(strap)
     # Mokassin-Naht: von oben gesehen ein U um die Zehen, auf die Oberseite gelegt
     for side in (1, -1):
         a = b.joints_leg["Left" if side > 0 else "Right"]["ankle"]
@@ -957,24 +1209,15 @@ def shoes_mary_jane(ctx):
     parts = [main, sock, cuff]
     strap_col = None
     dy_s, w, tilt = -0.012, 0.0040, math.radians(24.0)
-    phis = np.radians(np.linspace(-100.0, 100.0, 25))
+    phis = np.radians(np.linspace(-100.0, 100.0, 49))
     for side in (1, -1):
-        top, bot = [], []
-        for phi in phis:
-            row_t, row_b = [], []
-            for off_y in (-w, w):
-                o, d = _foot_ray(b, side, dy_s + off_y, 0.030, phi, tilt)
-                pt, n = on_piece(sock, o, d, max_dist=0.08)
-                row_t.append(pt + n * 0.0022)
-                row_b.append(pt + n * 0.0004)
-            top.append(row_t)
-            bot.append(row_b)
-        v, f = slab_grid(np.array(top), np.array(bot))
-        parts.append(solid(ctx, v, f, strap_col, ao_scale=0.35))
+        strap, top = overlay(sock, [[_foot_ray(b, side, dy_s + off_y, 0.030, phi, tilt) for off_y in (-w, 0.0, w)] for phi in phis],
+                             0.0024, strap_col, smooth=8, max_dist=0.08)
+        parts.append(strap)
         # Schnalle außen: Rähmchen auf dem Riemchen
         i = int(np.argmin(np.abs(phis - math.radians(62.0))))
-        c = 0.5 * (np.array(top[i][0]) + np.array(top[i][1]))
-        tang = np.array(top[i + 1][0]) - np.array(top[i - 1][0])
+        c = top[i][1]
+        tang = top[i + 2][1] - top[i - 2][1]
         tang /= np.linalg.norm(tang)
         o, d = _foot_ray(b, side, dy_s, 0.030, phis[i], tilt)
         n = c - o
@@ -989,7 +1232,7 @@ def shoes_mary_jane(ctx):
             ring.append(c + n * 0.0011 + tang * 0.0034 * np.sign(ca) * abs(ca) ** 0.5
                         + across * 0.0058 * np.sign(sa) * abs(sa) ** 0.5)
         v, f = tube(np.array(ring), 0.0008, sides=6, closed=True, hint=n)
-        parts.append(solid(ctx, v, f, fixed(BUCKLE, metal=True), ao_scale=0.2))
+        parts.append(pin(solid(ctx, v, f, fixed(BUCKLE, metal=True), ao_scale=0.2), strap, 3 * i + 1))
     return merge(parts)
 
 

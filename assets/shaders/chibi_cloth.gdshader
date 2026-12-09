@@ -327,6 +327,14 @@ void fragment() {
 		discard;
 	}
 	float ao = mix(1.0, UV2.x, ao_strength);
+	// Naht und Schatten am Rand aufgesetzter Lagen (Kragen, Tasche, Umschlag; chibi_garments.patch): 1 - UV.y = Breite in
+	// halben mm (ganze Zahl) + Stärke (Rest). Wird der Rand schmaler als ein Bildpunkt, blendet er aus (kein Flimmern).
+	float rim = max(1.0 - UV.y, 0.0);
+	float rim_width = floor(rim + 0.001) * 0.0005;
+	if (rim_width > 0.0) {
+		float seen = 1.0 - smoothstep(0.7, 2.0, fwidth(UV.x) / rim_width);
+		ao *= 1.0 - fract(rim) * seen * (1.0 - smoothstep(0.0, rim_width, UV.x));
+	}
 	float height = 1.0 - UV2.y;
 	float w = max(fwidth(height), 0.0002);
 	float sole = clamp(0.5 - (height - sole_height) / w, 0.0, 1.0) * step(0.0001, sole_height);

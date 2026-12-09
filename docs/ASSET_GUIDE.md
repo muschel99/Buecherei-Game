@@ -1100,6 +1100,19 @@ Gesicht: `chibi_face.py`).
   Objekt „<id>_<figur>“ nennen, je Figur eine .glb oder alle in eine, dazu ein Datenblatt.
   Farben zur Auswahl für Passanten: `GameConfig.chibi_top_colors`, `chibi_bottom_colors`,
   `chibi_shoe_colors`, `chibi_hair_colors`.
+  **Neues Kleidungsstück prüfen:** Das Bau-Script meldet am Ende „Stoff im anderen Bein“ – das muss „keiner“ heißen (stehen
+  die Beine dicht, darf der Stoff nie über die Körpermitte rutschen, `chibi_outfit.own_side`, sonst zieht sich beim Gehen ein
+  Zipfel quer zwischen den Beinen). Dann alle sechs Figuren dünn, mittel und dick in Bewegung ansehen: `pose_probe -- grid
+  <haltung oder all> <stücke>`, z. B. `grid walk trousers_wide,tshirt` (Start oben in `scripts/tools/pose_probe.gd`). Jedes
+  Stück kann eine eigene Farbe bekommen (`trousers_wide:navyblue,blouse_puff:f2e6d0`) – so sieht man, ob etwas durchdrückt.
+  Haut darunter: Unter einem Oberteil sind Rumpf, Achseln und Oberarme in dessen Farbe gemalt, unter einer langen Hose die
+  Beine (`chibi_skin.gdshader`) – ein Oberteil muss vorn also bis 4 cm unter den Halsansatz hinauf reichen, ein langer Ärmel
+  mindestens 9 cm über das Schultergelenk hinaus. Kurze Ärmel: im Datenblatt `short_sleeves` setzen (dann nur 5–6 cm,
+  `ChibiCharacter.SLEEVE_SHORT`), der Ärmel muss mindestens 7 cm reichen.
+  **Bausteine in `chibi_garments.py`:** `patch` (Lage mit eigenem Saum: Umschlag, Bund, Bubikragen), `plate` und `overlay`
+  (Taschen, Riemen: eigenes Gitter, das fest auf dem Stück liegt und jede Form und Haltung mitmacht), `button` und `pin` (Knöpfe,
+  Schnallen), `neck_base_line` und `neck_rings` (Kragen rund um den Ausschnitt), `shoulder_strap` (Träger, straff über die
+  Schulter). Nie ein schmales Teil aus dem Körpernetz schneiden: Dessen Vierecke sind rund 1 cm groß.
 - **Frisuren aus Strähnen (seit Schritt 4d von `.scratch/outfits`):** Jede Strähne ist ein eigener dicker, leicht
   abgeflachter Körper (oben gewölbt, unten flacher), der an der Wurzel aus dem Scheitel, dem Wirbel oder dem
   Haaransatz wächst, über den Kopf fließt und spitz endet – wie bei den geschnitzten Figuren aus Disney Dreamlight

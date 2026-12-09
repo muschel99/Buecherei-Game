@@ -105,24 +105,41 @@ def boundary_loops_neighbors(boundary, m):
     return nb
 
 
-def keep_clear(x, n, field, shift, t):
+MIDDLE_GAP = 0.0006   # so weit bleibt der Stoff jedes Beins von der Körpermitte weg (m)
+
+
+def own_side(x, n, step, side):
+    """Schritt entlang der Normalen so kürzen, dass keine Ecke über die Körpermitte (x = 0) kommt. side = Seite der Ecke am
+    Körper (-1, 0, 1; None = ohne Grenze). Stehen die Beine dicht, landete der Stoff der Innenseite sonst im anderen Bein, und
+    keep_clear schob ihn durch bis auf dessen Außenseite – beim Gehen ein Zipfel quer zwischen den Beinen (gefunden bei
+    Schritt 4d-4 von .scratch/outfits an Hose, weiter Hose und Latzhose)."""
+    if side is None:
+        return step
+    toward = -side * n[:, 0]
+    room = np.maximum(side * x[:, 0] - MIDDLE_GAP, 0.0)
+    return np.where(toward > 1e-6, np.minimum(step, room / np.maximum(toward, 1e-6)), step)
+
+
+def keep_clear(x, n, field, shift, t, side=None):
     """Stoff nie näher als t an den Körper: entlang der Normalen hinausschieben (field = Körperform,
-    shift = Verschiebung von Armen/Beinen in dieser Form, weil die Formregler ohne sie gespeichert sind)."""
+    shift = Verschiebung von Armen/Beinen in dieser Form, weil die Formregler ohne sie gespeichert sind), aber nie über die
+    Körpermitte (own_side)."""
     for _ in range(3):
         d = field.eval_points(x + shift)
-        push = np.maximum(t - d, 0.0)
+        push = own_side(x + shift, n, np.maximum(t - d, 0.0), side)
         if push.max() < 1e-5:
             break
         x = x + n * push[:, None]
     return x
 
 
-def shell(P, faces, W, ao, cuts, offset, fields, shifts, smooth=10, floor=False):
+def shell(P, faces, W, ao, cuts, offset, fields, shifts, smooth=10, floor=False, halves=True):
     """Kleidungsstück aus dem Körpernetz.
     P = {Form: Ecken (N, 3)} ("Basis" zuerst), faces = Vierecke, W = Gewichte (N, Knochen),
     ao = Verschattung je Ecke, cuts = Funktionen f(p) (behalten, wo f >= 0), offset(p, n) =
     Abstand der Außenseite je Ecke, fields/shifts = Körperform je Form und Verschiebung von Armen
-    und Beinen je Ecke (siehe keep_clear). floor = nie unter den Boden (Schuhsohlen).
+    und Beinen je Ecke (siehe keep_clear). floor = nie unter den Boden (Schuhsohlen). halves = jede Seite bleibt auf ihrer
+    Seite der Körpermitte (own_side; aus bei dünnen Lagen auf einem fertigen Stück).
     Liefert dict: P (je Form), faces, W, ao, height."""
     base = P["Basis"]
     n_all = len(base)
@@ -194,16 +211,20 @@ def shell(P, faces, W, ao, cuts, offset, fields, shifts, smooth=10, floor=False)
     is_rim = np.zeros(m, bool)
     is_rim[bverts] = True
     t_out = offset(Pg["Basis"], Ng["Basis"])
+    xb = Pg["Basis"][:, 0]
+    side = np.where(np.abs(xb) > 1e-4, np.sign(xb), 0.0) if halves else None
     outer, inner = {}, {}
     for s in P:
         n = Ng[s]
-        o = Pg[s] + n * t_out[:, None]
+        o = Pg[s] + n * own_side(Pg[s] + Sg[s], n, t_out, side)[:, None]
         # glätten (Stoff spannt über Dellen) und dabei nie zu nah an den Körper
         for _ in range(3):
             for _ in range(max(smooth // 3, 1)):
                 avg = np.array([o[nb].mean(axis=0) if len(nb) else o[i] for i, nb in enumerate(g_nbrs)])
                 o = np.where(is_rim[:, None], o, 0.5 * o + 0.5 * avg)
-            o = keep_clear(o, n, fields[s], Sg[s], t_out * 0.85)
+            # (der Rand jenseits der Schnittlinie bleibt, wo er ist: Am Hals der kräftigen Figur schob keep_clear ihn sonst
+            # Schritt für Schritt in den Kopf – Zipfel neben dem Rollkragen)
+            o = np.where(is_rim[:, None], o, keep_clear(o, n, fields[s], Sg[s], t_out * 0.85, side))
         i_ = Pg[s] + n * INNER
         if floor:
             o[:, 2] = np.maximum(o[:, 2], 0.0)
@@ -219,14 +240,16 @@ def shell(P, faces, W, ao, cuts, offset, fields, shifts, smooth=10, floor=False)
     band_v = np.unique(band_f)
     inner_index = np.full(m, -1, np.int64)
     inner_index[band_v] = m + np.arange(len(band_v))
-    # Saumrand: über die Randkante andersherum als die Außenfläche (zeigt so nach außen)
-    rim = np.stack([boundary[:, 1], boundary[:, 0], inner_index[boundary[:, 0]], inner_index[boundary[:, 1]]], axis=1)
-    out_faces = np.concatenate([gf, inner_index[band_f][:, ::-1], rim])
+    # Außen- und Innenseite sind am Rand nicht verbunden: Der Rand liegt immer jenseits der Schnittlinie, der Shader schneidet
+    # ihn ab. Ein Saumrand dazwischen (bis Schritt 4d-4 von .scratch/outfits) war nie zu sehen, verbog aber die Normalen der
+    # letzten Reihe – am Saum dunkle Flecken.
+    out_faces = np.concatenate([gf, inner_index[band_f][:, ::-1]])
     height = Pg["Basis"][:, 2]
     margin = margin_all[used]
-    # n_outer/f_outer: so viele Ecken und Flächen vorn sind die Außenseite (für Lagen darauf, chibi_garments.patch)
+    # n_outer/f_outer: so viele Ecken und Flächen vorn sind die Außenseite, shift = ihre Verschiebung je Form (für Lagen
+    # darauf, chibi_garments.patch)
     return {"P": {s: np.concatenate([outer[s], inner[s][band_v]]) for s in P}, "faces": out_faces,
-            "n_outer": m, "f_outer": len(gf),
+            "n_outer": m, "f_outer": len(gf), "shift": Sg,
             "margin": np.concatenate([margin, margin[band_v]]),
             "W": np.concatenate([Wg, Wg[band_v]]), "ao": np.concatenate([aog, aog[band_v]]),
             "height": np.concatenate([height, height[band_v]])}
@@ -237,11 +260,12 @@ def front(p, y0=0.0, depth=0.07):
     return np.clip(-(p[:, 1] - y0) / depth, 0.0, 1.0) ** 1.5
 
 
-def neckline(body, rx, ry_back, ry_front, drop, high):
+def neck_opening(body, rx, ry_back, ry_front, drop, high):
     """Runder Halsausschnitt (seit Schritt 4 von .scratch/outfits – vorher ein waagerechter Schnitt, der oben an den
     abfallenden Schultern eine Kerbe in den Stoff schnitt). Ausgeschnitten wird, was über der Ebene liegt (hinten
     neck_base - high, vorn um drop tiefer) und zugleich im Oval um den Hals (rx zur Seite, ry_back nach hinten, ry_front
-    nach vorn, um die Halsmitte NECK_Y); über neck_base + 0,028 m bleibt nichts (Kopf). Liefert f(p) (behalten, wo f >= 0; etwa der Abstand zum Ausschnitt in m)."""
+    nach vorn, um die Halsmitte NECK_Y). Liefert f(p): etwa der Abstand zum Ausschnitt in m (>= 0 = Stoff), auch auf Brust
+    und Schultern – danach richten sich Kragen. Zum Schneiden neckline nehmen."""
     nb = body.neck_base
 
     def f(p):
@@ -249,8 +273,23 @@ def neckline(body, rx, ry_back, ry_front, drop, high):
         dy = p[:, 1] - NECK_Y
         ry = np.where(dy < 0.0, ry_front, ry_back)
         radial = (np.hypot(p[:, 0] / rx, dy / ry) - 1.0) * min(rx, ry_back)
-        # nie höher als knapp über dem Halsansatz (der Kopf ist breiter als das Oval um den Hals)
-        return np.minimum(np.maximum(plane, radial), (nb + 0.028) - p[:, 2])
+        return np.maximum(plane, radial)
+    return f
+
+
+def neckline(body, rx, ry_back, ry_front, drop, high):
+    """Schnitt am Halsausschnitt (behalten, wo f >= 0): neck_opening, und nie höher als knapp über dem Halsansatz (der Kopf ist
+    breiter als das Oval um den Hals)."""
+    opening = neck_opening(body, rx, ry_back, ry_front, drop, high)
+    top = body.neck_base + 0.028
+    return lambda p: np.minimum(opening(p), top - p[:, 2])
+
+
+def snug_neck(offset, opening, edge=0.0070, width=0.030):
+    """Abstand wie offset, aber zum Halsausschnitt hin (opening aus neck_opening) immer enger am Hals, am Rand selbst nur noch
+    edge – sonst steht der Ausschnitt seitlich weit vom Hals ab, und man sieht in den Stoff hinein."""
+    def f(p, n):
+        return edge + (offset(p, n) - edge) * smoothstep(0.0, width, opening(p))
     return f
 
 
@@ -277,8 +316,9 @@ def garment_specs(body):
         return 0.0065 * smoothstep(nb - 0.085, nb - 0.035, p[:, 2]) * smoothstep(0.025, 0.055, np.abs(p[:, 0]))
 
     def tshirt_off(p, n):
-        # Ärmel etwas weiter
-        return 0.0088 + 0.0025 * smoothstep(sx - 0.02, sx + 0.03, np.abs(p[:, 0])) + shoulder(p)
+        # Ärmel etwas weiter; unten am Bund auch (sonst drücken sich Knopf und Gürtelschlaufen der weiten Hose durch)
+        return (0.0088 + 0.0025 * smoothstep(sx - 0.02, sx + 0.03, np.abs(p[:, 0])) + shoulder(p)
+                + 0.0028 * (1.0 - smoothstep(waist + 0.01, waist + 0.07, p[:, 2])))
 
     def sweater_off(p, n):
         return 0.0108 + 0.002 * smoothstep(sx - 0.02, sx + 0.03, np.abs(p[:, 0])) + shoulder(p)
@@ -288,16 +328,17 @@ def garment_specs(body):
         return 0.0058 + 0.0055 * smoothstep(cr - 0.02, 0.12, p[:, 2])
 
     def shoes_off(p, n):
-        # Sohle bleibt flach auf dem Boden
-        return 0.0055 * (1.0 - smoothstep(-0.55, -0.85, n[:, 2]))
+        # Sohle bleibt flach auf dem Boden, nur gut 1 mm unter der Fußsohle (genau auf ihr flackerten beide ineinander –
+        # beim Gehen sieht man von hinten unter den Schuh)
+        return 0.0043 * (1.0 - smoothstep(-0.55, -0.85, n[:, 2])) + 0.0012
 
+    tshirt_neck = (0.085 if fem else 0.080, 0.062, 0.10, 0.030 if fem else 0.022, 0.004)
+    sweater_neck = (0.068, 0.058, 0.075, 0.014, 0.0)
     return {
-        "tshirt": dict(cuts=[above(cr + 0.15 * T), neckline(body, 0.085 if fem else 0.080, 0.062, 0.10,
-                                                             0.030 if fem else 0.022, 0.004), sleeve(sx + 0.075)],
-                       offset=tshirt_off, smooth=14),
-        "sweater": dict(cuts=[above(cr + 0.13 * T), neckline(body, 0.068, 0.058, 0.075, 0.014, 0.0),
-                              sleeve(wrist - 0.014)],
-                        offset=sweater_off, smooth=16),
+        "tshirt": dict(cuts=[above(cr + 0.15 * T), neckline(body, *tshirt_neck), sleeve(sx + 0.075)],
+                       offset=snug_neck(tshirt_off, neck_opening(body, *tshirt_neck)), smooth=14),
+        "sweater": dict(cuts=[above(cr + 0.13 * T), neckline(body, *sweater_neck), sleeve(wrist - 0.014)],
+                        offset=snug_neck(sweater_off, neck_opening(body, *sweater_neck)), smooth=16),
         "trousers": dict(cuts=[below(waist), above(0.072)], offset=trousers_off, smooth=10),
         "shoes": dict(cuts=[below(0.082)], offset=shoes_off, smooth=4, floor=True),
     }

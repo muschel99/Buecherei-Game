@@ -24,6 +24,7 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 
 import bpy  # noqa: E402
+import numpy as np  # noqa: E402
 
 import build_chibi as B  # noqa: E402
 import character_lib as C  # noqa: E402
@@ -161,6 +162,22 @@ def build_figure(gender, height, wanted):
     return arm, pieces
 
 
+def crossed_legs(o, limit=0.008):
+    """Prüfung: so viele Ecken hängen an einem Bein, liegen aber mehr als limit m jenseits der Körpermitte. Beim Gehen zöge sich
+    dort ein Zipfel Stoff quer zwischen den Beinen (chibi_outfit.own_side verhindert das)."""
+    side = {}
+    for g in o.vertex_groups:
+        for prefix, sign in (("Left", 1.0), ("Right", -1.0)):
+            if g.name.startswith(prefix) and g.name[len(prefix):] in ("UpperLeg", "LowerLeg", "Foot", "Toes"):
+                side[g.index] = sign
+    count = 0
+    for v in o.data.vertices:
+        w = sum(side.get(g.group, 0.0) * g.weight for g in v.groups)
+        if abs(w) > 0.2 and v.co.x * np.sign(w) < -limit:
+            count += 1
+    return count
+
+
 def export_piece(pid, figures):
     """Ein Stück für alle gebauten Figuren in eine Datei schreiben."""
     bpy.ops.object.select_all(action="DESELECT")
@@ -202,6 +219,9 @@ def main():
     ids = sorted({pid for _, pieces in figures for pid in pieces})
     for pid in ids:
         export_piece(pid, figures)
+    crossed = {o.name: crossed_legs(o) for _, pieces in figures for o in pieces.values()}
+    bad = [f"{name} ({n} Ecken)" for name, n in crossed.items() if n]
+    print("Stoff im anderen Bein (Zipfel beim Gehen):", ", ".join(bad) if bad else "keiner")
 
 
 if __name__ == "__main__":

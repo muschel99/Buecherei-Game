@@ -215,8 +215,28 @@ Später möglich: Zöpfe, Pferdeschwänze und Schals schwingen beim Gehen mit.
     Nebenbei: Messy Bun schwingt beim Kopfdrehen frei mit (vorher zogen sich die losen Strähnen lang), weniger Dreiecke bei
     gleicher Form (`lean`). Neue Prüfung am Steuer (`vehicle_showroom -- fit`): keine Frisur stößt in einem Auto an; dafür
     sitzt man im Mini 5 cm weiter vorn. Passanten ziehen sich vor dem Wechsel der Figur aus (`ChibiCharacter.undress`).
+  - **Kleidung repariert (08.12.2026, beim Prüfen gefunden):**
+    - *Hosen:* Wo die Beine dicht stehen, war der Stoff der Innenseite ins andere Bein gerutscht – beim Gehen zog sich ein
+      Zipfel quer zwischen den Beinen, bei der weiten Hose am kleinen Mann klappte ein Stück Hosenbein weg (auch an Hose und
+      Latzhose). Jetzt bleibt jedes Hosenbein auf seiner Seite (`chibi_outfit.own_side`), und das Bau-Script prüft es.
+      Außerdem: Knopf und Gürtelschlaufen der weiten Hose drücken nicht mehr durchs T-Shirt, keine dunklen Flecken mehr an den
+      Säumen.
+    - *Kragen:* Bubikragen, Rüschenkragen und Rollkragen reichten seitlich bis auf die Schulter, mit Zacken und (kräftige
+      Figur) Zipfeln neben dem Hals. Jetzt liegen sie rundum am Halsausschnitt (`neck_base_line`, `neck_rings`), und der Stoff
+      liegt zum Ausschnitt hin eng am Hals (`chibi_outfit.snug_neck`).
+    - *Latzhose:* Die Träger waren Streifen aus dem Körpernetz am Halsansatz und standen dort hoch wie Bügel. Jetzt eigene
+      Bänder (`shoulder_strap`): vorn auf den Latz geknöpft, straff über die Mitte der Schulter, hinten auf dem Bund.
+    - *Achseln:* Bei kräftigen Figuren drückte in der Achsel Haut durch das Oberteil. Die Haut unter dem Oberteil hat jetzt
+      dessen Farbe (`upper_cloth_color` in `chibi_skin.gdshader`, wie schon bei den Hosenbeinen), auch bei Mustern; unter
+      langen Ärmeln auch der Oberarm, unter kurzen (`ClothingData.short_sleeves`) nur bis zum Ärmelende. Der Hosenknopf der
+      weiten Hose ist flacher, die Blusen haben über dem Bund etwas mehr Luft (geprüft mit allen Röcken).
+    - *Aufgesetzte Teile:* Latztasche, Gesäßtaschen, Riegel der Loafer und Riemchen der Mary Janes haben ein eigenes Gitter,
+      das fest auf dem Stück liegt (`overlay`, `plate`), Knöpfe und Schnallen sitzen fest an ihrer Stelle (`button`, `pin`).
+      Nahtschatten zeichnet der Shader je Bildpunkt. Die Sohle der einfachen Schuhe flackert nicht mehr mit der Fußsohle.
 - **Nächster Schritt:** 4e – Strickjacke als neue Schicht (offen über T-Shirt, Bluse oder Rollkragen). Danach 4f – Passanten
   tragen die neuen Stücke. Dabei beachten:
   - Unter langen Hosen ist das ganze Bein in Hosenfarbe gemalt (`ClothingData.Legs.LONG`). Die Latzhose endet weiter oben: Mit
     flachen Schuhen sähe man unter dem Umschlag ein Bein in Hosenfarbe (Violettas Stiefel verdecken es) – Farbe nur bis zum Saum.
-  - Bob, geflochtene Zöpfe, lang gewellt und halboffen haben noch 71.000 bis 102.000 Dreiecke je Figur: auch `lean=True`.
+  - Ganz aus der Nähe bleibt bei kräftigen Figuren in heller Bluse ein winziger dunkler Keil vorn in der Achsel: Haut, die im
+    Grundmodell über der Grenze `TOP_EDGE` liegt (die Arme sind dort waagerecht). Lösung später: eigene Kennung „Arm“ im
+    Körpernetz statt Höhe.

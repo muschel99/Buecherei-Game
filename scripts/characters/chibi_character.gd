@@ -84,6 +84,10 @@ const SHOULDER_SHARE := 6.0
 const ELBOW_RELAX := 12.0
 ## Dicke Figuren lassen die Arme so viel Grad weniger tief hängen (sonst liegen sie am Bauch).
 const FAT_RELAX_LESS := 8.0
+## So weit auf den Arm hinaus hat die Haut unter einem Oberteil dessen Farbe (Wert d im Haut-Shader, steigt am Arm bis 0,988):
+## unter langen Ärmeln bis gut 9 cm hinter das Schultergelenk, unter kurzen nur 5 bis 6 cm (das T-Shirt reicht 7,5 cm weit).
+const SLEEVE_LONG := 0.9875
+const SLEEVE_SHORT := 0.85
 
 const SKIN_SHADER := preload("res://assets/shaders/chibi_skin.gdshader")
 const FACE_SHADER := preload("res://assets/shaders/chibi_face.gdshader")
@@ -304,8 +308,7 @@ func _apply_outfit() -> void:
 	if _model == null or _skeleton == null:
 		return
 	_dress(outfit)
-	if _body:
-		_body.set_instance_shader_parameter("lower_cloth_color", _lower_cloth_color())
+	_apply_cloth_colors()
 
 
 ## Ein Stück anziehen (ersetzt, was auf demselben Platz am Körper getragen wird); pattern = Muster im Stoff (null =
@@ -419,10 +422,7 @@ func _dress(wanted: Dictionary) -> void:
 				continue
 		keep[node_name] = true
 		var pattern: ClothPattern = patterns.get(id)
-		var color: Color = wanted[id]
-		if pattern and pattern.base_color.a > 0.0:
-			color = pattern.base_color
-		mi.set_instance_shader_parameter("base_color", color)
+		mi.set_instance_shader_parameter("base_color", _fabric_color(id, wanted[id]))
 		if mi.name.begins_with("Cloth_"):
 			mi.set_instance_shader_parameter("pattern_kind", int(pattern.kind) if pattern else 0)
 			if pattern:
@@ -578,13 +578,36 @@ func _apply_colors() -> void:
 		_body.set_instance_shader_parameter("iris_color", iris_color)
 		_body.set_instance_shader_parameter("brow_color", brow_color)
 		_body.set_instance_shader_parameter("cloth_color", cloth_color)
-		_body.set_instance_shader_parameter("lower_cloth_color", _lower_cloth_color())
+		_apply_cloth_colors()
 
 
 ## Rock im Sitzen (seit Etappe 6j): 0 = weite Glocke (stehen, gehen), 1 = eng um die Oberschenkel gelegt.
 func set_skirt_sit(value: float) -> void:
 	for node_name: String in _pieces:
 		_set_blend(_pieces[node_name], "sit", clampf(value, 0.0, 1.0))
+
+
+## Farben, die der Körper unter der Kleidung bekommt.
+func _apply_cloth_colors() -> void:
+	if _body:
+		_body.set_instance_shader_parameter("lower_cloth_color", _lower_cloth_color())
+		_body.set_instance_shader_parameter("upper_cloth_color", _upper_cloth_color())
+
+
+## Grundfarbe, die man am Stück sieht: die aus dem Outfit – außer sein Muster bringt eine eigene mit (z. B. Karo, Jeans).
+func _fabric_color(id: StringName, color: Color) -> Color:
+	var pattern: ClothPattern = patterns.get(id)
+	return pattern.base_color if pattern and pattern.base_color.a > 0.0 else color
+
+
+## Unter einem Oberteil haben Rumpf und Achseln dessen Farbe: Bei kräftigen Figuren drückte in der Achsel Haut durch den Stoff.
+## Die Deckkraft sagt dem Haut-Shader, wie weit auf den Arm hinaus (1 = kein Oberteil).
+func _upper_cloth_color() -> Color:
+	var id := worn(ClothingData.Slot.TOP)
+	var data := Wardrobe.item(id) if id != &"" else null
+	if data == null:
+		return Color(cloth_color, 1.0)
+	return Color(_fabric_color(id, top_color), SLEEVE_SHORT if data.short_sleeves else SLEEVE_LONG)
 
 
 ## Unterhose: unter Rock und Hose in deren Farbe (etwas dunkler, unter dem Rock wie ein Hosenrock) –
@@ -595,10 +618,11 @@ func _lower_cloth_color() -> Color:
 	var data := Wardrobe.item(id) if id != &"" else null
 	if data == null or data.legs == ClothingData.Legs.NONE:
 		return cloth_color
+	var color := _fabric_color(id, bottom_color)
 	if data.legs == ClothingData.Legs.LONG and shoes:
 		# lange Hose: die Beine darunter ganz in ihrer Farbe (Deckkraft 0 = Zeichen für den Haut-Shader)
-		return Color(bottom_color.r, bottom_color.g, bottom_color.b, 0.0)
-	return bottom_color.darkened(GameConfig.chibi_skort_darken)
+		return Color(color.r, color.g, color.b, 0.0)
+	return color.darkened(GameConfig.chibi_skort_darken)
 
 
 func _apply_face() -> void:

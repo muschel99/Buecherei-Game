@@ -8,4 +8,5 @@ id = &"tshirt"
 display_name = "T-Shirt"
 slot = 1
 model_path = "res://assets/models/characters/chibi/clothes/tshirt.glb"
+short_sleeves = true
 patterns = Array[StringName]([&"stripes_navy", &"stripes_rust", &"flowers_cream", &"flowers_rose"])

@@ -49,6 +49,15 @@ func _hand_shot(m, cam_dir: Vector3, name_: String) -> void:
 	cam.fov = 40.0
 	print("Bild: ", name_)
 
+## Stücke anziehen: ids aus data/clothes mit Komma, auf Wunsch mit Farbe – mit verschiedenen Farben sieht man, ob ein Stück
+## durch das andere drückt, z. B. "trousers_wide:navyblue,blouse_puff:f2e6d0". Was der Figur nicht passt, bleibt weg.
+func _wear(f: ChibiCharacter, list: String, color: Color) -> void:
+	for entry in list.split(","):
+		var parts := entry.split(":")
+		var piece := Wardrobe.item(StringName(parts[0]))
+		if piece and (piece.female if int(f.figure) < 3 else piece.male):
+			f.wear(piece.id, Color.from_string(parts[1], color) if parts.size() > 1 else color)
+
 func _go():
 	var l := DirectionalLight3D.new(); add_child(l); l.rotation_degrees = Vector3(-50, 30, 0)
 	var e := WorldEnvironment.new(); var env := Environment.new(); env.background_mode = Environment.BG_COLOR; env.background_color = Color(0.7, 0.8, 0.9); env.ambient_light_color = Color.WHITE; env.ambient_light_energy = 0.8; e.environment = env; add_child(e)
@@ -209,10 +218,7 @@ func _go():
 				f.bottom = ChibiCharacter.Bottom.SKIRT if i == 1 or i == 2 else ChibiCharacter.Bottom.TROUSERS
 				f.hair = [ChibiCharacter.Hair.BOB, ChibiCharacter.Hair.BUN, ChibiCharacter.Hair.PIGTAILS, ChibiCharacter.Hair.SHORT, ChibiCharacter.Hair.SHORT, ChibiCharacter.Hair.BUN][i]
 				if mode.size() > 2:
-					for piece_id in String(mode[2]).split(","):
-						var piece := Wardrobe.item(StringName(piece_id))
-						if piece and (piece.female if i < 3 else piece.male):
-							f.wear(piece.id, [Color(0.55, 0.38, 0.22), Color(0.35, 0.45, 0.6), Color(0.6, 0.3, 0.28)][i % 3])
+					_wear(f, mode[2], [Color(0.55, 0.38, 0.22), Color(0.35, 0.45, 0.6), Color(0.6, 0.3, 0.28)][i % 3])
 				f.give_bag(false)
 				f.position = Vector3((i % 3) * 0.8, 0.0, 0.0 if i < 3 else 50.0)
 				figs.append(f)
@@ -241,7 +247,8 @@ func _go():
 			print("Raster fertig")
 		"close":
 			# Nahaufnahme einer Figur: close <figur 0-5> <form> <clip> <zeit> <höhe> <abstand> [top] [bottom] [stücke]
-			# (stücke = ids aus data/clothes, mit Komma, z. B. skirt_midi,turtleneck – statt top und bottom)
+			# (stücke = ids aus data/clothes, mit Komma, auf Wunsch mit Farbe, z. B. skirt_midi:navyblue,turtleneck – statt top
+			# und bottom)
 			var fi := int(mode[1]); var shape := float(mode[2])
 			m.figure = fi as ChibiCharacter.Figure
 			m.body_shape = shape
@@ -251,8 +258,7 @@ func _go():
 			if mode.size() > 8:
 				m.bottom = int(mode[8]) as ChibiCharacter.Bottom
 			if mode.size() > 9:
-				for piece_id in String(mode[9]).split(","):
-					m.wear(StringName(piece_id), Color(0.55, 0.38, 0.22))
+				_wear(m, mode[9], Color(0.55, 0.38, 0.22))
 			m.give_bag(false)
 			m.sit_height = GameConfig.chibi_seat_height
 			await get_tree().process_frame
@@ -272,8 +278,7 @@ func _go():
 			# an der Frisur vorbei?
 			m.take_off(ClothingData.Slot.HAIR)
 			m.figure = int(mode[1]) as ChibiCharacter.Figure
-			for piece_id in String(mode[2]).split(","):
-				m.wear(StringName(piece_id), Color(0.45, 0.3, 0.18))
+			_wear(m, mode[2], Color(0.45, 0.3, 0.18))
 			m.give_bag(false)
 			m.wave_hello(3.0)
 			for i in 75:
