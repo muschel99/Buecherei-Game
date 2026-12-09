@@ -233,6 +233,12 @@ Später möglich: Zöpfe, Pferdeschwänze und Schals schwingen beim Gehen mit.
     - *Aufgesetzte Teile:* Latztasche, Gesäßtaschen, Riegel der Loafer und Riemchen der Mary Janes haben ein eigenes Gitter,
       das fest auf dem Stück liegt (`overlay`, `plate`), Knöpfe und Schnallen sitzen fest an ihrer Stelle (`button`, `pin`).
       Nahtschatten zeichnet der Shader je Bildpunkt. Die Sohle der einfachen Schuhe flackert nicht mehr mit der Fußsohle.
+  - **Strähnen rund (09.12.2026, Wunsch der Entwicklerin):** „Die Grundform der Strähnen ist wie ein Dreieck, dessen Kanten
+    sich nach innen biegen – harte Überschneidungen, scharfe Kanten. Lieber ein Quadrat mit runden Ecken oder ein Dreieck mit
+    nach außen gewölbten Seiten und runden Ecken.“ Umgesetzt in `chibi_hair._profile`: Kern-Trapez mit leicht gewölbten Seiten,
+    rundum um einen festen Halbmesser gewachsen (jede Ecke ein Kreisbogen), im echten Seitenverhältnis gebaut, 16 Punkte (mehr
+    an den Rundungen). Die Rille in breiten Strähnen (`lobes`) ist weg, Spitzen werden nie flacher als schmaler. Alle Frisuren
+    sparen jetzt gerade Stücke ein (`lean`): ungefähr so viele Dreiecke wie vorher.
 - **Nächster Schritt:** 4e – Strickjacke als neue Schicht (offen über T-Shirt, Bluse oder Rollkragen). Danach 4f – Passanten
   tragen die neuen Stücke. Dabei beachten:
   - Unter langen Hosen ist das ganze Bein in Hosenfarbe gemalt (`ClothingData.Legs.LONG`). Die Latzhose endet weiter oben: Mit

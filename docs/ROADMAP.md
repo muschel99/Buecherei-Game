@@ -2198,6 +2198,9 @@ Testrunde nach Zettel 04: Zauber und Funke (Gespräch, sie ist sich noch nicht s
         - [x] 4d-4 – alte Passanten-Frisuren im neuen Stil: Dutt (Frauen: Seitenscheitel und gedrehter Knoten im Nacken;
           Männer: zurückgekämmt zum kleinen Knoten), Zöpfchen mit Schleifen und Kurzhaar mit Wirbel und lockerem Deckhaar;
           keine Frisur stößt im Auto an
+        - [x] Strähnen rund (Wunsch der Entwicklerin, 09.12.2026): Querschnitt jeder Strähne wie ein Dreieck mit nach außen
+          gewölbten Seiten und runden Ecken (vorher eine flache Linse mit scharfen Kanten und Rille), Spitzen enden stumpf
+          statt als flache Klinge; alle acht Frisuren neu gebaut, Sonnenhut angepasst, gleich viele Dreiecke wie vorher
       - [x] Kleidung repariert (beim Prüfen gefunden):
         - [x] Hosen: Beim Gehen zieht sich kein Zipfel Stoff mehr zwischen den Beinen (Hose, weite Hose, Latzhose), der
           Hosenknopf drückt nicht mehr durchs T-Shirt, saubere Säume an aller Kleidung

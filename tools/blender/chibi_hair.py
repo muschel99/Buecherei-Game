@@ -2,10 +2,11 @@
 
 Wunsch der Entwicklerin: Volumen, dicke stilisierte Strähnen wie bei den Figuren aus Disney Dreamlight Valley, und jede
 Strähne hat einen Ursprung (Scheitel, Wirbel, Haaransatz) – nichts sieht aus wie ein runder Körper, der nur angeklebt
-ist. Darum ist hier jede Strähne ein eigener geschlossener Körper: eine leicht abgeflachte Linse (unten flacher, oben
-gewölbt), die an der Wurzel aus der Kopfhaut wächst, über den Kopf fließt und spitz endet. Benachbarte Strähnen liegen
-übereinander wie Dachziegel; zwischen ihnen bleiben Rillen mit Schatten. Darunter liegt eine dünne Haube (damit nirgends
-Kopfhaut durchschaut, z. B. am Scheitel).
+ist. Darum ist hier jede Strähne ein eigener geschlossener Körper, der an der Wurzel aus der Kopfhaut wächst, über den
+Kopf fließt und spitz endet. Sein Querschnitt (profile, Wunsch der Entwicklerin vom 09.12.2026: rund, nie scharf) ist
+ein abgerundetes Viereck, das nach oben schmaler wird – alle Seiten nach außen gewölbt, alle Ecken rund, keine Rillen.
+Benachbarte Strähnen liegen übereinander wie Dachziegel; zwischen ihnen bleiben Kerben mit Schatten. Darunter liegt eine
+dünne Haube (damit nirgends Kopfhaut durchschaut, z. B. am Scheitel).
 
 Maße der Schlüsselpunkte in Kopf-Einheiten wie chibi_sdf.head_point (Kinn auf 0, Kopf 0,41 hoch gebaut), gebaut wird in
 Metern. Eine Strähne = Liste von Schlüsseln (Punkt, lift): mit lift wird der Punkt vom Schädel-Mittelpunkt aus auf die
@@ -21,7 +22,9 @@ import chibi_sdf as S
 
 K = S.HEAD_K
 CRANIUM_C = np.array((0.0, 0.012, 0.232))   # Schädel-Mittelpunkt (Kopf-Einheiten, wie chibi_sdf.head_group)
-RING = 12          # Ecken je Querschnitt einer Strähne (gerade)
+RING = 16          # Ecken je Querschnitt einer Strähne (gerade)
+PROFILE_ASPECT = 0.60  # Querschnitt: Höhe über der Mitte / halbe Breite (bei üblicher Dicke = 0,44 × Breite)
+PROFILE_GAIN = PROFILE_ASPECT / 0.44   # so viel höher als die angegebene Dicke: runde Kanten brauchen Fülle
 STEP = 0.010       # Abstand der Querschnitte entlang der Strähne (m)
 ROOT_SINK = 0.006  # Wurzel so weit unter der Haube (m): die Strähne wächst sichtbar heraus
 
@@ -121,14 +124,13 @@ class Head:
 
 class Strand:
     """Eine Strähne: Weg (m), Breite und Dicke (m, am breitesten Teil), Lage der flachen Seite (out: zeigt vom Kopf
-    weg). Breite und Dicke laufen an der Wurzel (root) und zur Spitze (tip) aus; lobes=2: zwei Wülste nebeneinander
-    (breite Strähne, aus zwei kleineren zusammengelegt – wie die Rillen der geschnitzten Vorlagen). round_tip: eine breite
+    weg). Breite und Dicke laufen an der Wurzel (root) und zur Spitze (tip) aus; round_tip: eine breite
     Spitze endet rund (Halbkreis) statt gerade abgeschnitten."""
 
-    def __init__(self, path, width, thick, out, root=0.12, tip=0.35, lobes=1, tip_width=0.0, shade=1.0, root_width=0.85,
+    def __init__(self, path, width, thick, out, root=0.12, tip=0.35, tip_width=0.0, shade=1.0, root_width=0.85,
                  round_tip=False):
         self.path, self.width, self.thick, self.out = path, width, thick, out
-        self.root, self.tip, self.lobes, self.tip_width, self.shade = root, tip, lobes, tip_width, shade
+        self.root, self.tip, self.tip_width, self.shade = root, tip, tip_width, shade
         self.root_width = root_width   # Breite an der Wurzel (Anteil): schmal, wo viele aus einem Wirbel wachsen
         self.round_tip = round_tip
 
@@ -227,6 +229,70 @@ def lean_rings(verts, tol=0.0009, span=5):
     return keep
 
 
+def _rounded_shape(core, r, rays=1440):
+    """Rand der konvexen Form core (Ecken gegen den Uhrzeigersinn), um r nach außen gewachsen (jede Ecke ein Kreisbogen vom
+    Halbmesser r, jede Seite bleibt gewölbt): Punkte im Abstand r vom Kern, je Richtung vom Mittelpunkt aus gesucht."""
+    core = np.asarray(core, np.float64)
+    nxt = np.roll(core, -1, axis=0)
+
+    def dist(p):
+        d = np.full(len(p), np.inf)
+        inside = np.ones(len(p), bool)
+        for a, b in zip(core, nxt):
+            e = b - a
+            t = np.clip(((p - a) @ e) / (e @ e), 0.0, 1.0)
+            d = np.minimum(d, np.linalg.norm(p - (a + t[:, None] * e), axis=1))
+            inside &= e[0] * (p[:, 1] - a[1]) - e[1] * (p[:, 0] - a[0]) >= 0.0
+        return np.where(inside, -d, d)
+
+    c = core.mean(axis=0)
+    th = np.linspace(0.0, 2.0 * math.pi, rays, endpoint=False)
+    dirs = np.stack([np.cos(th), np.sin(th)], axis=1)
+    lo, hi = np.zeros(rays), np.full(rays, 4.0)
+    for _ in range(40):
+        mid = 0.5 * (lo + hi)
+        far = dist(c + dirs * mid[:, None]) > r
+        hi, lo = np.where(far, mid, hi), np.where(far, lo, mid)
+    return c + dirs * lo[:, None], c
+
+
+def _profile():
+    """Querschnitt einer Strähne (Wunsch der Entwicklerin vom 09.12.2026: rund, nie scharf): wie ein Dreieck mit nach außen
+    gewölbten Seiten und runden Ecken – unten breit (liegt auf der Lage darunter), oben schmaler. Gebaut im echten
+    Seitenverhältnis (halbe Breite 1, Höhe PROFILE_ASPECT), damit die Ecken wirklich rund sind und nicht platt gedrückt.
+    RING Punkte gegen den Uhrzeigersinn, der erste ganz rechts; an den Rundungen dichter als auf den flachen Stücken.
+    Liefert (x quer -1 … 1, y nach außen, oben 1, Richtung vom Mittelpunkt als cos und sin)."""
+    A, top, bottom, r = PROFILE_ASPECT, 0.50, 0.40, 0.28
+    w0, w1, y0, y1 = 1.0 - r, top - r, -bottom * A + r, A - r
+    # Kern: Trapez, jede Seite mit einem Mittelpunkt leicht nach außen gewölbt
+    core = [(w0, y0), (0.5 * (w0 + w1) + 0.05, 0.5 * (y0 + y1)), (w1, y1), (0.0, y1 + 0.06), (-w1, y1),
+            (-0.5 * (w0 + w1) - 0.05, 0.5 * (y0 + y1)), (-w0, y0), (0.0, y0 - 0.04)]
+    edge, _ = _rounded_shape(core, r)
+    # Punkte verteilen: halb nach Weglänge, halb nach Krümmung (Rundungen bekommen mehr Punkte)
+    closed = np.vstack([edge, edge[:1]])
+    step = np.diff(closed, axis=0)
+    length = np.linalg.norm(step, axis=1)
+    ang = np.arctan2(step[:, 1], step[:, 0])
+    turn = np.abs((np.diff(np.concatenate([ang, ang[:1]])) + math.pi) % (2.0 * math.pi) - math.pi)
+    weight = np.concatenate([[0.0], np.cumsum(0.5 * length / length.sum() + 0.5 * turn / turn.sum())])
+    # Anfang: der äußerste Punkt rechts (Breite 1)
+    start = weight[np.argmax(edge[:, 0])]
+    want = (start + np.arange(RING) / RING) % 1.0
+    pts = np.stack([np.interp(want, weight, closed[:, k]) for k in range(2)], axis=1)
+    pts[:, 0] /= np.abs(pts[:, 0]).max()
+    pts[:, 1] /= pts[:, 1].max()
+    d = pts / np.linalg.norm(pts, axis=1, keepdims=True)   # Richtung von der Mittellinie der Strähne aus
+    return pts[:, 0], pts[:, 1], d[:, 0], d[:, 1]
+
+
+PROFILE = _profile()
+
+
+def profile():
+    """Querschnitt einer Strähne (siehe _profile, einmal berechnet): (x, y, cos, sin) je Punkt."""
+    return PROFILE
+
+
 def sweep(st, lean=False):
     """Geschlossener Körper einer Strähne aus Vierecken (lean: nur so viele Querschnitte wie nötig, siehe lean_rings).
     Liefert (Ecken, Flächen, Schatten je Ecke, Anteil entlang)."""
@@ -243,19 +309,20 @@ def sweep(st, lean=False):
     # flächendeckend Strähnen, kein breiter Ansatz)
     grow = st.root_width + (1.0 - st.root_width) * smoothstep(0.0, st.root, s)
     fade = 1.0 - smoothstep(1.0 - st.tip, 1.0, s)
-    w = st.width * grow * (st.tip_width + (1.0 - st.tip_width) * fade)
-    # an der Wurzel schon kräftig: das Haar steigt am Scheitel auf (kein flacher, breiter Ansatz)
-    h = st.thick * (0.55 + 0.45 * smoothstep(0.0, st.root, s)) * (0.15 + 0.85 * np.sqrt(fade))
-    a = np.linspace(0.0, 2.0 * math.pi, RING, endpoint=False)
-    ca, sa = np.cos(a), np.sin(a)
-    # Querschnitt: Linse, oben gewölbt, unten flacher (liegt auf der Lage darunter)
-    x = np.sign(ca) * np.abs(ca) ** 0.8
-    y = np.where(sa > 0, sa, 0.45 * sa)[None, :].repeat(n, axis=0)
+    narrow = st.tip_width + (1.0 - st.tip_width) * fade
+    w = st.width * grow * narrow
+    # an der Wurzel schon kräftig: das Haar steigt am Scheitel auf (kein flacher, breiter Ansatz); zur Spitze hin nie
+    # flacher als schmaler (sonst wird eine breite Spitze zur scharfen Klinge)
+    h = PROFILE_GAIN * st.thick * (0.55 + 0.45 * smoothstep(0.0, st.root, s)) * np.maximum(0.15 + 0.85 * np.sqrt(fade),
+                                                                                         0.85 * narrow)
+    # Querschnitt: abgerundetes Viereck, oben schmaler (profile); zur Spitze hin runder (Ellipse), damit sie weich ausläuft
+    x, y, ca, sa = profile()
+    tipr = smoothstep(1.0 - st.tip, 1.0, s)[:, None]
+    x = x[None, :] * (1.0 - tipr) + ca[None, :] * tipr
+    y = y[None, :] * (1.0 - tipr) + np.where(sa > 0, sa, -y.min() * sa)[None, :] * tipr
     # wie bei echten Haaren: am Scheitel eine glatte Fläche, nach unten teilen sich die Strähnen immer deutlicher
     split = smoothstep(st.root * 0.5, st.root * 0.5 + 0.35, s)[:, None]
-    if st.lobes == 2:
-        y = np.where(sa[None, :] > 0, y * (1.0 - 0.22 * split * np.exp(-(x[None, :] / 0.22) ** 2)), y)
-    verts = (path[:, None, :] + side[:, None, :] * (0.5 * w[:, None, None] * x[None, :, None])
+    verts = (path[:, None, :] + side[:, None, :] * (0.5 * w[:, None, None] * x[:, :, None])
              + up[:, None, :] * (0.5 * h[:, None, None] * y[:, :, None]))
     # Schatten: Ränder und Unterseite dunkler (Rillen zwischen den Strähnen) – am Scheitel kaum, nach unten mehr
     edge = 1.0 - (0.26 * smoothstep(0.50, 1.0, np.abs(ca)) + 0.14 * (sa < 0))[None, :] * (0.3 + 0.7 * split)
@@ -296,19 +363,17 @@ def sweep(st, lean=False):
 
 def sweep_loop(path, width, thick, out, shade=1.0):
     """Wie sweep, aber ringförmig geschlossen (ohne Anfang und Ende, z. B. im Dutt): der letzte Querschnitt schließt an den
-    ersten an, zwei Wülste je Strähne. Liefert (Ecken, Flächen, Schatten je Ecke)."""
+    ersten an, Querschnitt wie sweep (profile). Liefert (Ecken, Flächen, Schatten je Ecke)."""
     n = len(path)
     t = np.roll(path, -1, axis=0) - np.roll(path, 1, axis=0)
     t /= np.linalg.norm(t, axis=1, keepdims=True)
     side = np.cross(t, out)
     side /= np.linalg.norm(side, axis=1, keepdims=True)
     up = np.cross(side, t)
-    a = np.linspace(0.0, 2.0 * math.pi, RING, endpoint=False)
-    ca, sa = np.cos(a), np.sin(a)
-    x = np.sign(ca) * np.abs(ca) ** 0.8
-    y = np.where(sa > 0, sa * (1.0 - 0.22 * np.exp(-(x / 0.22) ** 2)), 0.45 * sa)
+    x, y, ca, sa = profile()
     w = np.broadcast_to(np.asarray(width, np.float64), (n,))[:, None, None]
-    verts = path[:, None, :] + side[:, None, :] * (0.5 * w * x[None, :, None]) + up[:, None, :] * (0.5 * thick * y[None, :, None])
+    verts = (path[:, None, :] + side[:, None, :] * (0.5 * w * x[None, :, None])
+             + up[:, None, :] * (0.5 * PROFILE_GAIN * thick * y[None, :, None]))
     edge = 1.0 - 0.26 * smoothstep(0.50, 1.0, np.abs(ca)) - 0.14 * (sa < 0)
     faces = [[i * RING + j, i * RING + (j + 1) % RING, ((i + 1) % n) * RING + (j + 1) % RING, ((i + 1) % n) * RING + j]
              for i in range(n) for j in range(RING)]
@@ -376,7 +441,7 @@ def join_strands(a, b, blend=0.3):
     out -= t * np.einsum("ij,ij->i", out, t)[:, None]
     out /= np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-12)
     return Strand(path, width, thick, out, root=a.root * len_a / total, tip=b.tip * (total - len_a) / total,
-                  lobes=a.lobes, tip_width=b.tip_width, shade=a.shade)
+                  tip_width=b.tip_width, shade=a.shade)
 
 
 def ellipsoid(center, axes, radii, rings=10, segs=16):
@@ -632,7 +697,7 @@ def braids(ctx, cap):
                 path[-1] = into[0]
             vary = BRAID_VARY[i % len(BRAID_VARY)]
             st = Strand(path, 0.082 * K * vary, 0.036 * K * (0.6 + 0.4 * vary), out, root=0.10, tip=0.22,
-                        tip_width=0.25, lobes=2 if u < 1.05 else 1)
+                        tip_width=0.25)
             strands.append(join_strands(st, target) if lead else st)
         # Vorhang vorn: drei Strähnen vom Scheitel über die Ecken der Stirn, an der Schläfe vorbei und vor dem Ohr bis
         # zur Wange (rahmen das Gesicht; die flache Seite unten zeigt nach vorn), unterschiedlich lang: die vorderste
@@ -648,7 +713,7 @@ def braids(ctx, cap):
               ((0.212 * s, -0.050, 0.212), 0.034), ((0.218 * s, -0.052, 0.140), None), ((0.210 * s, -0.044, 0.096), None),
               ((0.198 * s, -0.036, 0.066), None)], 0.068)):
             path, out = path_from_keys(head, kk, clear_head=0.014, face=(0.35 * s, -1.0, 0.0))
-            strands.append(Strand(path, w * K, 0.034 * K, out, root=0.10, tip=0.30, lobes=2))
+            strands.append(Strand(path, w * K, 0.034 * K, out, root=0.10, tip=0.30))
         # Haarband um die zusammengefassten Stränge und ein volles Büschel darunter
         tc = braid_path[-1]
         tt = braid_path[-1] - braid_path[-3]
@@ -672,7 +737,7 @@ def braids(ctx, cap):
             strands.append(Strand(path, 0.036, 0.022, o, root=0.05, tip=0.55))
     v_cap, f_cap = cap
     solids.append((v_cap, f_cap, None, 0.85))
-    V, F, shade, color = assemble(strands, solids)
+    V, F, shade, color = assemble(strands, solids, lean=True)
     return finish(ctx, V, F, shade, color, ties)
 
 
@@ -750,12 +815,12 @@ def bob(ctx, cap):
         return scale * rng.uniform(*BOB_ROUND[1]), rng.uniform(-0.003, 0.003)
 
     def finish_strand(path, out, width, thick, tip=None, tip_width=None, root=0.14, root_width=0.35):
-        # dicke Strähnen mit stumpfen, runden Spitzen (nicht fransig); nur die breitesten mit Rille in der Mitte
+        # dicke Strähnen mit stumpfen, runden Spitzen (nicht fransig)
         v = rng.uniform(0.85, 1.15)
         strands.append(Strand(path, width * v, thick * rng.uniform(0.85, 1.05), out, root=root,
                               tip=rng.uniform(0.10, 0.14) if tip is None else tip,
                               tip_width=rng.uniform(0.50, 0.65) if tip_width is None else tip_width,
-                              lobes=2 if v > 1.08 else 1, root_width=root_width, shade=rng.uniform(0.90, 1.0)))
+                              root_width=root_width, shade=rng.uniform(0.90, 1.0)))
 
     def beside(t, z_hu, lift):
         # Punkt dicht neben dem Kopf (mit Ohren) in Richtung t auf Höhe z_hu, lift weiter außen (Kopf-Einheiten): bis
@@ -859,7 +924,7 @@ def bob(ctx, cap):
                                         curl_len=BOB_ROUND[2])
             finish_strand(path, out, 0.080 * K, 0.034 * K, root=0.25, root_width=0.5)
     v_cap, f_cap = cap
-    V, F, shade, color = assemble(strands, [(v_cap, f_cap, None, 0.85)])
+    V, F, shade, color = assemble(strands, [(v_cap, f_cap, None, 0.85)], lean=True)
     return finish(ctx, V, F, shade, color)
 
 
@@ -1016,7 +1081,7 @@ def wavy_strand(head, b, keys, d_e, lane, i, width, clear_head=0.012, face=None,
     arc = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
     w = width * (1.0 - 0.30 * smoothstep(0.35, 1.0, arc / arc[-1]))     # nach unten dünner
     v = BRAID_VARY[i % len(BRAID_VARY)]
-    return Strand(path, w * v, 0.036 * K * (0.6 + 0.4 * v), out, root=0.06, tip=tip, tip_width=0.3, lobes=2)
+    return Strand(path, w * v, 0.036 * K * (0.6 + 0.4 * v), out, root=0.06, tip=tip, tip_width=0.3)
 
 
 # Vorhang vorn (lang gewellt, halboffen): drei Strähnen je Seite vom Scheitel über die Stirnecken, vor dem Ohr vorbei,
@@ -1082,7 +1147,7 @@ def long_wavy(ctx, cap):
         # Vorhang vorn: drei Strähnen vom Scheitel über die Stirnecken, vor dem Ohr vorbei, innen auf die Brust
         strands.extend(curtain_strands(head, b, s))
     v_cap, f_cap = cap
-    V, F, shade, color = assemble(strands, [(v_cap, f_cap, None, 0.85)])
+    V, F, shade, color = assemble(strands, [(v_cap, f_cap, None, 0.85)], lean=True)
     return finish(ctx, V, F, shade, color)
 
 
@@ -1144,7 +1209,7 @@ def half_up(ctx, cap):
         # Deckhaar, das an der Schleife endet: die Spitze taucht unter die Schlaufe
         path, out = path_from_keys(head, keys)
         strands.append(Strand(path, width * rng.uniform(0.88, 1.12), thick * rng.uniform(0.9, 1.05), out, root=0.10,
-                              tip=0.25, tip_width=0.5, lobes=2, root_width=0.75, shade=rng.uniform(0.90, 1.0)))
+                              tip=0.25, tip_width=0.5, root_width=0.75, shade=rng.uniform(0.90, 1.0)))
 
     def tuft(keys, k):
         # Deckhaar, das unter dem Knoten weiter ins Büschel läuft: dort schmal zusammengefasst, darunter wieder etwas
@@ -1159,7 +1224,7 @@ def half_up(ctx, cap):
         pinch = np.exp(-((arc - arc[tie]) / 0.05) ** 2)           # am Knoten zusammengefasst
         w = 0.088 * K * rng.uniform(0.92, 1.08) * (1.0 - 0.55 * pinch) * (1.0 - 0.25 * smoothstep(arc[tie], arc[-1], arc))
         strands.append(Strand(path, w, 0.042 * K * (1.0 - 0.35 * pinch), out, root=0.06, tip=0.12, tip_width=0.35,
-                              lobes=2, root_width=0.75, shade=rng.uniform(0.9, 1.0)))
+                              root_width=0.75, shade=rng.uniform(0.9, 1.0)))
 
     for s in (1, -1):
         mirror = np.array((s, 1.0, 1.0))
@@ -1233,7 +1298,7 @@ def half_up(ctx, cap):
         ribbon([(sd * x, y) for x, y in ((0.004, 0.001), (0.024, 0.010), (0.044, 0.016), (0.060, 0.012),
                                          (0.068, 0.004))],
                lambda t: BOW_LIFT + 0.004 + 0.006 * np.sin(math.pi * t), 0.044, 0.016, root=0.60, root_width=0.30, tip=0.30,
-               tip_width=0.30, lobes=2)
+               tip_width=0.30)
         # Bandende: hängt schräg nach unten, liegt auf dem Büschel, stumpf abgeschnitten
         ribbon([(sd * x, y) for x, y in ((0.004, -0.006), (0.012, -0.030), (0.020, -0.054), (0.027, -0.078))],
                lambda t: BOW_LIFT + 0.004 + 0.028 * smoothstep(0.0, 0.6, t), 0.022, 0.006, root=0.15,
@@ -1243,7 +1308,7 @@ def half_up(ctx, cap):
            root=0.35, root_width=0.55, tip=0.35, tip_width=0.55)
     v_cap, f_cap = cap
     solids.append((v_cap, f_cap, None, 0.85))
-    V, F, shade, color = assemble(strands, solids)
+    V, F, shade, color = assemble(strands, solids, lean=True)
     return finish(ctx, V, F, shade, color)
 
 
@@ -1340,7 +1405,7 @@ def into_knot(head, rng, knot, keys, neck, goal, spread_r, width, thick, root_wi
         squeeze = np.minimum(squeeze, fan_width(head, path, knot.pole))
     return Strand(path, width * rng.uniform(0.88, 1.12) * squeeze,
                   thick * rng.uniform(0.9, 1.05) * (1.0 - 0.3 * (1.0 - squeeze)) * thin, out, root=root,
-                  tip=0.12, tip_width=0.4, lobes=2, root_width=root_width, shade=rng.uniform(0.90, 1.0))
+                  tip=0.12, tip_width=0.4, root_width=root_width, shade=rng.uniform(0.90, 1.0))
 
 
 def rope_ring(rng, knot, center, ring, tube, rope, twist, width, thick, closed=False):
@@ -1369,7 +1434,7 @@ def rope_ring(rng, knot, center, ring, tube, rope, twist, width, thick, closed=F
             v, f, sh = sweep_loop(path, w, thick, rad, rng.uniform(0.88, 1.0))
             solids.append((v, f, None, sh))
         else:
-            strands.append(Strand(path, w, thick, rad, root=0.10, root_width=0.3, tip=0.10, tip_width=0.3, lobes=2,
+            strands.append(Strand(path, w, thick, rad, root=0.10, root_width=0.3, tip=0.10, tip_width=0.3,
                                   shade=rng.uniform(0.88, 1.0)))
     return strands, solids
 
@@ -1558,7 +1623,7 @@ def low_bun(ctx, cap):
         # am Dutt zusammengefasst, am Haaransatz dünn (kein Helmrand)
         w = width * rng.uniform(0.88, 1.12) * (1.0 - 0.45 * smoothstep(arc[-1] - 0.07, arc[-1], arc))
         h = thick * rng.uniform(0.9, 1.05) * ((0.30 + 0.70 * smoothstep(0.0, 0.05, arc)) if thin_root else 1.0)
-        strands.append(Strand(path, w, h, out, root=0.08, tip=0.10, tip_width=0.5, lobes=2, root_width=root_width,
+        strands.append(Strand(path, w, h, out, root=0.08, tip=0.10, tip_width=0.5, root_width=root_width,
                               shade=rng.uniform(0.90, 1.0)))
 
     def to_knot(d_last):
@@ -1690,7 +1755,7 @@ def bow(center, n, up, size, color):
     for sd in (1.0, -1.0):
         ribbon([(sd * x, y, z) for x, y, z in ((0.004, 0.001, 0.002), (0.024, 0.012, 0.010), (0.044, 0.020, 0.010),
                                                (0.060, 0.017, 0.004), (0.068, 0.008, -0.004))],
-               0.046, 0.018, root=0.60, root_width=0.30, tip=0.30, tip_width=0.30, lobes=2)
+               0.046, 0.018, root=0.60, root_width=0.30, tip=0.30, tip_width=0.30)
         ribbon([(sd * x, y, z) for x, y, z in ((0.004, -0.006, 0.002), (0.014, -0.028, 0.006), (0.024, -0.050, 0.004),
                                                (0.033, -0.070, 0.000))],
                0.024, 0.007, root=0.15, root_width=0.70, tip=0.06, tip_width=0.85)
@@ -1754,7 +1819,7 @@ def pigtails(ctx, cap):
             path, out = path_from_keys(head, [(np.array(q) * mirror, lift) for q, lift in kk], clear_head=0.012,
                                        face=(0.35 * s, -1.0, 0.0))
             strands.append(Strand(path, w * K * rng.uniform(0.95, 1.05), 0.034 * K, out, root=0.10, tip=0.34,
-                                  tip_width=0.24, lobes=2, round_tip=True))
+                                  tip_width=0.24, round_tip=True))
         # Zopf: aus dem Haargummi in weichem Bogen nach außen und herunter; innen kürzer, außen länger, Wellen gemeinsam
         out_h = knot.axis * np.array((1.0, 1.0, 0.0))
         out_h /= np.linalg.norm(out_h)
@@ -1790,7 +1855,7 @@ def pigtails(ctx, cap):
             o -= t * np.einsum("ij,ij->i", o, t)[:, None]
             o /= np.linalg.norm(o, axis=1, keepdims=True)
             w = 0.088 * K * rng.uniform(0.92, 1.08) * (0.36 + 0.64 * smoothstep(0.02, 0.30, u)) * (1.0 - 0.25 * smoothstep(0.5, 1.0, u))
-            strands.append(Strand(path, w, 0.052 * K, o, root=0.05, tip=0.20, tip_width=0.22, lobes=2,
+            strands.append(Strand(path, w, 0.052 * K, o, root=0.05, tip=0.20, tip_width=0.22,
                                   shade=rng.uniform(0.9, 1.0), round_tip=True))
         # Haargummi und Schleife: sitzt außen vorn auf dem Zopfansatz, von vorn zu sehen
         solids.append(scrunchie(knot, knot.base + knot.axis * (0.75 * PIG_NECK * K), 0.046 * K, 0.016 * K, PIG_BOW, segs=40, sides=8, folds=9.0))
@@ -1840,7 +1905,7 @@ def short(ctx, cap):
         v = rng.uniform(0.86, 1.14)
         fan = fan_width(head, path, dW, 0.30) if whorl else 1.0      # am Wirbel schmal, dann breiter
         strands.append(Strand(path, width * K * v * fan, thick * K * rng.uniform(0.9, 1.08), out, root=root, tip=tip,
-                              tip_width=tip_width * rng.uniform(0.85, 1.15), lobes=2 if v > 0.95 else 1,
+                              tip_width=tip_width * rng.uniform(0.85, 1.15) if v > 0.95 else 1,
                               root_width=root_width, shade=rng.uniform(0.88, 1.0), round_tip=True))
 
     at, _ = polar(dW)
