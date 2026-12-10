@@ -229,7 +229,9 @@ func _targets(minute: float) -> Dictionary:
 	var c := lerpf(base, GameConfig.weather_cover_rain, near_rain)
 	var h := minute / 60.0
 	var f := 0.0
-	if plan.fog:
+	if plan.fog and test_override == "fog":
+		f = 1.0  # Testtaste F12: Nebel zu jeder Stunde (sonst sähe man ihn nachmittags nie)
+	elif plan.fog:
 		f = 1.0 - smoothstep(GameConfig.weather_fog_hours.x, GameConfig.weather_fog_hours.y, h)
 		f *= smoothstep(3.0, 5.0, h)
 	var w := 1.0 if plan.windy else (0.45 if plan.kind == "rainy" else 0.2)
