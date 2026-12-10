@@ -348,8 +348,10 @@ func _put_on_counter(books: Array[Book]) -> Array[Book]:
 # --- Tage ---
 
 func _on_day_started(day: int) -> void:
-	# Mitternacht: der Vortag ist abgeschlossen
+	# Mitternacht: der Vortag ist abgeschlossen – mit seinem Wetter (Nummer in Weather.KINDS + 1, 0 = unbekannt; als
+	# Zahl, weil beim Laden alle Werte Zahlen sind), so zeigen alte Zettel das Wetter, das wirklich war
 	var done := today.duplicate()
+	done.weather = Weather.KINDS.find(Weather.kind_for_day(int(done.day))) + 1
 	history.append(done)
 	while history.size() > HISTORY_DAYS:
 		history.pop_front()
@@ -359,7 +361,8 @@ func _on_day_started(day: int) -> void:
 
 
 func _empty_day(day: int) -> Dictionary:
-	return {"day": day, "visitors": 0, "borrowed": 0, "returned": 0, "cards": 0, "income": 0, "nothing_found": 0, "to_counter": 0, "bonus": 0}
+	return {"day": day, "visitors": 0, "borrowed": 0, "returned": 0, "cards": 0, "income": 0, "nothing_found": 0, "to_counter": 0, "bonus": 0,
+		"weather": 0}
 
 
 func _count(key: String, amount: int = 1) -> void:

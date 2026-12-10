@@ -121,6 +121,7 @@ func forecast(day: int) -> String:
 		var hours: Array = []
 		for span: Vector4 in plan.spans:
 			hours.append(span.x / 60.0)
+		hours.sort()  # Tageszeiten der Reihe nach: „morgens und abends“
 		text = _rain_words(String(plan.kind), hours)
 	if plan.fog:
 		text += ", morgens Nebel"
@@ -137,6 +138,8 @@ func _rain_words(rain_kind: String, hours: Array) -> String:
 			parts.append(part)
 	if rain_kind == "rainy":
 		return "Regentag"
+	if parts.size() >= 3:
+		return "immer wieder Schauer"
 	return "Schauer " + " und ".join(parts)
 
 

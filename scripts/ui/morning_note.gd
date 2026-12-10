@@ -102,6 +102,7 @@ class NotePaper:
 	const MARGIN_LINE := Color(0.85, 0.35, 0.35, 0.5)
 	const INK := Color(0.16, 0.22, 0.45)
 	const SHADOW := Color(0, 0, 0, 0.22)
+	const FORECAST_LINE_CHARS := 38  # so viele Zeichen passen in eine Zeile (Handschrift, 19 px auf 440 px Zettelhöhe)
 
 	var stats: Dictionary = {}
 	var _font: Font = load("res://assets/ui/fonts/PatrickHand-Regular.woff2")  # handgeschriebener Zettel
@@ -137,9 +138,10 @@ class NotePaper:
 		var day := int(stats.get("day", 1))
 		var weekday: String = GameClock.WEEKDAYS[(day - 1) % 7]
 		var title := "%s, Tag %d" % [weekday, day]
-		# Wetter des Tages (seit dem Wetter; aus der Nummer des Tages gewürfelt, darum nicht gespeichert)
-		if GameConfig.weather_enabled and stats.has("day"):
-			title += " · %s" % Weather.NAMES.get(Weather.kind_for_day(day), "")
+		# Wetter des Tages (seit dem Wetter; Lending merkt es sich am Ende des Tages, ältere Tage haben keins)
+		var weather_code := int(stats.get("weather", 0))
+		if weather_code > 0 and weather_code <= Weather.KINDS.size():
+			title += " · %s" % Weather.NAMES.get(Weather.KINDS[weather_code - 1], "")
 		draw_string(_font, Vector2(x, top - 10 * s), title, HORIZONTAL_ALIGNMENT_LEFT, w - x - 10 * s, int(24 * s), INK)
 		var lines := lines_for(stats)
 		for i in lines.size():
@@ -158,8 +160,7 @@ class NotePaper:
 		if visitors == 0 and returned == 0:
 			result.append("Ein ganz ruhiger Tag.")
 			result.append("Zeit für Tee und Bücher ♥")
-			if day_stats.has("forecast"):
-				result.append("Heute: %s" % day_stats.forecast)
+			_append_forecast(result, day_stats)
 			return result
 		result.append("Besucher: %d" % visitors)
 		result.append("Ausgeliehen: %d %s" % [borrowed, "Buch" if borrowed == 1 else "Bücher"])
@@ -171,6 +172,18 @@ class NotePaper:
 		if nothing > 0:
 			result.append("Nichts gefunden: %d" % nothing)
 		result.append("Einnahmen: %s" % Wallet.format(income))
-		if day_stats.has("forecast"):
-			result.append("Heute: %s" % day_stats.forecast)
+		_append_forecast(result, day_stats)
 		return result
+
+	## „Heute: …“ – zu lang für eine Zeile? Dann nach dem Komma in die nächste Zeile (z. B. „morgens Nebel, windig“).
+	static func _append_forecast(result: Array[String], day_stats: Dictionary) -> void:
+		if not day_stats.has("forecast"):
+			return
+		var parts := String(day_stats.forecast).split(", ")
+		var line := "Heute: " + parts[0]
+		var rest := ", ".join(parts.slice(1))
+		if line.length() + rest.length() + 2 <= FORECAST_LINE_CHARS or rest.is_empty():
+			result.append(line + (", " + rest if not rest.is_empty() else ""))
+		else:
+			result.append(line)
+			result.append("  " + rest)

@@ -42,3 +42,16 @@ Himmel, Licht, Boden, Modelle, Figuren, Tiere, Gespräche und die Bedienung.
 - Prüfung: street_life_check mit `--weather=rainy --cats --visitors=4` in 4.7.2 und 4.6.2: SCRIPT ERROR 0, Erscheinen/
   Verschwinden im Blickfeld 0, overlap 0, stall 0. Testbilder `--weather=rainy|cloudy|fog` (screenshot_tour).
 - Neue Werkzeug-Optionen: `--weather=` in screenshot_tour und street_life_check, `pose_probe -- umbrella`.
+
+## Nachprüfung (10.12.2026)
+Agenten-Review (bei Gesprächen und Zettel fertig; die anderen Prüfer brach das Nutzungslimit ab, diese Bereiche selbst geprüft):
+- Wetter-Sätze: erst „zuletzt gesagt“ aussortieren, dann Wetter-Sätze bevorzugen (vorher kam ein einzelner Wetter-Satz oft
+  zweimal hintereinander); „trocken“ macht einen Satz nicht zum bevorzugten Wetter-Satz
+- @sonne nur bei Tag, neues @klar (klarer Himmel, auch nachts) für die Sterne
+- Zwei Sätze passten nicht: „hier unter dem Dach“ (auf offener Straße) und „Blätter“ bei Wind (auch im Sommer)
+- Morgenzettel: Tageszeiten der Schauer sortiert, „immer wieder Schauer“ bei drei und mehr, lange Vorhersage in zwei Zeilen
+- Alte Zettel: Wetter wird am Ende des Tages in der Geschichte gemerkt (Zahl, Lending), statt mit heutigen Einstellungen neu
+  gewürfelt
+- Regenschirm klappt bei Tür, Händeschütteln, Streicheln, Gießen und Heben sofort zu (brauchen beide Hände)
+- Selbst geprüft: kein Regen in Räumen (Tropfen starten 9 m über der Kamera und enden auf Dächern, auch Glasdach und
+  Holzhäuschen), Markisen schwingen wirklich, Vogelplätze an Tränke und Häuschen

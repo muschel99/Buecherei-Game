@@ -708,6 +708,9 @@ func _update_umbrella(state: StringName, delta: float) -> void:
 	if _umbrella_check <= 0.0:
 		_umbrella_check = randf_range(0.4, 0.8)
 		_umbrella_want = _wants_umbrella(state)
+	# Tür, Händeschütteln, Streicheln, Gießen, Heben brauchen beide Hände: Schirm sofort zuklappen
+	if FULL_BODY.has(state):
+		_umbrella_want = false
 	if _umbrella_want and _umbrella == null:
 		_make_umbrella()
 	if _umbrella == null:

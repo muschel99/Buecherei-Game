@@ -8,8 +8,10 @@ extends RefCounted
 const PATH := "res://data/talk/talk.txt"
 const TIMES := {"morgen": Vector2(5, 11), "mittag": Vector2(11, 17), "abend": Vector2(17, 22), "nacht": Vector2(22, 5)}
 ## Wetter-Merkmale (seit dem Wetter): ein Satz mit @sonne, @wolken, @regen, @nass, @nebel, @wind oder @trocken gilt nur bei diesem
-## Wetter (mehrere Merkmale: alle müssen passen). Gibt es passende Wetter-Sätze, kommt oft einer davon (WEATHER_SHARE).
-const WEATHERS := ["sonne", "wolken", "regen", "nass", "nebel", "wind", "trocken"]
+## Wetter (mehrere Merkmale: alle müssen passen). Gibt es passende Wetter-Sätze, kommt oft einer davon (WEATHER_SHARE) –
+## außer bei „trocken“: das schließt nur Regen aus und macht einen Satz nicht zum Wetter-Satz.
+## „sonne“ gilt nur bei Tag, „klar“ (klarer Himmel) zu jeder Stunde, z. B. für die Sterne.
+const WEATHERS := ["sonne", "klar", "wolken", "regen", "nass", "nebel", "wind", "trocken"]
 const WEATHER_SHARE := 0.45
 
 static var _sections: Dictionary = {}  # Abschnitt → Array[{text, time, answers: Array[{text, reply}]}]
@@ -100,18 +102,22 @@ static func pick(section: String, hour: float, rng: RandomNumberGenerator) -> Di
 		if not weather_ok:
 			continue
 		fitting.append(entry)
-		if not tags.is_empty():
-			weather_fitting.append(entry)
+		for tag: String in tags:
+			if tag != "trocken":
+				weather_fitting.append(entry)
+				break
 	if fitting.is_empty():
 		return {}
-	# Passt ein Satz zum Wetter, kommt er öfter dran (sonst gingen die wenigen Wetter-Sätze unter)
-	if not weather_fitting.is_empty() and rng.randf() < WEATHER_SHARE:
-		fitting = weather_fitting
-	# zuletzt Gesagtes auslassen (die letzten RECENT_SHARE der passenden Sätze)
+	# zuletzt Gesagtes auslassen (die letzten RECENT_SHARE der passenden Sätze) – zuerst, damit auch ein einzelner
+	# Wetter-Satz nicht gleich wiederkommt
 	var recent: Array = _recent.get(section, [])
 	var skip := recent.slice(maxi(0, recent.size() - floori(fitting.size() * RECENT_SHARE)))
 	var fresh := fitting.filter(func(entry: Dictionary) -> bool: return not skip.has(entry.text))
 	var pool := fresh if not fresh.is_empty() else fitting
+	# Passt ein Satz zum Wetter, kommt er öfter dran (sonst gingen die wenigen Wetter-Sätze unter)
+	var fresh_weather := pool.filter(func(entry: Dictionary) -> bool: return weather_fitting.has(entry))
+	if not fresh_weather.is_empty() and rng.randf() < WEATHER_SHARE:
+		pool = fresh_weather
 	var chosen: Dictionary = pool[rng.randi() % pool.size()]
 	recent.erase(chosen.text)
 	recent.append(chosen.text)
@@ -139,9 +145,11 @@ static func bubbles(text: String) -> PackedStringArray:
 ## Passt das Wetter-Merkmal zum Wetter gerade?
 static func _weather_now(tag: String) -> bool:
 	if not GameConfig.weather_enabled:
-		return tag in ["sonne", "trocken"]
+		return tag in ["klar", "trocken"] or (tag == "sonne" and GameClock.is_between(GameConfig.sky_sunrise, GameConfig.sky_sunset))
 	match tag:
 		"sonne":
+			return _weather_now("klar") and GameClock.is_between(GameConfig.sky_sunrise, GameConfig.sky_sunset)
+		"klar":
 			return not Weather.is_raining() and Weather.cover < 0.55 and Weather.fog < 0.4
 		"wolken":
 			return not Weather.is_raining() and Weather.cover >= 0.7

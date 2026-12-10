@@ -10,8 +10,9 @@
 #                       Gasts), wunsch_wartet, wunsch_danke
 #   Text …              ein Satz (eine Zeile = eine Sprechblase)
 #   @morgen Text …      gilt nur zu dieser Tageszeit: @morgen (5–11 Uhr), @mittag (11–17), @abend (17–22), @nacht (22–5)
-#   @regen Text …       gilt nur bei diesem Wetter (seit dem Wetter): @sonne, @wolken, @regen, @nass (nach dem Regen),
-#                       @nebel, @wind, @trocken (alles außer Regen). Mehrere Merkmale gehen: „@morgen @nebel Text“.
+#   @regen Text …       gilt nur bei diesem Wetter (seit dem Wetter): @sonne (nur bei Tag), @klar (klarer Himmel, auch
+#                       nachts), @wolken, @regen, @nass (nach dem Regen), @nebel, @wind, @trocken (alles außer Regen).
+#                       Mehrere Merkmale gehen: „@morgen @nebel Text“.
 #                       Passt ein Wetter-Satz, kommt er öfter dran als die anderen.
 #   > Antwort | Satz    nur bei „frage“: eine Antwort der Spielfigur (zum Anklicken) und was der Gast darauf sagt
 #   Satz // Satz        eine kleine Geschichte über mehrere Sprechblasen (geht in allen Abschnitten außer „frage“)
@@ -44,7 +45,7 @@ Huhu! Hast du kurz Zeit?
 @abend @trocken Guten Abend! Was für ein schöner Abend.
 @nacht Oh – so spät noch wach?
 @nacht Psst … hallo! Alle anderen schlafen schon.
-@regen Hallo! Schnell, hier unter dem Dach ist es trocken.
+@regen Hallo! Na, da hat uns der Regen ja beide erwischt.
 @regen Oh, hallo! Hast du keinen Schirm dabei?
 @regen Hallo! Was für ein Wetter, was?
 @nebel Hallo! Ich hätte dich im Nebel fast nicht erkannt.
@@ -116,7 +117,7 @@ Eine Katze ist mir heute ein ganzes Stück nachgelaufen. Ich glaube, sie wollte 
 @abend Gleich gibt es Abendessen. Ich freue mich schon.
 @abend Die Fenster leuchten jetzt so warm. Wie lauter kleine Bilder.
 @abend @trocken Ich drehe noch eine Runde, bevor ich mir einen Tee mache.
-@nacht @sonne Die Sterne sind heute so klar.
+@nacht @klar Die Sterne sind heute so klar.
 @nacht Ich konnte nicht schlafen. Ein kleiner Spaziergang hilft immer.
 @nacht Nachts sieht die Straße aus wie in einem Märchenbuch.
 @regen Ich liebe das Geräusch von Regen auf dem Schirm. Wie ganz leises Trommeln.
@@ -136,7 +137,7 @@ Eine Katze ist mir heute ein ganzes Stück nachgelaufen. Ich glaube, sie wollte 
 @wolken An grauen Tagen lese ich doppelt so viel.
 @nebel Was für ein Nebel heute Morgen! Die Häuser am Ende der Straße sind ganz verschwunden.
 @nebel Im Nebel sieht die Straße aus wie in einem alten Märchen.
-@wind Der Wind weht heute die ganzen Blätter durch die Straße.
+@wind Der Wind pfeift heute ganz schön durch die Gassen.
 @wind Bei dem Wind fliegen die Wimpel fast davon.
 @sonne Bei dem Wetter sollte man eigentlich draußen lesen. Auf einer Bank in der Sonne.
 

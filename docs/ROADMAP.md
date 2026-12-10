@@ -2224,7 +2224,7 @@ gewünscht seit 6h) – es wurde der rote Faden, weil es Himmel, Licht, Boden, M
 berührt. Plan und Haken: `.scratch/wetter-und-mehr/plan.md`.
 - [x] 1 Jeder Tag hat sein Wetter (Autoload `Weather`): sonnig, heiter, wolkig, Schauer, Regentag, manchmal Wind oder
   Morgennebel – aus der Nummer des Tages gewürfelt (nichts zu speichern); Einstellung „Wetter“ (wechselnd / immer schön);
-  Testtaste F12; der erste Tag ist immer heiter
+  Testtaste F12; der erste Tag ist immer schön
 - [x] 2 Himmel und Licht folgen dem Wetter: mehr und dunklere Wolken, schwächere Sonne, weiches Licht, grauer Dunst
 - [x] 3 Regen: Tropfen fallen rund um die Kamera und enden an Dächern, Markisen und Fensterbänken, kleine Spritzer
 - [x] 4 Nasse Straße: Pflaster, Platten und Stufen werden dunkler und glänzen, trocknen langsam wieder
@@ -2243,8 +2243,10 @@ berührt. Plan und Haken: `.scratch/wetter-und-mehr/plan.md`.
 - [x] 14 Staub im Sonnenstrahl der Ladenfenster nur bei Sonne kräftig
 - [x] 15 Laternen und Schaufenster gehen an trüben Nachmittagen früher an
 - [x] 16 Wetter-Symbol neben der Uhr (Sonne, Wolken, Regen, Nebel, nachts Mond)
-- [x] 17 Wetter auf dem Morgenzettel („Heute: Schauer nachmittags“) und auf den alten Zetteln in der Statistik
-- [x] 18 Gespräche passen zum Wetter (neue Merkmale @regen, @sonne, @nass …; über 30 neue Sätze; Sonnen-Sätze nur bei Sonne)
+- [x] 17 Wetter auf dem Morgenzettel („Heute: Schauer nachmittags“, lange Vorhersagen in zwei Zeilen) und auf den alten
+  Zetteln in der Statistik (das Wetter wird am Ende jedes Tages gemerkt; Tage vor dem Wetter haben keins)
+- [x] 18 Gespräche passen zum Wetter (neue Merkmale @regen, @sonne, @klar, @nass …; über 30 neue Sätze; Sonnen-Sätze nur bei
+  Sonne und bei Tag; ein Wetter-Satz kommt nicht gleich zweimal hintereinander)
 - [x] 19 Tipps-Büchlein: Thema „Wetter“
 - [x] 20 Vögel besuchen die selbst aufgestellte Vogeltränke und das Vogelhäuschen vor der Bücherei
 - Musik bei Regen aus `music/rain`, sobald dort Stücke liegen; Regenrauschen kommt mit einer Aufnahme (Wunschliste ASSET_GUIDE)
