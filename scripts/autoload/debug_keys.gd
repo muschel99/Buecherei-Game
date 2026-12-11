@@ -8,7 +8,8 @@ extends Node
 ## F2  (Aktion "debug_skip_hour", seit Etappe 7): eine Stunde vorspringen (nicht F7: das hält in Godot das laufende Spiel an).
 ## F4  (Aktion "debug_toggle_paint"): nächster Bildstil – Weich, Klar, Aquarell (zum Vergleichen; wie die Einstellung).
 ##      Nicht F8: das ist in Godot „laufendes Spiel beenden“ (F7 = Pause, F5/F6 = Starten).
-## F12 (Aktion "debug_weather", seit dem Wetter): Wetter durchschalten – wie gewürfelt, sonnig, wolkig, Regen, Nebel und Wind.
+## F12 (Aktion "debug_weather", seit dem Wetter): Wetter durchschalten – wie gewürfelt, sonnig, wolkig, Regen, Regenbogen
+##      (seit der Design-Runde), Nebel und Wind.
 ##
 ## Alle Testtasten auf einmal abschalten: in GameConfig debug_keys_enabled = false setzen.
 
