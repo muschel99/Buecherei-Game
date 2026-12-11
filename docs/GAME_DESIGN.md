@@ -425,12 +425,11 @@ Erklärungen nur in der Tastenhilfe im Pausenmenü.
   andere Ablageflächen. **Linksklick** legt das Buch obenauf genau dorthin, wo ich hinschaue;
   vorher zeigt eine halbdurchsichtige Vorschau, wo es hinkommt (rötlich, wenn es dort nicht
   geht).
-- **Blaupause** (seit Etappe 3i ruhig, seit 3j für Bücher und Möbel gleich): Die Vorschau ist
-  eine „Blaupause“ in ruhigem Blau (rot, wenn es dort nicht geht) – unbeleuchtet, also ohne
-  Licht und Schatten der Szene, und nur leicht durchsichtig (`GameConfig.preview_opacity`), damit
-  auch an der Grenze einer Lichtinsel kein Hell und Dunkel von dahinter durchscheint. Ein hellerer
-  Rand und bei Büchern feine Kanten zeigen die Form. Sie wird ein paar Millimeter zur Kamera hin
-  gezeichnet, damit sie nie flackert. In allen drei Grafikstufen gleich.
+- **Vorschau** (seit Etappe 3i ruhig, seit der Design-Runde vom 10.12.2026 neu – das blaue Leuchten gefiel mir nicht mehr):
+  Möbel zeigen sich beim Platzieren echt, in ihren eigenen Farben und im Licht des Raums; darüber liegt nur ein feiner, warm-
+  heller Rand, der langsam atmet. Geht es dort nicht, wird die Vorschau sanft korallrot. Bücher zeigen sich als Skizze in
+  warmem Papierweiß mit feinen Bleistift-Kanten (`GameConfig.preview_opacity`). Die Vorschau wird ein paar Millimeter zur
+  Kamera hin gezeichnet, damit sie nie flackert. In allen drei Grafikstufen gleich.
 - **Eine Regel für alles** (seit Etappe 3i): Ein Buch darf nie in ein anderes Objekt
   hineinragen – Möbel, Deko, Wände. Überschneidet sich die Vorschau mit etwas, ist sie rötlich,
   und ein Klick lässt sie nur kurz wackeln. Aufliegen und Anlehnen ist erlaubt. Das gilt flach,
@@ -1298,6 +1297,27 @@ ruhig.
 - **Wo man es liest:** Symbol neben der Uhr, „Heute: …“ auf dem Morgenzettel, Thema „Wetter“ im Tipps-Büchlein.
 - **Später:** Schnee im Winter, Gewitter, tropfende Regenrinnen, Regenrauschen (sobald es eine Aufnahme gibt).
 
+## Design-Runde: schöner und lebendiger (Auftrag vom 10.12.2026)
+22 größere Verbesserungen, vor allem am Aussehen (Plan: `.scratch/design-runde/plan.md`, Überblick in docs/ROADMAP.md).
+- **Bild und Licht:** neuer Bildstil „Weich“ (siehe „Einstellungen“), echte Möbel in der Vorschau beim Platzieren,
+  bauschige Haufenwolken mit hellem Sonnenrand, Milchstraße und funkelnde Sterne, Spiegelungen in Pfützen und Fenstern.
+  Abends gehen die Laternen nacheinander an (kurzes Flackern, wie ein Laternenanzünder) und das Licht in den Fenstern Haus
+  für Haus.
+- **Wetter:** Nach manchen Schauern steht ein Regenbogen am Himmel, sobald die Sonne herauskommt – die Leute sprechen ihn an.
+- **Straße:** Kopfsteinpflaster wie von Hand verlegt (schiefe Steine, Moos in den Fugen), Gehwegplatten mit Sprüngen und
+  Blümchen, Dächer mit Moos und Flechten, Wäscheleinen über den Gassen, Kreidebilder auf dem Gehweg (Regen wäscht sie weg,
+  morgens wird neu gemalt), Hausnummern, Fußmatten und morgens Milchflaschen an den Haustüren, Vogelschwärme am Himmel (im
+  Herbst Gänse in V-Form).
+- **Drinnen:** Blümchen-, Damast- und Rankentapeten, Fischgrätparkett und Terrazzo; Bücher mit Goldprägung (blitzt im Regal
+  auf), alten gebundenen Rücken und Gebrauchsspuren; Lichterketten an der Wand und im Glas.
+- **Figuren:** Strickjacke als neue Schicht; Passanten tragen stimmige Looks (Landliebe, Dark Academia, Café und Alltag,
+  Herbst und Strick, Sommerleicht) mit passenden Farben und höchstens einem lauten Muster; bei Regen öfter Stiefel.
+- **Oberfläche:** Gestaltungsmodus als Holzbrett mit Papierkärtchen, Geld, Uhr und Wetter auf einem hängenden Holzschild,
+  Meldungen als kleine Zettel.
+- **Garten:** Der Bach glitzert in der Sonne, Seerosen schaukeln darauf (Blüten im Sommer), an sonnigen Tagen stehen Libellen
+  über dem Wasser und setzen sich auf die Blätter; draußen eine Lichterkette zwischen zwei Pfosten, die abends mit den
+  Laternen angeht.
+
 ## Geräusche und Musik (seit Etappe 6e)
 Alle Geräusche sind Aufnahmen der Entwicklerin (Originale in „Game design/Sounds Cozy Bücherei“ bleiben
 unverändert). `tools/prepare_sounds.py` schneidet sie zurecht, entfernt Stille, blendet weich ein und aus,
@@ -1352,6 +1372,9 @@ schneller oder langsamer). So klingt nichts zweimal genau gleich. Fehlt eine Dat
   docs/ASSET_GUIDE.md, „Eigene Geräusche“); fehlt eine Datei, bleibt es still.
 - Grafikqualität Niedrig, Mittel (Standard) oder Hoch. Die Werte jeder Stufe stehen in
   `GameConfig.graphics_presets` (Schatten, Umgebungslicht, Nebel, Kantenglättung, Staub …).
+- **Bildstil (seit der Design-Runde vom 10.12.2026):** Weich (Standard: wie ein warmes, altes Foto einer Miniaturwelt – sanftes
+  Leuchten, leichte Unschärfe in der Ferne ab Grafikstufe Mittel, warme Bildecken, feine Körnung), Klar (ohne Filter) oder
+  Aquarell (der alte Malfilter). Testtaste F4 schaltet durch. Werte in GameConfig („Bildstil Weich“).
 - Sparsame Schatten für ruhige Leistung: Nur wichtige Lampen werfen Schatten.
   - Sonne: immer.
   - Steh- und Kugelleuchte: ab „Mittel“ (der Schirm der Stehlampe wirft den gemütlichen

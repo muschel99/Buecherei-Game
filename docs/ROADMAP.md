@@ -103,7 +103,7 @@ Kurz zusammengefasst, was seit Etappe 4f dazugekommen ist, wo es liegt und was n
   Frisuren, Bewegungen von Mixamo (Gehen, Stehen, Schaufenster, Hinsetzen, Sitzen), eigene
   Radfahr-Bewegung, Grüßen mit Lächeln und Nicken.
 - **Malfilter „Aquarell“:** das Spiel wie gemalt, mit feinen braunen Linien (Einstellung Grafik →
-  Malstil, Testtaste F4).
+  Malstil, Testtaste F4). Seit der Design-Runde (10.12.2026) ist der Bildstil „Weich“ Standard, Aquarell bleibt wählbar.
 - **Bildqualität:** ruhige Kanten (TAA auf Mittel/Hoch), keine Pixel an Fugen, Sichtfeld auch für sehr
   breite Bildschirme.
 - **Prüfwerkzeuge:** Testbilder (`tools/screenshots.sh`), Lochprüfung und Überschneidungsprüfung für
@@ -2039,8 +2039,8 @@ Seit dem 24.11.2026 „rückwärts“ (Wunsch der Entwicklerin): erst alles im f
 und Freischaltungen in der Story zum Schluss (Zettel 07).
 Wünsche aus der Testrunde: `.scratch/testrunde-8d/` (Garten-Umbau, Theke, Haltungen, Hauptmenü, Deko in der Gasse, Häuser und
 Bäume rund um den Garten).
-**Nächster Schritt:** Kleidung und Frisuren (`.scratch/outfits/spec.md`, Schritt 4e: Strickjacke als neue Schicht); offen aus der
-Testrunde nach Zettel 04: Zauber und Funke (Gespräch, sie ist sich noch nicht sicher); danach Möbel für Garten und Wohnhaus (Zettel 06).
+**Nächster Schritt:** offen aus der Testrunde nach Zettel 04: Zauber und Funke (Gespräch, sie ist sich noch nicht sicher); danach
+Möbel für Garten und Wohnhaus (Zettel 06); Kleidung: Schritt 5 (erstes Paket Männer, `.scratch/outfits/spec.md`).
 
 - [x] Mehr Draußen-Sachen (Zettel 01), in vier Runden – zusammen 41 neue Sachen:
   - [x] Runde 1 – Regale, Auslagen und Schilder: Bücherkisten (drei Obstkisten), Bücherkarren mit Speichenrädern,
@@ -2209,14 +2209,15 @@ Testrunde nach Zettel 04: Zauber und Funke (Gespräch, sie ist sich noch nicht s
         - [x] Latzhose: echte Träger – vorn angeknöpft, straff über die Mitte der Schulter, hinten am Bund
         - [x] Kleines: keine Haut mehr in den Achseln kräftiger Figuren, saubere Nähte an Taschen und Kragen, Loafer mit
           Riegel und Schlitz, das Riemchen der Mary Janes liegt glatt
-      - [ ] 4e – Strickjacke als neue Schicht · 4f – Passanten tragen die neuen Stücke
+      - [x] 4e – Strickjacke als neue Schicht · 4f – Passanten tragen die neuen Stücke (in der Design-Runde, 10.–11.12.2026)
     - [ ] 5 – erstes Paket Männer · 6 – Jacken, Mäntel, Kleider · 7 – Accessoires · 8 – stimmig zusammenwürfeln
-      („Looks“)
+      („Looks“; die Grundlage gibt es seit der Design-Runde: `data/looks/`)
 - [ ] Projekt Glasanbau (Story): reparieren lassen (kaputter Zustand vorher, Zettel 07)
 - [ ] Projekt Gasse und Torbogen (Story): aufräumen lassen → der Garten gehört zur Bücherei, gestalten, Gäste kommen hinein
   (Reihenfolge mit dem Glasanbau frei wählbar)
 - [ ] Projekt Holzhäuschen (Story): reparieren lassen → ein richtiges Zuhause einrichten
-- [ ] Viele Möbel für Garten und Wohnhaus; Zauber: Lichterketten, Laternen, Glühwürmchen, Nebel über dem Bach, Feentür
+- [ ] Viele Möbel für Garten und Wohnhaus; Zauber: Lichterketten (erste drei seit der Design-Runde), Laternen, Glühwürmchen
+  (im Garten seit der Oase), Nebel über dem Bach, Feentür
 
 ## Wetter und 20 Verbesserungen (Auftrag der Entwicklerin vom 09.12.2026)
 „Schaue dir jeden Aspekt des Spieles an und verbessere 20 Dinge.“ Beim Rundgang fiel auf: Das Wetter fehlte ganz (Etappe 11c,
@@ -2252,6 +2253,67 @@ berührt. Plan und Haken: `.scratch/wetter-und-mehr/plan.md`.
 - Musik bei Regen aus `music/rain`, sobald dort Stücke liegen; Regenrauschen kommt mit einer Aufnahme (Wunschliste ASSET_GUIDE)
 - [ ] Später: Schnee (Winter), Gewitter, Regenrinnen tropfen, Häuser als Spiegelbild in den Pfützen
 
+## Design-Runde: 22 Verbesserungen (Auftrag der Entwicklerin vom 10.12.2026)
+„Ich möchte, dass du nochmal 20 größere Verbesserungen machst, gerne mehr zum Design des Spieles.“ Dazu zwei eigene Wünsche:
+ein schönerer Filter statt Aquarell (muss nicht gezeichnet aussehen, muss zur Ästhetik passen) und ein schöneres Licht beim
+Platzieren von Möbeln – zusammen 22. Plan und Haken: `.scratch/design-runde/plan.md`.
+
+**Ihre Wünsche**
+- [x] 1 **Neuer Bildstil „Weich“** statt Aquarell: wie ein warmes, altes Foto einer Miniaturwelt – sanftes Leuchten um helle
+  Stellen, leichte Unschärfe in der Ferne (ab Grafikstufe Mittel), warme dunklere Bildecken, feine Körnung. Einstellung
+  „Bildstil“: Weich (Standard), Klar, Aquarell; Testtaste F4 schaltet durch
+- [x] 2 **Licht beim Platzieren:** Möbel zeigen sich echt – in ihren Farben und im Licht des Raums, mit einem feinen warmen
+  Rand, der langsam atmet; passt es nicht, wird die Vorschau sanft korallrot. Bücher als Bleistift-Skizze in Papierweiß statt
+  blau; die Hervorhebung im Gestaltungsmodus ist zarter
+
+**Licht und Himmel**
+- [x] 3 Bauschige Haufenwolken mit hellem Sonnenrand (abends golden)
+- [x] 4 Regenbogen nach manchen Schauern, wenn die Sonne wieder herauskommt; Leute sprechen ihn an (Merkmal `@regenbogen`);
+  F12 zeigt ihn
+- [x] 5 Spiegelungen: Pfützen und nasse Steine spiegeln Häuser und Laternen (Grafikstufe Mittel und Hoch), Fensterscheiben
+  den Himmel (am Rand stärker, wie echtes Glas)
+- [x] 6 Laternen gehen abends nacheinander an, wie bei einem Laternenanzünder, mit kurzem Flackern; das Licht in den Fenstern
+  geht Haus für Haus an
+
+**Straße und Häuser**
+- [x] 7 Kopfsteinpflaster wie von Hand verlegt: jeder Stein liegt etwas schief, Moos und Gras in den Fugen
+- [x] 8 Gehwege mit Leben: gesprungene Platten, Gras und winzige Blümchen in den Fugen
+- [x] 9 Dächer mit Moos (mehr auf der Schattenseite), hellen Flechten und unterschiedlich getönten Ziegeln
+- [x] 10 Wäscheleinen über den Gassen (Schlaufe über zwei Rollen, Holzklammern), die Wäsche flattert im Wind
+- [x] 11 An den Haustüren: Hausnummern aus Messing, Fußmatten aus Kokos mit Motiv, morgens Milchflaschen (Blumentöpfe gab es schon)
+
+**Innenraum und Bücher**
+- [x] 12 Sechs neue Tapeten und Böden: Blümchentapete, Damasttapete Salbei und Bordeaux, Rankentapete, Fischgrätparkett, Terrazzo
+- [x] 13 Bücher: Goldprägung, die im Regal im Licht aufblitzt; klassische Rücken wie alte gebundene Bände (Bünde, Goldlinien,
+  Ornament, dunkles Titelschild); abgegriffene Kanten, alte Bücher mit leicht vergilbtem Papier
+
+**Himmel und Leben**
+- [x] 14 Milchstraße und funkelnde Sterne am Nachthimmel
+- [x] 15 Vogelschwärme ziehen über den Himmel, im Herbst Zugvögel (Gänse) in V-Form
+- [x] 16 Kreidebilder auf dem Gehweg (Himmel und Hölle, Sonne, Blumen, Haus, Katze, Regenbogen, Herzen und Sterne, Schnecke);
+  Regen wäscht sie langsam weg, morgens wird neu gemalt. Eigene Bilder: `assets/textures/chalk/`
+
+**Figuren**
+- [x] 17 Strickjacke als neue Schicht (Schritt 4e der Kleidung): offen, V-Ausschnitt, Holzknöpfe, Taschen mit gesticktem
+  Blümchen, Zopf- oder Rippenmuster
+- [x] 18 Passanten tragen alle Kleider, Frisuren und Muster in stimmigen Looks (Schritt 4f): Landliebe, Dark Academia, Café und
+  Alltag, Herbst und Strick, Sommerleicht (Datenblätter `data/looks/`) – passende Farben, höchstens ein lautes Muster, bei
+  Regen öfter Stiefel und kein Sonnenhut
+
+**Oberflächen**
+- [x] 19 Gestaltungsmodus im Bilderbuch-Stil: Holzbrett mit Papierkärtchen und Messingnägeln, Filter als Papierzettel
+- [x] 20 Geld, Uhr und Wetter auf einem hängenden Holzschild (schwingt, wenn Geld dazukommt); Meldungen als kleine Zettel
+
+**Garten und Zauber**
+- [x] 21 Lichterketten: an der Wand (Messinghäkchen, Batteriekästchen), im Glas (Kupferdraht, Korken) und draußen zwischen
+  zwei Pfosten (mit Solarmodul, geht abends mit den Laternen an)
+- [x] 22 Der Bach im Garten glitzert in der Sonne; Seerosen (Blüten im Sommer, im Herbst nur noch einzelne) und Libellen an
+  sonnigen Tagen (stehen in der Luft, schießen weiter, setzen sich auf die Seerosenblätter)
+
+- Beim Prüfen gesehen (gab es schon vorher, nur mit anderen Zufallszahlen): Ganz selten drängeln sich zwei Gäste an der
+  Büchereitür (`street_life_check` mit `--seed=2`) – vormerken für den Verkehr der Gäste
+- [ ] Später: mehr Lichterketten (Girlanden, Lampions), Nebel über dem Bach am Abend, Libellen auch im Park
+
 ## Etappe 9 – Café
 - Café-Module an der Theke anbauen (die Theke ist seit Etappe 4a dafür vorbereitet)
 
@@ -2271,7 +2333,8 @@ berührt. Plan und Haken: `.scratch/wetter-und-mehr/plan.md`.
   Fahrräder)
 
 ## Etappe 11c – Wetter (Wunsch der Entwicklerin seit Etappe 6h)
-- [x] Regen, Wolken, Wind und Nebel: erledigt am 09.12.2026 (siehe „Wetter und 20 Verbesserungen“) · [ ] Schnee, Gewitter
+- [x] Regen, Wolken, Wind und Nebel: erledigt am 09.12.2026 (siehe „Wetter und 20 Verbesserungen“) · [x] Regenbogen
+  (Design-Runde, 10.12.2026) · [ ] Schnee, Gewitter
 - Regen (Pfützen, nasse Straße, Tropfen an Markisen, Schirme der Passanten), Wind (Bäume, Markisen, Blätter,
   Fahnen), Wolken (Himmel und Licht), Schnee (liegt auf Dächern, Fensterbänken und Gehwegen)
 - Passend zu Jahreszeit und Tageszeit (baut auf Etappe 7 – Tagesablauf – und 11 – Tageszeit-Licht – auf);

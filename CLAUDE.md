@@ -165,7 +165,8 @@ screenshots/         Testbilder (nicht in Git)
   Briefkasten/Telefonzelle/Straßenuhr/Mülleimer `build_storybook_street_furniture.py`,
   Lieferkartons `build_storybook_boxes.py`, Garten `build_storybook_backyard.py`, Holzhäuschen `build_storybook_cottage.py`,
   Glasanbau `build_storybook_conservatory.py`, Torbogen mit Gartentor in der Gasse `build_storybook_alley_gate.py`,
-  Park hinter dem Torhaus `build_storybook_park.py` (Plätze: `GameConfig.street_parks`).
+  Park hinter dem Torhaus `build_storybook_park.py` (Plätze: `GameConfig.street_parks`), Seerosen und Libelle am Bach
+  `build_storybook_pond.py`.
 - **Neu gebaute .glb:** Die Scripts schreiben die `.glb.import` ohne die bisherige `uid=` – alte Zeile aus Git zurückholen
   (`git show HEAD:<datei>.import`), dann `godot --headless --path . --import`.
 - **Pflanzen** nie ins Haus-Modell (Pflanzplätze `PlantSpot_…`, gesetzt von `Greenery`), außer Efeu an Wänden.
@@ -179,10 +180,10 @@ screenshots/         Testbilder (nicht in Git)
   (Erscheinen/Verschwinden im Blickfeld 0, overlap/stall möglichst 0; Optionen u. a. `--visitors=<n>`, `--hour=<h>
   --run_clock`, `--cats`, `--wishes`).
 - Testbilder: `tools/screenshots.sh <gruppe>` (`--list`, `--only=`, `--cam=x,y,z:tx,ty,tz`, `--time=<h>`, `--tag=`,
-  `--scene=res://…`, `--ui=…`).
+  `--scene=res://…`, `--ui=…`, `--weather=`, `--season=`).
 - Probe-Szenen in `scenes/tools/` (Start und Optionen stehen oben im jeweiligen Script): `wardrobe_probe` (alle
   Kleidungsstücke an allen Figuren), `pose_probe` (Haltungen der Figuren, `-- hand|drink|eat|bag …`), `furniture_probe`,
-  `catalog_showroom`, `vehicle_showroom`, `desk_probe`, `serve_probe` (echte Gäste an der Theke bedienen, ohne Bilder), `talk_probe`, `title_probe`, `ui_probe`, `startup_probe`, `facade_probe`, `make_signs`.
+  `catalog_showroom`, `vehicle_showroom`, `desk_probe`, `serve_probe` (echte Gäste an der Theke bedienen, ohne Bilder), `talk_probe`, `title_probe`, `ui_probe`, `startup_probe`, `facade_probe`, `make_signs`, `make_chalk` (Kreidebilder).
 - Draufsicht und Sichtprüfung der Straßenenden: `python3 tools/plan_check.py plan|bound|gate|unseen`.
 
 ## Agent skills

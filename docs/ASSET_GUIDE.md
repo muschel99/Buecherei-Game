@@ -254,9 +254,9 @@ So nutzt du eine eigene Textur:
 4. Ein vorhandenes Datenblatt in `data/surfaces/` duplizieren, Id und Namen ändern und
    bei **Material** dein neues Material hineinziehen. Fertig.
 
-Die Platzhalter-Muster (Dielen, Schachbrett, Streifen, Kassetten) kommen aus dem Shader
-`assets/shaders/surface_pattern.gdshader`. Bei diesen Materialien kannst du im Inspektor unter
-**Shader Parameters** Farben, Muster und Größe verändern.
+Die Muster (Dielen, Schachbrett, Streifen, Kassetten, seit der Design-Runde auch Blümchen, Damast, Ranken, Fischgrät und
+Terrazzo) kommen aus dem Shader `assets/shaders/surface_pattern.gdshader`. Bei diesen Materialien kannst du im Inspektor unter
+**Shader Parameters** Farben, Muster und Größe verändern (Blüten, Beeren und Steinsplitter in **Accent Color**).
 
 ## Bücher und Genres
 
@@ -1083,7 +1083,7 @@ Gesicht: `chibi_face.py`).
   mit dem Netz „<id>_<figur>“). Die Figur lädt nur, was sie trägt, und hängt es an ihr Skelett.
   Was sie trägt, steht im Inspektor unter **Kleidung → Outfit**: eine Liste aus Stück (die id, also
   der Name des Datenblatts ohne .tres) und Farbe – mit **Add Key/Value Pair** ein Stück dazunehmen.
-  Je Platz am Körper (Frisur, Oberteil, Unterteil, Schuhe, Hut) gilt ein Stück. Heute gibt es: `tshirt`,
+  Je Platz am Körper (Frisur, Oberteil, Unterteil, Schuhe, Hut, seit Schritt 4e auch Jacke) gilt ein Stück. Heute gibt es: `tshirt`,
   `sweater`, `trousers`, `skirt`, `shoes` (mit heller Sohle), `hair_bob` (Bob mit Seitenscheitel), `hair_bun`
   (Dutt: bei Frauen ein großer gedrehter Knoten im Nacken, bei Männern ein kleiner oben am Hinterkopf), `hair_pigtails`
   (Zöpfchen mit Schleifen, nur Frauen), `hair_short` (Kurzhaar, nur Männer); seit Schritt 2 (Violettas Gärtner-Outfit)
@@ -1093,7 +1093,9 @@ Gesicht: `chibi_face.py`).
   Frauen), `hat_sun` (Sonnenhut mit breiter Krempe und Band; passt über Bob, geflochtene Zöpfe,
   lang gewellt und Kurzhaar, nicht über Dutt, Zöpfchen, halboffen und Messy Bun); seit Schritt 4d `hair_long_wavy`
   (lang gewellt), `hair_half_up` (halboffen mit Schleife), `hair_messy_bun` (Messy Bun mit Haargummi und losen
-  Strähnen), alle nur Frauen. Augenbrauen über **Brow Color** passend zum Haar.
+  Strähnen), alle nur Frauen. Seit Schritt 4e (Design-Runde) `cardigan` (Strickjacke: offen, V-Ausschnitt, Holzknöpfe,
+  Taschen mit gesticktem Blümchen; Platz „Jacke“ über dem Oberteil, dessen Ärmel sie ausblendet – **Hides Top Sleeves**; nicht
+  über Pullover, Puffärmel-Bluse und Latzhose – **Not With**). Augenbrauen über **Brow Color** passend zum Haar.
   Die Farbe aus dem Outfit gilt für den Stoff; Knöpfe, Bänder, Socken und Schnürsenkel haben eine
   feste Farbe (in der .glb als Farbe je Ecke: Deckkraft 0 = feste Farbe, 0,25 = Metall). Stiefel
   können im Datenblatt eine eigene Sohlenfarbe und -höhe haben. Im Code: `wear(id, farbe)`, `take_off(platz)`, `worn(platz)`; die alten Abkürzungen
@@ -1190,6 +1192,17 @@ Gesicht: `chibi_face.py`).
   `GameConfig.passerby_scenes`). Jeder Passant bekommt zufällig Körper, Haut, Augen, Frisur,
   Kleidung und Farben und bewegt sich mit den Mixamo-Animationen (siehe unten). Die alten
   Platzhalter: `res://scenes/street_life/passerby.tscn` wieder in die Liste schreiben.
+- **Looks der Passanten (seit der Design-Runde, Schritt 4f von `.scratch/outfits`):** Jeder Passant würfelt zuerst einen Look,
+  dann die Stücke daraus. Ein Look ist ein Datenblatt `data/looks/<id>.tres` (`OutfitLook`; heute: Landliebe, Dark Academia,
+  Café und Alltag, Herbst und Strick, Sommerleicht). Im Inspektor: **Weight Female/Male** (wie oft bei Frauen/Männern),
+  **Season Weights** (z. B. `autumn` → 1,8 = im Herbst öfter), je Platz die Stücke mit Gewicht (**Hair**, **Tops**,
+  **Bottoms**, **Shoes**, **Jackets**, **Hats**: größere Zahl = öfter), **Jacket Share**/**Hat Share** (wie oft Strickjacke
+  bzw. Hut), Farben je Platz (**Top Colors** …) und Muster (**Pattern Share**, **Pattern Ids**). Neuer Look = ein Datenblatt
+  duplizieren und ändern, kein Code. Regeln stehen in den Datenblättern der Stücke: **Only With** (nur zusammen mit diesen
+  Stücken – die Latzhose nur mit Stiefeln, der Sonnenhut nur über Frisuren, die darunter passen), **Not With**, **Rain Proof**
+  (bei Regen öfter, z. B. Stiefel), **Fair Weather** (nie bei Regen, z. B. Sonnenhut). Ober-, Unterteil und Jacke haben nie
+  dieselbe Farbe, laute Muster (Karo, Streifen, Blümchen, Flicken) höchstens eins. `GameConfig.passerby_looks = false` schaltet
+  zurück auf die einfache Zufallsmischung.
 - **Mimik der Passanten (seit Etappe 5c):** Grundausdruck neutral mit offenen Augen (so läuft
   und fährt man). Die Augen schauen hin und her, ab und zu wechselt der Ausdruck kurz (vor dem
   Schaufenster öfter: begeistert, verliebt, nachdenklich …). Kommt die Spielfigur näher (bis 6 m,
@@ -1513,3 +1526,23 @@ Beim Gestalten erscheint statt des Punkts ein Farbroller (Wand), ein eingerollte
 Zum Austauschen: eigenes Bild (.png oder .svg, ca. 64 × 64 Pixel) in den Ordner kopieren, dann
 `scenes/ui/hud.tscn` öffnen, den obersten Knoten `HUD` anklicken und im Inspektor bei
 **Paint Roller Icon**, **Carpet Icon** bzw. **Ceiling Icon** dein Bild hineinziehen.
+
+## Neu aus der Design-Runde (10.12.2026): was du anpassen und austauschen kannst
+- **Bildstil „Weich“:** alle Werte in GameConfig im Abschnitt „Bildstil Weich“ (`soft_vignette` = dunklere Bildecken,
+  `soft_grain` = Körnung, `soft_warmth` = Wärme, `soft_glow_intensity` = Leuchten um helle Stellen …). Der Filter selbst:
+  `assets/shaders/soft/soft_look.glsl` (mit `scripts/rendering/soft_look_effect.gd`).
+- **Kreidebilder:** `assets/textures/chalk/<name>.png` (Kreide auf durchsichtigem Grund). Eigene Zeichnung einfach unter
+  einem Namen dort ablegen und in `GameConfig.chalk_drawings` mit ihrer Größe auf dem Boden eintragen (Breite × Länge in m).
+  Das Werkzeug `scenes/tools/make_chalk.tscn` zeichnet die mitgelieferten Bilder und überschreibt vorhandene nie (nur mit
+  `--reset`).
+- **Seerosen und Libelle:** `assets/models/world/water_lily_pad.glb`, `water_lily_flower.glb`, `dragonfly.glb`, gebaut von
+  `tools/blender/build_storybook_pond.py` (Quelle `assets/models/source/world/storybook_pond.blend`). Eigenes Modell unter
+  demselben Namen speichern: Seerosen mit dem Ursprung auf dem Wasserspiegel, die Libelle mit der Brust im Ursprung und dem Kopf
+  nach vorn (Spiel −z); ihre Flügel schwirren, wenn ihre Teile „Flügel“ im Namen tragen (eine Seite mit „links“). Das Bau-Script
+  lässt eine von dir bearbeitete .blend und eigene .glb stehen (nur `--force` baut neu). Plätze der Seerosen:
+  `GameConfig.stream_lily_spots`; Libellen: `GameConfig.dragonfly_…` (Anzahl, Uhrzeit, Tempo, Höhe).
+- **Lichterketten:** ganz normale Möbel (`fairy_lights_wall`, `fairy_jar`, `out_festoon`; Bau mit
+  `tools/build_furniture.sh fairy_lights_wall fairy_jar out_festoon`). Ein Licht, das abends mit den Laternen angeht: beim
+  Licht-Knoten des Möbels (`LightSource`) im Inspektor **Follows Dusk** anhaken.
+- **Wäscheleinen und Fußmatten:** Wo die Leinen hängen, steht in `GameConfig.washing_lines`; wie viele Türen eine Fußmatte
+  haben, in `GameConfig.doormat_share`.

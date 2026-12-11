@@ -239,10 +239,20 @@ Später möglich: Zöpfe, Pferdeschwänze und Schals schwingen beim Gehen mit.
     rundum um einen festen Halbmesser gewachsen (jede Ecke ein Kreisbogen), im echten Seitenverhältnis gebaut, 16 Punkte (mehr
     an den Rundungen). Die Rille in breiten Strähnen (`lobes`) ist weg, Spitzen werden nie flacher als schmaler. Alle Frisuren
     sparen jetzt gerade Stücke ein (`lean`): ungefähr so viele Dreiecke wie vorher.
-- **Nächster Schritt:** 4e – Strickjacke als neue Schicht (offen über T-Shirt, Bluse oder Rollkragen). Danach 4f – Passanten
-  tragen die neuen Stücke. Dabei beachten:
-  - Unter langen Hosen ist das ganze Bein in Hosenfarbe gemalt (`ClothingData.Legs.LONG`). Die Latzhose endet weiter oben: Mit
-    flachen Schuhen sähe man unter dem Umschlag ein Bein in Hosenfarbe (Violettas Stiefel verdecken es) – Farbe nur bis zum Saum.
+  - **4e erledigt (10.–11.12.2026, Design-Runde „22 Verbesserungen“) – Strickjacke:** `cardigan` – offen, V-Ausschnitt,
+    Holzknöpfe, aufgesetzte Taschen mit gestickten Blümchen, Bündchen und Saumband, Zopfmuster möglich. Neue Schicht
+    `ClothingData.Slot.JACKET`; `hides_top_sleeves` blendet die Ärmel des Oberteils darunter aus (Shader `hide_sleeves`),
+    `not_with` verhindert, was durchstoßen würde (Pullover, Puffärmel-Bluse, Latzhose).
+  - **4f erledigt (11.12.2026, Design-Runde) – Passanten tragen alles:** Looks als Datenblätter `data/looks/<id>.tres`
+    (`OutfitLook`): Landliebe (Cottagecore), Dark Academia, Café und Alltag, Herbst und Strick, Sommerleicht – je Look Stücke
+    mit Gewicht, Farben je Platz, Muster, wie oft Strickjacke und Sonnenhut; Gewicht für Frauen/Männer und je Jahreszeit.
+    Regeln: `only_with` (Latzhose nur mit Stiefeln – so sieht man nie Bein in Hosenfarbe unter dem Umschlag; Sonnenhut nur über
+    Frisuren, die darunter passen), `not_with` in beide Richtungen, Ober-, Unterteil und Jacke nie in derselben Farbe, höchstens
+    ein lautes Muster (Karo, Streifen, Blümchen, Flicken). Bei Regen öfter Stiefel (`rain_proof`), kein Sonnenhut
+    (`fair_weather`) – nur bei Passanten ohne festes Geschlecht; Stammgäste und Story-Figuren behalten ihr Outfit. Kleider laden
+    beim Start im Hintergrund (`Wardrobe.warm_up`). `GameConfig.passerby_looks = false` schaltet zurück auf die Grundstücke.
+- **Nächster Schritt:** offen – nächstes Paket (z. B. mehr Stücke für Männer, Wintersachen) nach Wunsch der Entwicklerin.
+  Weiter beachten:
   - Ganz aus der Nähe bleibt bei kräftigen Figuren in heller Bluse ein winziger dunkler Keil vorn in der Achsel: Haut, die im
     Grundmodell über der Grenze `TOP_EDGE` liegt (die Arme sind dort waagerecht). Lösung später: eigene Kennung „Arm“ im
     Körpernetz statt Höhe.
