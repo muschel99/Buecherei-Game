@@ -58,7 +58,7 @@
 | 10b | Fahrzeuge neu modellieren (vorgemerkt)   | offen         |
 | 11  | Atmosphäre (Tageszeit-Licht; Musik und Geräusche seit 6e) | offen |
 | 11b | Geräuschkulisse für die Straße – in 6e erledigt | fertig |
-| 11c | Wetter (Regen, Wind, Wolken, Schnee – passend zu Jahreszeit und Tageszeit) | in Arbeit (Regen, Wolken, Wind, Nebel fertig; Schnee offen) |
+| 11c | Wetter (Regen, Wind, Wolken, Schnee – passend zu Jahreszeit und Tageszeit) | in Arbeit (Regen, Wolken, Wind, Nebel, Regenbogen fertig; Schnee offen) |
 | 12  | Story und Spiegel                        | offen         |
 | 13  | Gasse, Fassade und Jahreszeiten          | offen         |
 | 14  | Feinschliff                              | offen         |
