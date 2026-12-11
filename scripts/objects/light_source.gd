@@ -41,6 +41,12 @@ enum ShadowImportance {
 ## GameConfig.light_loop_volume_db.
 @export var loop_sound: String = ""
 
+## Geht mit den Straßenlaternen an und aus (seit der Design-Runde „22 Verbesserungen“: Lichterkette draußen) – abends von selbst
+## an, morgens aus; mit E lässt sie sich trotzdem schalten. Schaltet DayCycle (Gruppe DUSK_GROUP).
+@export var follows_dusk := false
+## Gruppe der Lichtquellen, die DayCycle mit den Laternen schaltet
+const DUSK_GROUP := &"dusk_lights"
+
 ## Wie wichtig die Schatten dieser Lampe sind (Schatten kosten viel Rechenleistung).
 ## Lichter, die in der Szene ohne Schatten angelegt sind (Kerzen), bleiben immer ohne.
 @export var shadow_importance: ShadowImportance = ShadowImportance.IMPORTANT
@@ -120,6 +126,11 @@ func _ready() -> void:
 	_flicker_phase = randf() * TAU
 	if not loop_sound.is_empty():
 		_sound = Audio.loop_at(self, loop_sound, GameConfig.light_loop_volume_db, 9.0)
+	if follows_dusk:
+		add_to_group(DUSK_GROUP)
+		# neu aufgestellt: gleich so wie die Laternen (vor dem ersten Schalten bleibt es, wie es ist)
+		if DayCycle.dusk_lit >= 0:
+			is_on = DayCycle.dusk_lit == 1
 	_apply_state(false)
 	_apply_shadow_quality()
 	Settings.setting_changed.connect(_on_setting_changed)

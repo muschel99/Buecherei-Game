@@ -25,6 +25,9 @@ var environment: Environment
 var _sky_material: ShaderMaterial
 var _cloud_offset := Vector2.ZERO
 var _lanterns_lit := -1
+## Wie die Laternen gerade geschaltet sind (1 an, 0 aus, -1 noch nie) – für Lichter, die mit ihnen gehen (LightSource.follows_dusk,
+## seit der Design-Runde „22 Verbesserungen“: Lichterkette draußen)
+static var dusk_lit := -1
 var _gloomy_lanterns := false
 var _sky_reflect := Color(-1, -1, -1)
 var _night_cover := 0.0
@@ -33,6 +36,8 @@ var _player: Node3D
 
 func setup(main_node: Node3D, sun_light: DirectionalLight3D, fill_light: DirectionalLight3D, env: Environment) -> void:
 	main = main_node
+	# neue Spielszene (z. B. nach dem Hauptmenü): Laternen gelten wieder als noch nie geschaltet
+	dusk_lit = -1
 	sun = sun_light
 	sky_fill = fill_light
 	environment = env
@@ -42,6 +47,10 @@ func setup(main_node: Node3D, sun_light: DirectionalLight3D, fill_light: Directi
 	_sky_material.set_shader_parameter("star_brightness", GameConfig.star_brightness)
 	_sky_material.set_shader_parameter("shooting_period", GameConfig.shooting_star_period)
 	_sky_material.set_shader_parameter("shooting_chance", GameConfig.shooting_star_chance)
+	_sky_material.set_shader_parameter("cloud_puff", GameConfig.sky_cloud_puff)
+	_sky_material.set_shader_parameter("cloud_rim", GameConfig.sky_cloud_rim)
+	_sky_material.set_shader_parameter("milky_way", GameConfig.sky_milky_way)
+	_sky_material.set_shader_parameter("moon_halo", GameConfig.sky_moon_halo)
 	RenderingServer.global_shader_parameter_set(&"night_glow_boost", GameConfig.night_glow_boost)
 	var sky := Sky.new()
 	sky.sky_material = _sky_material
@@ -83,6 +92,13 @@ func apply(delta: float) -> void:
 	# Ein Licht für beide: tags die Sonne, nachts der Mond (am Horizont jeweils auf fast 0 – kein Sprung)
 	var sun_strength := smoothstep(0.0, 9.0, sun_el)
 	var moon_strength := smoothstep(0.0, 9.0, moon_el)
+	# Sonnenglitzer auf dem Bach (seit der Design-Runde „22 Verbesserungen“, stream_water.gdshader): Richtung zur Sonne und
+	# Stärke – nachts, bei Regen, Nebel und dichten Wolken keins
+	var glint := sun_strength * smoothstep(2.0, 14.0, sun_el)
+	if GameConfig.weather_enabled:
+		glint *= (1.0 - clampf(Weather.rain * 3.0, 0.0, 1.0)) * (1.0 - smoothstep(0.55, 0.95, Weather.cover)) \
+			* (1.0 - clampf(Weather.fog * 1.5, 0.0, 1.0))
+	RenderingServer.global_shader_parameter_set(&"sun_glint", Vector4(to_sun.x, to_sun.y, to_sun.z, glint * GameConfig.stream_glint))
 	if sun_el > 0.0:
 		_point_light(to_sun)
 		sun.light_color = v.sun_color
@@ -121,6 +137,9 @@ func apply(delta: float) -> void:
 	m.set_shader_parameter("cloud_darkness", maxf(Weather.rain * GameConfig.weather_rain_darkness,
 		0.3 * smoothstep(0.6, 1.0, Weather.cover)))
 	m.set_shader_parameter("cloud_offset", _cloud_offset)
+	# Regenbogen nach manchen Schauern (Weather.rainbow), nur wenn die Sonne über dem Horizont steht
+	var bow := Weather.rainbow if GameConfig.weather_enabled else 0.0
+	m.set_shader_parameter("rainbow", bow * smoothstep(1.0, 6.0, sun_el) * GameConfig.sky_rainbow_strength)
 	m.set_shader_parameter("cloud_lit", v.cloud_lit)
 	m.set_shader_parameter("cloud_shade", v.cloud_shade)
 	# Laternen: abends an, morgens aus – an trüben Nachmittagen schon früher (mit etwas Abstand, damit sie nicht flackern)
@@ -131,9 +150,14 @@ func apply(delta: float) -> void:
 		_gloomy_lanterns = gloom > 0.6 and hour >= 15.5
 	var lit := 1 if GameClock.is_between(GameConfig.lanterns_on_hour, GameConfig.lanterns_off_hour) or _gloomy_lanterns else 0
 	if lit != _lanterns_lit:
+		# nacheinander (wie ein Laternenanzünder), nur beim allerersten Mal alle sofort
+		var wave := _lanterns_lit != -1
 		_lanterns_lit = lit
 		if main.has_method("set_street_lanterns"):
-			main.call("set_street_lanterns", lit == 1)
+			main.call("set_street_lanterns", lit == 1, wave)
+		dusk_lit = lit
+		for node: Node in get_tree().get_nodes_in_group(LightSource.DUSK_GROUP):
+			(node as LightSource).set_on(lit == 1)
 	_update_window_light(float(v.window_light))
 	# Nacht (seit Testrunde 7b): Licht nur in manchen Fenstern, Tusche des Malfilters nachtblau
 	var dark := clampf(1.0 - float(v.window_light), 0.0, 1.0)

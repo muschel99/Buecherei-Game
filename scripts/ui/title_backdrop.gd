@@ -56,6 +56,7 @@ const SUN_FROM := Vector3(-7.0, 5.5, 8.0)
 @onready var _sun: DirectionalLight3D = $Sun
 var _time := 0.0
 var _paint := PaintFilterEffect.new()
+var _soft := SoftLookEffect.new()
 ## Die kleine Welt liegt weit weg vom Ursprung (seit der großen Überarbeitung): dort ist im Spiel der Laden, in dem sich
 ## im Herbst kein Laub färbt (season_inside) – so wird der Baum im Hauptmenü herbstlich wie draußen.
 const WORLD_OFFSET := Vector3(400.0, 0.0, 400.0)
@@ -84,13 +85,12 @@ func _ready() -> void:
 	if not as_picture:
 		_add_flying_books()
 		_add_pages()
-	# Malstil und Grafikstufe wie im Spiel
+	# Bildstil und Grafikstufe wie im Spiel
 	var compositor := Compositor.new()
-	compositor.compositor_effects = [_paint]
+	compositor.compositor_effects = [_paint, _soft]
 	_environment.compositor = compositor
 	var preset := Settings.get_graphics_preset()
-	_paint.apply_config(preset)
-	_paint.enabled = int(Settings.get_value("graphics/paint_style")) == 1
+	ImageStyle.apply_filters(_paint, _soft, preset)
 	_environment.environment.ssao_enabled = bool(preset.get("ssao", true))
 	_sun.shadow_enabled = true
 	# Farbabstimmung wie im Spiel (CozyGrade)

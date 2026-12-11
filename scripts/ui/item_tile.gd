@@ -13,6 +13,8 @@ signal variant_chosen(variant: String)
 const TEXT_COLOR := Color(1.0, 0.96, 0.88)
 const KEY_COLOR := Color(0.96, 0.78, 0.48)
 const DOT_SIZE := 18.0
+## Rahmen der gewählten Papierkarte (use_paper_card)
+const PAPER_CHOSEN := Color(0.84, 0.52, 0.18)
 
 ## Das Datenblatt (FurnitureData oder SurfaceData).
 var item: Resource
@@ -33,6 +35,9 @@ var _show_dots := false
 var ring_color := KEY_COLOR
 ## Farbe der Zahl oben rechts, wenn set_badge ohne eigene Farbe aufgerufen wird
 var _badge_default_color := KEY_COLOR
+## Als Papierkarte gezeichnet (use_paper_card)? Dann die Form des Rands (gleiche Zahl = gleiche Karte).
+var _paper := false
+var _paper_seed := 0
 
 
 ## tile_size: Größe der Kachel; with_dots: Farbtupfer zum Wählen (Shop).
@@ -225,6 +230,39 @@ func apply_style(style: TabletAppStyle) -> void:
 	ring_color = style.accent
 	for dot in _dot_buttons.values():
 		dot.queue_redraw()
+
+
+## Bilderbuch-Look (seit der Design-Runde „22 Verbesserungen“, Leiste im Gestaltungsmodus): eine Papierkarte mit kleinem
+## Messingstift, unter der Maus und gewählt etwas angehoben (größerer Schatten), gewählt mit einem Rahmen in Bernstein.
+## card_seed: Form des Rands. Der Shop bleibt bei apply_style.
+func use_paper_card(card_seed: int) -> void:
+	_paper = true
+	_paper_seed = card_seed
+	var empty := StyleBoxEmpty.new()
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		add_theme_stylebox_override(state, empty)
+	(_stage as _Stage).tint = Color(0.35, 0.22, 0.1, 0.07)
+	_stage.queue_redraw()
+	var badge_box := _badge.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
+	badge_box.bg_color = Color(StorybookUI.INK, 0.86)
+	_badge.add_theme_stylebox_override("panel", badge_box)
+	_badge_default_color = StorybookUI.PAPER
+	_badge_label.add_theme_color_override("font_color", _badge_default_color)
+	ring_color = PAPER_CHOSEN
+	queue_redraw()
+
+
+func _draw() -> void:
+	if not _paper:
+		return
+	var lifted := button_pressed or is_hovered()
+	var rect := Rect2(Vector2(4.0, 3.0), size - Vector2(8.0, 10.0))
+	var tint := StorybookUI.PAPER if lifted else StorybookUI.PAPER.lerp(StorybookUI.PAPER_SHADE, 0.3)
+	StorybookUI.paper(self, rect, 7.0, _paper_seed, 5.0 if lifted else 2.0, tint, 0.6 if disabled else 1.0)
+	if button_pressed:
+		var frame := SoftShapes.rounded_all(rect.grow(-2.5), 5.0, 0.5, _paper_seed + 11)
+		draw_polyline(SoftShapes.closed(frame), PAPER_CHOSEN, 2.6, true)
+	StorybookUI.nail(self, Vector2(size.x * 0.5, 8.5), 2.6)
 
 
 ## Ausgegraut (z. B. Oberfläche gehört mir schon), bleibt sichtbar.

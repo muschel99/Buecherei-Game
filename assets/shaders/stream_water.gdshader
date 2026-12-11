@@ -6,6 +6,9 @@ render_mode blend_mix, cull_back, depth_draw_never, specular_schlick_ggx;
 // Bachs (Texturkoordinaten vom Bau-Script: x = Weg in Fließrichtung, y = quer, in m), schneller in der Mitte als am Rand; am Grund
 // tanzen Lichtkringel; am flachen Ufer ein Hauch Schaum. Neigung aus Nachbarwerten des Rauschens (keine Bildschirm-Ableitungen –
 // die gäben Treppchen); in der Ferne werden die Wellen ruhiger (kein Flimmern).
+// Seit der Design-Runde „22 Verbesserungen“: Sonnenglitzer – winzige Wellenfacetten (Zellen, die sich auf den Wellen wiegen)
+// spiegeln die Sonne kurz zur Kamera. Richtung und Stärke setzt DayCycle (sun_glint, w = 0 nachts, bei Regen,
+// Nebel, dichten Wolken); in der Ferne und am flachen Rand keins.
 
 uniform vec4 shallow_color : source_color = vec4(0.3, 0.55, 0.62, 1.0);
 uniform vec4 deep_color : source_color = vec4(0.08, 0.27, 0.4, 1.0);
@@ -22,6 +25,12 @@ uniform float fade_distance = 18.0;
 uniform float caustics = 0.35;
 uniform float foam = 0.35;
 uniform float roughness_value : hint_range(0.0, 1.0) = 0.04;
+
+// Funken: Größe der Facetten (je m), wie scharf sie spiegeln, wie hell
+uniform float glint_cells = 42.0;
+uniform float glint_sharpness = 420.0;
+uniform float glint_strength = 6.0;
+global uniform vec4 sun_glint;
 
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
@@ -125,6 +134,24 @@ void fragment() {
 	// Licht: die Wasserfarbe wird beleuchtet (ALBEDO), der Grund kommt schon beleuchtet aus dem Bild (EMISSION)
 	ALBEDO = mix(water * a, vec3(0.95), froth);
 	EMISSION = bed * tint.rgb * (1.0 - a) * (1.0 - froth);
+	// Sonnenglitzer: je Zelle eine Facette, die sich wiegt; spiegelt sie die Sonne zur Kamera, blitzt sie
+	if (sun_glint.w > 0.001) {
+		float near = 1.0 - smoothstep(fade_distance * 0.25, fade_distance * 0.6, dist);
+		// Zellen in der Welt (nicht in den Texturkoordinaten des Bands – die sind an manchen Stellen verzerrt und gäben Striche);
+		// Nummern klein halten, das Zufalls-Rauschen gibt bei großen Zahlen Streifen
+		vec2 q = world_pos.xz * glint_cells;
+		vec2 cell = mod(floor(q), vec2(241.0));
+		vec2 h2 = vec2(hash(cell), hash(cell + 17.31));
+		vec2 tilt = vec2(sin(t * (1.3 + h2.x * 1.4) + h2.y * 6.2831), cos(t * (1.1 + h2.y * 1.6) + h2.x * 6.2831)) * 0.22;
+		// rund in der Zelle (kein Kästchen): zum Rand hin dunkler
+		float round_spot = 1.0 - smoothstep(0.12, 0.34, length(fract(q) - 0.5));
+		vec3 n_world = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+		vec3 n_facet = normalize(n_world + vec3(tilt.x, 0.0, tilt.y));
+		vec3 to_cam = normalize(CAMERA_POSITION_WORLD - world_pos);
+		float s = max(dot(reflect(-to_cam, n_facet), normalize(sun_glint.xyz)), 0.0);
+		float glint = pow(s, glint_sharpness) * glint_strength * sun_glint.w * near * round_spot;
+		EMISSION += vec3(1.0, 0.95, 0.84) * glint * (1.0 - froth) * smoothstep(0.02, 0.06, depth);
+	}
 	ALPHA = 1.0;
 	ROUGHNESS = roughness_value;
 	METALLIC = 0.0;

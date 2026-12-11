@@ -1,22 +1,14 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/notice.gd" id="1_notice"]
+[ext_resource type="Script" path="res://scripts/ui/paper_panel.gd" id="2_paper"]
+[ext_resource type="FontFile" path="res://assets/ui/fonts/PatrickHand-Regular.woff2" id="3_hand"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_notice"]
-content_margin_left = 18.0
-content_margin_top = 8.0
-content_margin_right = 18.0
-content_margin_bottom = 9.0
-bg_color = Color(0.17, 0.12, 0.09, 0.78)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.96, 0.78, 0.48, 0.45)
-corner_radius_top_left = 12
-corner_radius_top_right = 12
-corner_radius_bottom_right = 12
-corner_radius_bottom_left = 12
+[sub_resource type="StyleBoxEmpty" id="StyleBoxFlat_notice"]
+content_margin_left = 22.0
+content_margin_top = 15.0
+content_margin_right = 22.0
+content_margin_bottom = 11.0
 
 [node name="Notice" type="CanvasLayer"]
 process_mode = 3
@@ -31,11 +23,15 @@ offset_top = 64.0
 grow_horizontal = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_notice")
+script = ExtResource("2_paper")
+paper_seed = 4
+lift = 4.0
 
 [node name="Label" type="Label" parent="Panel"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.96, 0.88, 1)
-theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.29, 0.2, 0.13, 1)
+theme_override_fonts/font = ExtResource("3_hand")
+theme_override_font_sizes/font_size = 22
 text = "Deine Lieferung ist da"
 horizontal_alignment = 1

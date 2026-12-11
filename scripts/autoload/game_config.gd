@@ -257,6 +257,24 @@ var backyard_stream_depth: float = 0.26
 ## Fische im Bach (StreamFish): so viele, so tief unter dem Wasserspiegel (m), Geschwindigkeit beim Schwimmen (m/s, von … bis),
 ## Pause dazwischen (s, von … bis); ab und zu schwimmt einer in einen Tunnel und bleibt eine Weile weg (Chance je Strecke, s weg).
 var stream_fish_count: int = 2
+## Seerosen im Bach (seit der Design-Runde „22 Verbesserungen“, WaterLilies): Plätze (x/z unter „Outside“; sie werden auf den Bach
+## geschoben, die Seite der Mitte bleibt), Blätter je Grüppchen (von … bis), Blüten je Grüppchen (von … bis; im Herbst jede zweite).
+## Nicht an der Brücke und nicht an den Gartenmauern (dort lässt das Spiel einen Platz aus).
+var stream_lily_spots: Array[Vector2] = [Vector2(7.75, 11.9), Vector2(-3.0, 21.75), Vector2(-9.8, 22.1)]
+var stream_lily_pads: Vector2i = Vector2i(3, 5)
+var stream_lily_flowers: Vector2i = Vector2i(1, 2)
+## Libellen über dem Bach (Dragonflies): so viele im Sommer, so viele im Herbst; nur bei Sonne oder heiterem Wetter zwischen diesen
+## Uhrzeiten (h); Fluggeschwindigkeit (m/s, von … bis), Flughöhe über dem Wasser (m, von … bis), Chance, sich auf ein
+## Seerosenblatt zu setzen.
+var dragonfly_count: int = 3
+var dragonfly_autumn_count: int = 1
+var dragonfly_hours: Vector2 = Vector2(10.0, 18.5)
+var dragonfly_speed: Vector2 = Vector2(1.4, 2.6)
+var dragonfly_height: Vector2 = Vector2(0.2, 0.8)
+var dragonfly_rest_chance: float = 0.25
+## Sonnenglitzer auf dem Bach (seit der Design-Runde „22 Verbesserungen“): winzige Funken, wo die Wellen die Sonne zur Kamera
+## spiegeln – nur bei Sonne (nachts, bei Regen, Nebel und dichten Wolken keins). Stärke (0 = aus).
+var stream_glint: float = 1.0
 var stream_fish_depth: float = 0.1
 var stream_fish_speed: Vector2 = Vector2(0.18, 0.5)
 var stream_fish_pause: Vector2 = Vector2(1.5, 6.0)
@@ -604,14 +622,24 @@ var build_reach: float = 9.0
 ## Wie stark die Cover-Kacheln in der Bücherauswahl in der Farbe ihres Genres hinterlegt sind
 ## (0 = gar nicht, 1 = ganz in der Genre-Farbe).
 var book_picker_tint: float = 0.3
-## Deckkraft der Vorschau ("Blaupause") beim Platzieren von Möbeln und Büchern
-## (0 = unsichtbar, 1 = voll sichtbar). Nicht zu niedrig: sonst scheint Licht und Schatten von
-## dahinter durch und die Vorschau sieht an Lichtinseln halb hell, halb dunkel aus.
-var preview_opacity: float = 0.88
-## Farbe der Vorschau, wenn das Möbel bzw. Buch an diese Stelle passt (ruhiges Blau).
-var preview_color_valid: Color = Color(0.45, 0.65, 0.95)
-## Farbe der Vorschau, wenn es hier nicht stehen kann.
-var preview_color_invalid: Color = Color(0.95, 0.4, 0.35)
+## Vorschau beim Platzieren (seit der Design-Runde, Wunsch der Entwicklerin: das blaue Leuchten gefiel ihr nicht):
+## Möbel zeigen sich echt – in ihren Farben, im Licht des Raums, mit Schatten – und tragen nur eine dünne Schicht
+## (assets/shaders/preview_ghost.gdshader): passt = feiner warmer Rand, der langsam atmet; passt nicht = sanft
+## korallrot. Bücher zeigen ein Kästchen wie mit Bleistift skizziert (assets/shaders/blueprint.gdshader).
+## Deckkraft des Buch-Kästchens (0 = unsichtbar, 1 = voll sichtbar).
+var preview_opacity: float = 0.62
+## Farbe, wenn das Möbel bzw. Buch an diese Stelle passt (warmes Papierweiß).
+var preview_color_valid: Color = Color(1.0, 0.93, 0.8)
+## Farbe, wenn es hier nicht stehen kann (sanftes Korallrot).
+var preview_color_invalid: Color = Color(0.93, 0.42, 0.36)
+## Möbel-Vorschau: Tönung der ganzen Fläche (passt / passt nicht; 0 = keine), Stärke des Rands, wie schnell der Rand
+## atmet (pro Sekunde) und wie stark, und wie schnell die Farbe zwischen passt und passt nicht wechselt (pro Sekunde).
+var preview_fill_valid: float = 0.07
+var preview_fill_invalid: float = 0.42
+var preview_rim_strength: float = 0.75
+var preview_breathe_speed: float = 0.45
+var preview_breathe: float = 0.4
+var preview_tint_speed: float = 8.0
 ## Hervorhebung von Objekten (im Gestaltungsmodus und bei allem, was man mit E benutzen kann):
 ## Aufhellung des ganzen Objekts (0 = keine, 0.3 = deutlich).
 ## Dinge beim normalen Umschauen aufhellen? Seit dem Nachtest der Überarbeitung aus, seit dem zweiten Nachtest für alles
@@ -621,11 +649,12 @@ var look_highlight: bool = false
 var highlight_brightness: float = 0.06
 ## Heller Schimmer am Rand des Objekts (0 = kein Rand, 1 = sehr hell).
 var highlight_rim_strength: float = 0.45
-## Im Gestaltungsmodus (seit Etappe 6b): das angeschaute Möbelstück leuchtet etwas deutlicher und
-## warm – Aufhellung, Rand und Farbe.
-var build_highlight_brightness: float = 0.11
-var build_highlight_rim_strength: float = 0.7
-var build_highlight_color: Color = Color(1.0, 0.88, 0.66)
+## Im Gestaltungsmodus (seit Etappe 6b): das angeschaute Möbelstück wird hervorgehoben – Aufhellung, Rand, Farbe und
+## wie stark der Rand langsam atmet (seit der Design-Runde zarter: vorher 0.11 / 0.7 und ohne Atmen).
+var build_highlight_brightness: float = 0.04
+var build_highlight_rim_strength: float = 0.5
+var build_highlight_color: Color = Color(1.0, 0.86, 0.62)
+var build_highlight_breathe: float = 0.35
 ## Regal-Menü: Ein Fach, dessen Auswahl ich anfahre, leuchtet so hell auf (Fläche, Kanten).
 var fach_highlight_fill: float = 0.07
 var fach_highlight_edge: float = 0.5
@@ -702,6 +731,11 @@ var book_value_range: Vector2 = Vector2(0.45, 0.9)
 var book_label_lightness: float = 0.42
 ## Buchschnitt in der Farbe des Einbands (Farbschnitt): so viel Einbandfarbe kommt in die Seiten (0 = Papier).
 var book_page_tint: float = 0.42
+## Goldprägung auf klassischen Buchrücken (seit der Design-Runde): wie metallisch und wie glatt das Gold glänzt (0–1), und
+## wie abgegriffen alte Bücher an Kopf, Fuß, Falzen und Ecken sind (0 = wie neu, 1 = sehr)
+var book_foil_metallic: float = 0.5
+var book_foil_roughness: float = 0.3
+var book_wear_strength: float = 0.6
 
 ## So viele Bücher kann ich höchstens gleichzeitig tragen.
 var max_carried_books: int = 7
@@ -787,24 +821,62 @@ var autosave_delay: float = 1.5
 ##                   Armen und Beinen, weiter weg einen einfachen in Grundhaltung (viel günstiger)
 ##   taa             Zeitliche Kantenglättung (TAA): verrechnet mehrere Bilder – glättet Kanten, feine Muster
 ##                   in der Ferne und das Punkt-Rauschen weicher Schatten/Umgebungsverschattung (sonst pixelig)
+##   soft_dof        Bildstil „Weich“: leichte Unschärfe in der Ferne (GameConfig.soft_dof_*)
+##   ssr             Spiegelungen auf glatten Flächen (Pfützen, nasse Steine) zeigen, was im Bild ist – Häuser, Laternen,
+##                   Leute (seit der Design-Runde; Werte ssr_*)
 ##   paint_radius    Pinselgröße des Malfilters „Aquarell“ (Bildpunkte bei 1080 Bildzeilen; 0 = aus und
 ##                   scharf – Wunsch der Entwicklerin; je größer, desto flächiger und weicher gemalt)
 var graphics_presets: Array[Dictionary] = [
 	{"ssao": false, "ssao_half_size": true, "ssil": false, "volumetric_fog": false, "fog_volume_size": 48,
 		"msaa": 0, "fxaa": true, "taa": false, "shadow_size": 1024, "sun_shadow_size": 2048, "soft_shadows": 1, "lamp_shadows": 0,
 		"cube_shadows": false, "sun_cascades": 2, "dust_amount": 0.5, "render_scale": 0.8, "lod_threshold": 4.0, "plant_shadows": false, "plant_distance": 0.6,
-		"street_shadow_distance": 15.0, "street_shadow_detail": 0.0, "paint_radius": 0.0},
+		"street_shadow_distance": 15.0, "street_shadow_detail": 0.0, "paint_radius": 0.0, "soft_dof": false, "ssr": false},
 	{"ssao": true, "ssao_half_size": true, "ssil": false, "volumetric_fog": true, "fog_volume_size": 48,
 		"msaa": 0, "fxaa": false, "taa": true, "shadow_size": 2048, "sun_shadow_size": 2048, "soft_shadows": 2, "lamp_shadows": 1,
 		"cube_shadows": false, "sun_cascades": 4, "dust_amount": 1.0, "render_scale": 1.0, "lod_threshold": 2.0, "plant_shadows": true, "plant_distance": 1.0,
-		"street_shadow_distance": 35.0, "street_shadow_detail": 8.0, "paint_radius": 0.0},
+		"street_shadow_distance": 35.0, "street_shadow_detail": 8.0, "paint_radius": 0.0, "soft_dof": true, "ssr": true},
 	{"ssao": true, "ssao_half_size": false, "ssil": true, "volumetric_fog": true, "fog_volume_size": 64,
 		"msaa": 2, "fxaa": false, "taa": true, "shadow_size": 4096, "sun_shadow_size": 4096, "soft_shadows": 3, "lamp_shadows": 2,
 		"cube_shadows": true, "sun_cascades": 4, "dust_amount": 1.0, "render_scale": 1.0, "lod_threshold": 1.0, "plant_shadows": true, "plant_distance": 1.4,
-		"street_shadow_distance": 60.0, "street_shadow_detail": 15.0, "paint_radius": 0.0},
+		"street_shadow_distance": 60.0, "street_shadow_detail": 15.0, "paint_radius": 0.0, "soft_dof": true, "ssr": true},
 ]
 
-# --- Malfilter „Aquarell“ (Gezeichnet-Look; Einstellung Grafik → Malstil, Testtaste F4) ---
+## Spiegelungen auf glatten Flächen (Grafikstufen mit "ssr"): Suchschritte (mehr = genauer, langsamer), Toleranz in der
+## Tiefe (m), Einblenden nah an der Fläche und Ausblenden in der Ferne (wie Godot: fade_in, fade_out).
+var ssr_max_steps: int = 48
+var ssr_depth_tolerance: float = 0.3
+var ssr_fade_in: float = 0.15
+var ssr_fade_out: float = 2.0
+
+# --- Bildstil „Weich“ (Design-Runde, Wunsch der Entwicklerin: statt Aquarell; Einstellung Grafik → Bildstil, F4) ---
+# Wie ein warmes, altes Foto einer Miniaturwelt (scripts/rendering/image_style.gd, soft_look_effect.gd,
+# assets/shaders/soft/soft_look.glsl).
+## Ecken: Stärke (0 = keine), wo sie beginnen (0 = Bildmitte, 1 = Ecke), Farbton (warmes Braun statt Grau).
+var soft_vignette: float = 0.32
+var soft_vignette_start: float = 0.42
+var soft_vignette_color: Color = Color(0.6, 0.47, 0.38)
+## Körnung wie Fotopapier (0 = glatt).
+var soft_grain: float = 0.022
+## Tiefen leicht angehoben und warm getönt (0 = aus): wie stark und welcher Farbton.
+var soft_lift: float = 0.012
+var soft_lift_color: Color = Color(1.0, 0.82, 0.66)
+## Sättigung (1 = unverändert) und Wärme (0 = neutral).
+var soft_saturation: float = 1.03
+var soft_warmth: float = 0.22
+## Weiches Leuchten um helle Stellen (Godot-Glow): Stärke, Schleier über das ganze Bild (bloom), ab welcher Helligkeit
+## es leuchtet (kleiner = mehr leuchtet), und wie weit: Gewicht der Glow-Stufen 1–7 (große Stufen = weiter, weicher
+## Lichthof; Godot-Standard, wie bei „Klar“: 0 / 0.8 / 0.4 / 0.1 / 0 / 0 / 0).
+var soft_glow_intensity: float = 0.75
+var soft_glow_bloom: float = 0.1
+var soft_glow_threshold: float = 0.8
+var soft_glow_levels: Array[float] = [0.0, 0.45, 0.55, 0.45, 0.3, 0.12, 0.0]
+## Leichte Unschärfe in der Ferne wie bei einer Miniaturwelt (ab dieser Entfernung in m, Übergang in m, Stärke; 0 = aus).
+## Nur in den Grafikstufen mit "soft_dof".
+var soft_dof_distance: float = 24.0
+var soft_dof_transition: float = 22.0
+var soft_dof_amount: float = 0.05
+
+# --- Malfilter „Aquarell“ (Gezeichnet-Look; Einstellung Grafik → Bildstil, Testtaste F4) ---
 # Malt das 3D-Bild wie mit Aquarell/Gouache: Pinselflächen, dunklere Farbränder, Tuschelinien,
 # Papier, warme Farbstimmung (scripts/rendering/paint_filter_effect.gd, assets/shaders/paint/).
 ## Pinselgröße, falls die Grafikstufe keine eigene hat (graphics_presets "paint_radius").
@@ -945,6 +1017,7 @@ var light_saturation: float = 1.16                           # vorher 1.08
 var light_contrast: float = 1.06                             # vorher 1.05
 var light_glow_intensity: float = 0.7                        # vorher 0.6
 var light_glow_bloom: float = 0.1                            # vorher 0.06
+
 var light_ssao_intensity: float = 3.0                        # vorher 2.5 (mehr Schatten in Ecken)
 var light_ssao_radius: float = 1.4                           # vorher 1.2
 var light_sky_top_color: Color = Color(0.3, 0.52, 0.84)      # vorher (0.42, 0.58, 0.78)
@@ -1099,6 +1172,13 @@ var chibi_bottom_colors: Array[Color] = [
 ## Muster im Stoff (seit Schritt 3 von .scratch/outfits): so oft (0–1) trägt ein Passant auf dem Ober- bzw. Unterteil ein
 ## Muster – eins der Vorlagen, die im Datenblatt des Stücks unter patterns stehen.
 var passerby_pattern_share: float = 0.3
+## Looks der Passanten (seit der Design-Runde „22 Verbesserungen“): stimmige Outfits aus den Datenblättern in data/looks/
+## (OutfitLook: Cottagecore, Dark Academia, Café, Herbst-Strick, Sommer …) mit allen Stücken des Kleiderschranks.
+## false = wie früher (nur die Grundstücke, Farben aus den Listen oben, Muster mit passerby_pattern_share).
+var passerby_looks: bool = true
+## Bei Regen ziehen Passanten von der Straße wetterfeste Schuhe (Stiefel, ClothingData.rain_proof) so viel öfter an;
+## Sonnenhüte bleiben dann zu Hause. Stammgäste und Story-Figuren behalten ihr Outfit bei jedem Wetter.
+var passerby_rain_boot_factor: float = 4.0
 var chibi_shoe_colors: Array[Color] = [
 	Color(0.16, 0.12, 0.10), Color(0.38, 0.25, 0.16), Color(0.86, 0.84, 0.80), Color(0.30, 0.22, 0.20),
 ]
@@ -1530,6 +1610,53 @@ var sky_sun_azimuth_range: Vector2 = Vector2(-85.0, 95.0)
 var sky_moon_max_elevation: float = 40.0
 ## Wolken: Bedeckung (0 = klar, 1 = zu; später das Wetter) und Wind (Verschiebung je Sekunde echter Zeit).
 var sky_cloud_cover: float = 0.42
+## Haufenwolken (seit der Design-Runde): 1 = bauschige Ballen mit Licht von der Sonnenseite, 0 = die alten flachen Wolken;
+## heller Sonnenrand an dünnen Wolkenrändern in Sonnennähe (0 = keiner; abends golden durch die Sonnenfarbe).
+var sky_cloud_puff: float = 1.0
+var sky_cloud_rim: float = 1.6
+## Haustüren (seit der Design-Runde, scripts/world/doorsteps.gd): Anteil der Türen mit Fußmatte bzw. mit Milchflaschen, wann der
+## Milchmann kommt (Uhrzeit) und wann die Flaschen hereingeholt werden (von–bis, je Haus anders)
+var doormat_share: float = 0.75
+var milk_share: float = 0.4
+var milk_delivery_hour: float = 5.0
+var milk_take_in_hours: Vector2 = Vector2(7.5, 10.5)
+## Wäscheleinen über den Gassen (seit der Design-Runde, scripts/world/washing_lines.gd): je Leine die beiden Wandpunkte (x, Höhe,
+## z unter „Outside“) – neben einem Fenster im ersten Stock (von dort zieht man die Wäsche hinüber), gegenüber an der Wand oder
+## am Fenster gegenüber. Werden Häuser neu gebaut, die Fenster neu ausmessen (Glas-Ecken an den Gassenwänden).
+var washing_lines: Array = [
+	{"a": Vector3(3.3, 4.55, -16.28), "b": Vector3(5.1, 4.55, -16.37)},
+	{"a": Vector3(3.3, 4.6, -18.85), "b": Vector3(5.1, 4.6, -19.07)},
+	{"a": Vector3(-6.0, 4.7, -1.215), "b": Vector3(-3.2, 4.7, -1.215)},
+]
+## Kreidebilder auf den Gehwegen (seit der Design-Runde, scripts/world/chalk_drawings.gd). Bilder: assets/textures/chalk/<name>.png,
+## gezeichnet von scenes/tools/make_chalk.tscn (überschreibt nie vorhandene Bilder – eigene Zeichnungen einfach dort ablegen und
+## hier mit ihrer Größe eintragen). Name → Größe auf dem Boden (m, Breite × Länge; das Bild liegt mit der Länge entlang der Straße).
+var chalk_drawings: Dictionary = {
+	"hopscotch": Vector2(1.0, 3.1), "sun": Vector2(0.95, 0.95), "flowers": Vector2(1.25, 0.9), "house": Vector2(1.05, 1.15),
+	"cat": Vector2(0.85, 0.95), "rainbow": Vector2(1.35, 0.75), "hearts": Vector2(1.0, 0.8), "snail": Vector2(0.8, 0.6),
+}
+## So viele Bilder liegen gleichzeitig auf den Gehwegen, mit mindestens so viel Abstand (m)
+var chalk_count: int = 4
+var chalk_min_distance: float = 6.0
+## So viele Sekunden starker Regen waschen ein Bild ganz weg (leichter Regen braucht entsprechend länger)
+var chalk_wash_seconds: float = 240.0
+## Jeden Morgen werden Bilder neu gemalt, die zu mindestens so viel weggewaschen sind – dazu dieser Anteil der übrigen
+## (neue Bilder erscheinen nur, wo man gerade nicht hinschaut)
+var chalk_renew_wash: float = 0.5
+var chalk_renew_share: float = 0.35
+## Wie kräftig die Kreide auf dem Stein deckt (0–1)
+var chalk_opacity: float = 0.85
+## Vogelschwärme am Himmel (seit der Design-Runde, scripts/world/sky_flocks.gd): Wartezeit bis zum ersten Schwarm und zwischen zwei
+## Schwärmen (echte Sekunden, von–bis), Uhrzeit (von–bis), Anteil Zugvögel (Gänse in V-Form) im Herbst bzw. im Sommer, Flughöhe (m).
+var sky_flock_first_wait: Vector2 = Vector2(20.0, 60.0)
+var sky_flock_interval: Vector2 = Vector2(80.0, 220.0)
+var sky_flock_hours: Vector2 = Vector2(7.0, 19.5)
+var sky_flock_geese_share_autumn: float = 0.7
+var sky_flock_geese_share: float = 0.15
+var sky_flock_height: Vector2 = Vector2(35.0, 70.0)
+## Nachthimmel (seit der Design-Runde): Helligkeit der Milchstraße (0 = keine) und des Mondhofs bei dünnem Dunst (0 = keiner).
+var sky_milky_way: float = 0.55
+var sky_moon_halo: float = 0.6
 var sky_cloud_wind: Vector2 = Vector2(0.012, 0.004)
 ## Wetter (seit dem Auftrag „20 Verbesserungen“ vom 09.12.2026, Autoload „Weather“): jeder Tag hat sein Wetter, gewürfelt aus
 ## dem Tag (gleicher Tag = gleiches Wetter, auch nach dem Laden). Wahrscheinlichkeiten je Jahreszeit: sonnig, heiter, wolkig,
@@ -1556,6 +1683,13 @@ var weather_rain_ramp: float = 12.0
 ## Nässe: so viele Spielminuten, bis bei starkem Regen alles nass ist, und bis es wieder trocken ist.
 var weather_wet_minutes: float = 18.0
 var weather_dry_minutes: float = 150.0
+## Regenbogen (seit der Design-Runde): Anteil der Schauer mit Regenbogen danach; wie lange er nach dem Ende des Regens ganz zu
+## sehen ist und wann er ganz verblasst ist (Spielminuten); wie schnell er kommt und geht (Spielminuten); Stärke im Himmel.
+## Zu sehen nur, wenn die Sonne steht (höher als 42° liegt der Bogen ganz unter dem Horizont).
+var weather_rainbow_chance: float = 0.6
+var weather_rainbow_minutes: Vector2 = Vector2(40.0, 90.0)
+var weather_rainbow_fade_minutes: float = 8.0
+var sky_rainbow_strength: float = 0.65
 ## Wolken folgen dem Wetter so schnell (Spielminuten für ganz zu/ganz auf).
 var weather_cover_minutes: float = 50.0
 ## Windige Tage und Morgennebel: Chance je Jahreszeit.
@@ -1619,6 +1753,11 @@ var lantern_light_color: Color = Color(1.0, 0.7, 0.4)
 var lantern_light_energy: float = 1.4
 var lantern_light_range: float = 6.0
 var lantern_light_fade_distance: float = 32.0
+## Laternen nacheinander (seit der Design-Runde): so viele Spielminuten braucht die Welle von einem Ende der Straße zum anderen,
+## jede Laterne bis zu so viel früher/später (Spielminuten), und so lange (echte Sekunden) flackert eine beim Angehen (0 = nie).
+var lantern_wave_minutes: float = 12.0
+var lantern_wave_jitter_minutes: float = 1.5
+var lantern_flicker_seconds: float = 1.2
 ## Warmes Licht aus den Schaufenstern abends (ShopGlow): Farbe, Stärke, Reichweite (m), Höhe und Abstand vor der Front (m)
 ## Wimpelketten quer über die Straße (Bunting, seit „Modelle schöner“): an diesen Stellen entlang der Straße (x, m; nur wo auf
 ## beiden Seiten eine Hauswand ist), so hoch über dem Gehweg (m), so viel Durchhang je 10 m (m)

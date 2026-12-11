@@ -13,6 +13,9 @@
 // Wetter (seit dem Auftrag „20 Verbesserungen“): bei Nässe (weather_wet, setzt Weather) werden die Steine dunkler und
 // glänzen, in Senken bleiben Pfützen stehen (Pflaster und Platten), in denen bei Regen (weather_rain) Tropfenringe entstehen.
 // Die Ringe sind kleine Wellen im Relief, genau aus dem Abstand zur Ringmitte berechnet (keine Bildschirm-Ableitungen).
+// Wie von Hand verlegt (seit der Design-Runde): jeder Stein liegt etwas schief (tilt), in Flecken wachsen Moos und Gras in den
+// Fugen und kriechen über die Steinränder (moss), in grünen Plattenfugen blühen winzige Blümchen (flowers), manche Platten haben
+// einen Sprung (cracks). Feines blendet aus der Ferne aus.
 shader_type spatial;
 
 global uniform float weather_wet;
@@ -37,6 +40,13 @@ uniform float roughness_value : hint_range(0.0, 1.0) = 0.9;
 uniform float bump_strength = 1.0;
 // Muster um 90° drehen (Reihen quer statt längs)
 uniform bool rotate_90 = false;
+// Wie von Hand verlegt: Neigung je Stein (Höhe je m), Moos/Gras in den Fugen (0 = keins), seine Farbe, Blümchen in grünen
+// Plattenfugen (0 = keine), Anteil gesprungener Platten
+uniform float tilt = 0.08;
+uniform float moss = 0.6;
+uniform vec4 moss_color : source_color = vec4(0.36, 0.46, 0.2, 1.0);
+uniform float flowers = 0.6;
+uniform float cracks = 0.12;
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -132,6 +142,9 @@ void fragment() {
 	float height;
 	float edge_m;
 	vec2 id;
+	// Stein (1) oder Fuge (0) und halbe Fugenbreite in m (für Moos)
+	float stone_mask = 1.0;
+	float joint_half = 0.0;
 	if (pattern == 0 || pattern == 3) {
 		// runde Steine: Voronoi-Zellen (leicht in Reihen), Abstand zur nächsten Zellgrenze
 		float s = stone_size;
@@ -177,7 +190,11 @@ void fragment() {
 		// Steigung des Randabstands: zeigt von der Fuge weg zur Steinmitte
 		vec2 ge = 0.5 * (vec2(r1.x, r1.y * ky) / max(length(r1), 1e-4) - vec2(r2.x, r2.y * ky) / max(length(r2), 1e-4));
 		slope = ge * smoothstep_slope(j * 0.3, rim, edge_m);
+		// jeder Stein liegt etwas schief (fest je Stein)
+		slope += (hash22(id * 3.7 + 1.3) - 0.5) * tilt * height;
 		col = mix(joint_color.rgb, stone_color(id), stone);
+		stone_mask = stone;
+		joint_half = j * 0.5;
 	} else if (pattern == 1) {
 		// Platten in Reihen, jede Reihe mit eigener Breite und Versatz
 		float rh = stone_size;
@@ -202,9 +219,25 @@ void fragment() {
 		height = hx * hy;
 		slope = vec2((fx < w - fx ? 1.0 : -1.0) * smoothstep_slope(a0, a1, ex) * hy,
 			(fy < rh - fy ? 1.0 : -1.0) * smoothstep_slope(a0, a1, ey) * hx);
+		slope += (hash22(id * 3.7 + 1.3) - 0.5) * tilt * 0.4 * height;
 		col = mix(joint_color.rgb, stone_color(id), stone);
 		// Flecken und leichte Abnutzung auf jeder Platte
 		col *= 0.93 + 0.12 * vnoise(uv * 2.3 + id * 3.1);
+		stone_mask = stone;
+		joint_half = joint * 0.5;
+		// manche Platten haben einen Sprung: eine zackige Linie durch einen Punkt der Platte (nur aus der Nähe)
+		float fine = 1.0 - smoothstep(0.002, 0.006, px);
+		if (cracks > 0.0 && fine > 0.0 && hash12(id * 5.3 + 0.7) < cracks) {
+			vec2 c0 = vec2(w, rh) * (0.3 + 0.4 * hash22(id + 4.4));
+			float ang = hash12(id + 8.8) * 3.14159;
+			vec2 dir = vec2(cos(ang), sin(ang));
+			vec2 rel = vec2(fx, fy) - c0;
+			float along_crack = dot(rel, dir);
+			float dist = dot(rel, vec2(-dir.y, dir.x)) + (vnoise(vec2(along_crack * 38.0, id.x * 3.1)) - 0.5) * 0.012
+				+ (vnoise(vec2(along_crack * 140.0, id.y)) - 0.5) * 0.003;
+			float crack = 1.0 - smoothstep(0.0007, 0.0007 + px, abs(dist));
+			col = mix(col, joint_color.rgb * 0.75, crack * stone * fine);
+		}
 	} else if (pattern == 4) {
 		// ruhiger Sandstein: weiche Wolken in zwei Tönen, ein paar helle Sprenkel, keine Fugen
 		vec3 lp = local_pos;
@@ -227,13 +260,37 @@ void fragment() {
 		height = smoothstep(joint * 0.3, joint * 0.5 + 0.04, edge_m);
 		slope = vec2(fx < L - fx ? 1.0 : -1.0, 0.0) * smoothstep_slope(joint * 0.3, joint * 0.5 + 0.04, edge_m);
 		col = mix(joint_color.rgb, stone_color(id), stone);
+		stone_mask = stone;
+		joint_half = joint * 0.5;
+	}
+	// Moos und Gras in den Fugen: in Flecken (fest in der Welt), ein wenig kriecht über die Steinränder
+	float green = 0.0;
+	float patch_m = 0.0;
+	if (moss > 0.0 && top && pattern != 4) {
+		float patch_n = vnoise(world_pos.xz * 0.45 + 5.0) * 0.7 + vnoise(world_pos.xz * 1.7 + 1.0) * 0.3;
+		patch_m = smoothstep(0.42, 0.7, patch_n) * moss;
+		float creep = (1.0 - smoothstep(joint_half, joint_half + 0.014, edge_m)) * vnoise(uv * 30.0);
+		green = clamp(patch_m * max(1.0 - stone_mask, creep * 0.7), 0.0, 1.0);
+		vec3 mc = moss_color.rgb * (0.75 + 0.5 * vnoise(uv * 26.0 + 3.0));
+		col = mix(col, mc, green);
+		// Blümchen in grünen Plattenfugen (weiß oder gelb, nur aus der Nähe)
+		float near_f = 1.0 - smoothstep(0.0015, 0.004, px);
+		if (flowers > 0.0 && pattern == 1 && near_f > 0.0) {
+			vec2 fq = uv / 0.08;
+			vec2 fc = floor(fq);
+			float fd = length((fq - fc - (0.15 + 0.7 * hash22(fc + 7.7))) * 0.08);
+			float bloom = (1.0 - smoothstep(0.004, 0.0045 + px, fd)) * step(hash12(fc + 2.2), flowers * 0.6);
+			bloom *= smoothstep(0.3, 0.6, patch_m) * (1.0 - stone_mask) * near_f;
+			vec3 petal = hash12(fc + 9.1) < 0.6 ? vec3(0.97, 0.95, 0.88) : vec3(1.0, 0.84, 0.3);
+			col = mix(col, petal, bloom);
+		}
 	}
 	// feine Körnung, aus der Ferne ausgeblendet
 	float grain = vnoise(uv * 40.0) * (1.0 - smoothstep(0.004, 0.012, px));
 	col *= 0.96 + 0.08 * grain;
 	// aus der Ferne: Fugen und Wölbung weich verschwinden lassen
 	float far = pattern == 4 ? 0.0 : smoothstep(stone_size * 0.06, stone_size * 0.22, px);
-	col = mix(col, mix(stone_color(id), joint_color.rgb, 0.15), far * 0.6);
+	col = mix(col, mix(stone_color(id), mix(joint_color.rgb, moss_color.rgb, patch_m), 0.15), far * 0.6);
 	height *= 1.0 - far;
 	// Nässe: Steine dunkler und satter, Oberseiten glänzen (Fugen bleiben matter)
 	float wet = clamp(weather_wet, 0.0, 1.0);

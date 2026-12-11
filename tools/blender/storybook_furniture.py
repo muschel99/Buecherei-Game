@@ -817,6 +817,79 @@ def _wick(kit):
     return "wick"
 
 
+# --- Lichterketten (seit der Design-Runde „22 Verbesserungen“) ---
+
+def sag_path(a, b, sag, n=16):
+    """Durchhängendes Kabel von a nach b (Parabel, kaum anders als eine echte Kettenlinie), n Abschnitte."""
+    a, b = Vector(a), Vector(b)
+    return [a.lerp(b, i / n) - Vector((0, 0, sag * 4 * (i / n) * (1 - i / n))) for i in range(n + 1)]
+
+
+def points_along(points, spacing, margin):
+    """Punkte im Abstand spacing entlang einer Bahn, ohne margin am Anfang und am Ende."""
+    pts = [Vector(p) for p in points]
+    lengths = [0.0]
+    for a, b in zip(pts, pts[1:]):
+        lengths.append(lengths[-1] + (b - a).length)
+    total = lengths[-1]
+    usable = total - 2 * margin
+    if usable <= 0:
+        return []
+    count = int(usable / spacing) + 1
+    start = margin + (usable - (count - 1) * spacing) / 2
+    out = []
+    seg = 0
+    for i in range(count):
+        d = start + i * spacing
+        while seg < len(pts) - 2 and lengths[seg + 1] < d:
+            seg += 1
+        t = (d - lengths[seg]) / max(lengths[seg + 1] - lengths[seg], 1e-9)
+        out.append(pts[seg].lerp(pts[seg + 1], t))
+    return out
+
+
+def hang_bulbs(kit, points, spacing, size="micro", cable="cable", bulb="bulb", margin=0.04, cable_radius=0.0018):
+    """Birnchen an einem Kabel (Bahn points), im Abstand spacing, hängend nach unten: je eine Fassung im Material cable, die das
+    Kabel oben umfasst, darunter das leuchtende Birnchen (Material bulb; LightSource lässt es leuchten). size: "micro" (kleine
+    Tropfen, Lichterkette drinnen), "globe" (runde Kugeln, Feston draußen) oder "seed" (winzige Lichtpunkte direkt auf dem Draht,
+    ohne Fassung). Liefert die Mittelpunkte der Birnchen."""
+    socket = kit.part("Fassungen", cable, bevel=0.0, vary=0.02) if size != "seed" else None
+    glow = kit.part("Birnchen", bulb, bevel=0.0, vary=0.01)
+    centers = []
+    for p in points_along(points, spacing, margin):
+        if size == "seed":
+            glow.blob(p, 0.0032, subdiv=1, lump=0.05)
+            centers.append(p)
+            continue
+        if size == "globe":
+            sh, sr, gr = 0.03, 0.0075, 0.024
+        else:
+            sh, sr, gr = 0.012, 0.0045, 0.0065
+        top = p + Vector((0, 0, cable_radius * 0.4))
+        socket.lathe([(0.0, -sh), (sr, -sh), (sr * 1.08, -sh * 0.35), (sr * 0.7, 0.0), (0.0, cable_radius * 0.2)], top, segs=10)
+        # Birnchen: oben ein Hals, der 1 mm in der Fassung steckt
+        neck = top + Vector((0, 0, -sh + 0.001))
+        if size == "globe":
+            prof = [(0.0, -2 * gr - 0.004)]
+            for k in range(1, 10):
+                a = -math.pi / 2 + math.pi * 0.9 * k / 9
+                prof.append((gr * math.cos(a), -gr - 0.004 + gr * math.sin(a)))
+            prof += [(sr * 0.75, -0.002), (sr * 0.7, 0.0), (0.0, 0.0002)]
+            centers.append(neck + Vector((0, 0, -gr - 0.004)))
+        else:
+            prof = [(0.0, -0.02), (gr * 0.6, -0.0185), (gr, -0.014), (gr * 0.95, -0.008), (sr * 0.85, -0.003), (sr * 0.75, 0.0),
+                    (0.0, 0.0002)]
+            centers.append(neck + Vector((0, 0, -0.011)))
+        glow.lathe(prof, neck, segs=12 if size == "globe" else 8)
+    return centers
+
+
+def fairy_mats(kit, cable=(0.2, 0.3, 0.22), bulb_glow=4.0, cable_metal=0.0):
+    """Materialien der Lichterketten: Kabel (Farbvarianten) und warm leuchtende Birnchen."""
+    kit.mat("cable", cable, grain="smooth", rough=0.5 if cable_metal == 0 else 0.35, metal=cable_metal, vary=0.03)
+    kit.mat("bulb", (1.0, 0.93, 0.78), grain="smooth", rough=0.3, vary=0.0, emit=bulb_glow, emit_color=(1.0, 0.76, 0.44))
+
+
 def shade(b, base, r_bottom, r_top, height, kind="pleat", segs=40, wall=0.004):
     """Lampenschirm als Röhre mit Wandstärke (offen oben und unten). kind: pleat (Falten), drum
     (gerade), dome (Kuppel, oben geschlossen mit Loch), bell (geschwungen), scallop (gewellter Saum)."""
@@ -1231,6 +1304,9 @@ def write_scene(kit, bounds, force=False):
         lines.append("shadow_importance = %d" % {"none": 0, "important": 1, "optional": 2}[kit.shadow])
         if kit.spec.get("sound"):
             lines.append('loop_sound = "%s"' % kit.spec["sound"])
+        if kit.spec.get("dusk"):
+            # geht mit den Straßenlaternen an und aus (Lichterkette draußen, seit der Design-Runde „22 Verbesserungen“)
+            lines.append("follows_dusk = true")
     nodes.append("\n".join(lines) + "\n")
     nodes.append('[node name="Model" parent="." instance=ExtResource("1_model")]\n')
     # Kollision (fehlt eine Angabe: ein Kasten um das ganze Modell)

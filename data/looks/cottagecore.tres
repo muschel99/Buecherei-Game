@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="OutfitLook" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/outfit_look.gd" id="1_look"]
+
+[resource]
+script = ExtResource("1_look")
+id = &"cottagecore"
+display_name = "Landliebe (Cottagecore)"
+weight_female = 1.00
+weight_male = 0.25
+season_weights = Dictionary[String, float]({
+"summer": 1.30,
+"autumn": 1.00
+})
+hair = Dictionary[StringName, float]({
+&"hair_braids": 3.0,
+&"hair_long_wavy": 2.0,
+&"hair_half_up": 2.0,
+&"hair_messy_bun": 2.0,
+&"hair_pigtails": 1.0,
+&"hair_bob": 1.0,
+&"hair_short": 3.0,
+&"hair_bun": 0.5
+})
+tops = Dictionary[StringName, float]({
+&"blouse_puff": 3.0,
+&"blouse_collar": 3.0,
+&"tshirt": 1.0,
+&"turtleneck": 0.5,
+&"sweater": 0.7
+})
+bottoms = Dictionary[StringName, float]({
+&"skirt_midi": 3.0,
+&"skirt": 1.5,
+&"dungarees": 2.0,
+&"trousers_wide": 1.0,
+&"trousers": 1.0
+})
+shoes = Dictionary[StringName, float]({
+&"shoes_mary_jane": 3.0,
+&"boots_lace": 2.0,
+&"shoes_loafer": 1.0,
+&"shoes": 0.5
+})
+jacket_share = 0.30
+jackets = Dictionary[StringName, float]({
+&"cardigan": 1.0
+})
+hat_share = 0.25
+hats = Dictionary[StringName, float]({
+&"hat_sun": 1.0
+})
+top_colors = Array[Color]([Color(0.95, 0.92, 0.84, 1), Color(0.97, 0.96, 0.92, 1), Color(0.95, 0.86, 0.58, 1), Color(0.82, 0.62, 0.60, 1), Color(0.62, 0.68, 0.55, 1), Color(0.72, 0.68, 0.80, 1)])
+bottom_colors = Array[Color]([Color(0.62, 0.68, 0.55, 1), Color(0.82, 0.62, 0.60, 1), Color(0.74, 0.56, 0.37, 1), Color(0.46, 0.46, 0.28, 1), Color(0.85, 0.78, 0.66, 1), Color(0.76, 0.46, 0.34, 1)])
+shoe_colors = Array[Color]([Color(0.42, 0.28, 0.20, 1), Color(0.66, 0.47, 0.32, 1), Color(0.30, 0.20, 0.14, 1), Color(0.48, 0.16, 0.19, 1)])
+jacket_colors = Array[Color]([Color(0.95, 0.92, 0.84, 1), Color(0.85, 0.78, 0.66, 1), Color(0.62, 0.68, 0.55, 1), Color(0.82, 0.62, 0.60, 1), Color(0.80, 0.62, 0.26, 1)])
+hat_colors = Array[Color]([Color(0.86, 0.74, 0.50, 1), Color(0.80, 0.62, 0.42, 1), Color(0.95, 0.92, 0.84, 1)])
+pattern_share = 0.45
+pattern_ids = Array[StringName]([&"flowers_cream", &"flowers_rose", &"patchwork", &"cable_knit", &"rib_knit", &"corduroy", &"denim_light"])

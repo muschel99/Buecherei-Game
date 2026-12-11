@@ -210,7 +210,7 @@ class _SymbolPainter extends Control:
 ## Zwischenspeicher des Rücken-Atlas (seit Etappe 8, schnellerer Start): gezeichnet wird nur, wenn sich Bücher, Genres oder
 ## die Zeichen-Scripts geändert haben – sonst lädt der Start das gespeicherte Bild.
 const ATLAS_CACHE := "user://cache/"
-const ATLAS_CACHE_VERSION := 3
+const ATLAS_CACHE_VERSION := 4
 
 
 func _atlas_cache_path() -> String:
@@ -262,10 +262,23 @@ func _build_atlas() -> void:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	await RenderingServer.frame_post_draw
 	var image := viewport.get_texture().get_image()
+	# Zweiter Durchgang (seit der Design-Runde): nur die Goldprägung, weiß auf Schwarz – kommt in den Alpha-Kanal
+	var black := ColorRect.new()
+	black.color = Color.BLACK
+	black.size = Vector2(_atlas_size)
+	root.add_child(black)
+	root.move_child(black, 0)
+	for spine in root.get_children():
+		if spine is BookCover:
+			spine.foil_mask = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	await RenderingServer.frame_post_draw
+	var mask := viewport.get_texture().get_image()
 	viewport.queue_free()
-	if image == null or image.is_empty():
+	if image == null or image.is_empty() or mask == null or mask.is_empty():
 		push_warning("BookArt: Buchrücken konnten nicht gezeichnet werden.")
 		return
+	image = await _with_foil_alpha(image, mask)
 	# für den nächsten Start merken (alte Fassungen weg)
 	DirAccess.make_dir_recursive_absolute(ATLAS_CACHE)
 	for old_file in DirAccess.get_files_at(ATLAS_CACHE):
@@ -276,6 +289,32 @@ func _build_atlas() -> void:
 	_atlas.set_image(image)
 	_is_atlas_ready = true
 	atlas_ready.emit()
+
+
+## Bild der Rücken + Gold-Maske → ein Bild mit dem Gold im Alpha-Kanal (auf der Grafikkarte, siehe book_foil_mask.gdshader).
+func _with_foil_alpha(color_image: Image, mask: Image) -> Image:
+	var viewport := SubViewport.new()
+	viewport.size = color_image.get_size()
+	viewport.disable_3d = true
+	viewport.transparent_bg = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(viewport)
+	var rect := TextureRect.new()
+	rect.texture = ImageTexture.create_from_image(color_image)
+	rect.size = Vector2(color_image.get_size())
+	rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var material := ShaderMaterial.new()
+	material.shader = load("res://assets/shaders/book_foil_mask.gdshader")
+	material.set_shader_parameter("mask_texture", ImageTexture.create_from_image(mask))
+	rect.material = material
+	viewport.add_child(rect)
+	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	await RenderingServer.frame_post_draw
+	var result := viewport.get_texture().get_image()
+	viewport.queue_free()
+	if result == null or result.is_empty():
+		return color_image
+	return result
 
 
 # --- Cover-Bilder ---

@@ -629,6 +629,85 @@ def build_storm_lantern(k):
     k.collider((0, 0, 0.16), (0.18, 0.18, 0.32))
 
 
+# --- Lichterkette zwischen zwei Pfosten (seit der Design-Runde „22 Verbesserungen“) ---
+
+def build_festoon_posts(k):
+    """Lichterkette draußen: zwei gestrichene Holzpfosten, jeder steht in einem Zinkeimer voller Beton (steht fest, nichts wird
+    gebohrt), oben ein Deckbrett und innen ein Schraubring. Dazwischen hängt ein Kabel mit runden Birnen tief genug zum
+    Darunter-Durchgehen. Auf dem linken Pfosten ein kleines Solarmodul auf einem Winkel – darum geht die Kette abends von selbst an
+    (LightSource.follows_dusk), mit E lässt sie sich trotzdem schalten (am linken Pfosten)."""
+    paint(k, SAGE)
+    k.mat("zinc", (0.62, 0.64, 0.64), grain="smooth", rough=0.5, metal=0.45, vary=0.06)
+    k.mat("concrete", (0.66, 0.64, 0.6), grain="plaster", rough=0.95, vary=0.08, bump=0.4)
+    k.mat("pebble", (0.55, 0.53, 0.5), grain="plaster", rough=0.9, vary=0.12, bump=0.2)
+    metal(k)
+    k.mat("solar", (0.12, 0.16, 0.26), grain="smooth", rough=0.2, metal=0.3, vary=0.02)
+    F.fairy_mats(k, cable=IRON_BLACK, bulb_glow=4.5)
+    half = 1.15
+    top = 2.15
+    eye_z = 2.08
+    rnd = random.Random(k.seed + 3)
+    for sx in (-1, 1):
+        x = sx * half
+        # Zinkeimer (Wand mit Innenseite, gerollter Rand) und die Betonfüllung
+        bucket = k.part("Eimer", "zinc", bevel=0.0)
+        bucket.lathe([(0.0, 0.0), (0.125, 0.0), (0.128, 0.01), (0.15, 0.25), (0.156, 0.255), (0.156, 0.262), (0.146, 0.262),
+                      (0.144, 0.25), (0.122, 0.012), (0.0, 0.012)], (x, 0, 0), segs=32)
+        fill = k.part("Beton", "concrete", bevel=0.0)
+        fill.lathe([(0.0, 0.0125), (0.1215, 0.0125), (0.1425, 0.24), (0.0, 0.24)], (x, 0, 0), segs=32)
+        stones = k.part("Kiesel", "pebble", bevel=0.0)
+        for i in range(4):
+            a = rnd.uniform(0, 2 * math.pi)
+            r = rnd.uniform(0.06, 0.1)
+            size = rnd.uniform(0.014, 0.022)
+            stones.blob((x + math.cos(a) * r, math.sin(a) * r, 0.24 + size * 0.55 - 0.001), size, subdiv=1, lump=0.2,
+                        scale=(1.2, 1.0, 0.6))
+        # Pfosten (steckt 5 mm im Beton), Deckbrett
+        post = k.part("Pfosten", "paint", bevel=0.006)
+        post.box((x, 0, (0.235 + top) / 2), (0.07, 0.07, top - 0.235), step=0.4, dent=0.0008)
+        post.box((x, 0, top + 0.01), (0.09, 0.09, 0.02), step=0.4, dent=0.0006)
+        # Schraubring innen: Schaft aus dem Pfosten, Ring senkrecht
+        inner = x - sx * 0.035
+        ring_c = Vector((inner - sx * 0.016, 0, eye_z))
+        eye = k.part("Schraubring", "metal", bevel=0.0)
+        eye.tube([(inner + sx * 0.002, 0, eye_z), (inner - sx * 0.008, 0, eye_z)], 0.0025, segs=6, round_ends=True)
+        eye.tube([ring_c + Vector((math.cos(math.radians(a)) * 0.009 * sx, 0, math.sin(math.radians(a)) * 0.009))
+                  for a in range(180, 545, 24)], 0.0018, segs=6)
+    # Solarmodul auf dem linken Pfosten: Winkel auf dem Deckbrett, Platte schräg nach vorn
+    x = -half
+    bracket = k.part("Winkel", "metal", bevel=0.0)
+    bracket.box((x, 0.0, top + 0.03), (0.03, 0.03, 0.02), step=0.3, dent=0.0002)
+    bracket.box((x, 0.0, top + 0.05), (0.012, 0.012, 0.03), step=0.3, dent=0.0002)
+    tilt = Matrix.Translation((x, 0.0, top + 0.075)) @ Matrix.Rotation(math.radians(35), 4, "X")
+    frame = k.part("Rahmen", "metal", bevel=0.001)
+    frame.box((0, 0, 0), (0.15, 0.11, 0.012), step=0.3, dent=0.0002, matrix=tilt)
+    panel = k.part("Solarmodul", "solar", bevel=0.0)
+    panel.box((0, 0, 0.0065), (0.136, 0.096, 0.002), step=0.3, dent=0.0, matrix=tilt)
+    # Kabel: vom Modul innen am Pfosten hinunter zum Ring, dann der Bogen bis zum rechten Ring
+    # (beginnt an der Unterseite des Rahmens, läuft außen am Deckbrett vorbei und dicht am Pfosten hinunter)
+    lead = [(x + 0.03, 0.004, top + 0.069), (x + 0.05, 0.008, top + 0.03), (x + 0.05, 0.01, top - 0.005), (x + 0.038, 0.01, top - 0.03),
+            (x + 0.038, 0.008, eye_z + 0.02), (x + 0.045, 0.004, eye_z + 0.004)]
+    left_ring = Vector((-half + 0.035 + 0.016, 0, eye_z - 0.007))
+    right_ring = Vector((half - 0.035 - 0.016, 0, eye_z - 0.007))
+    swag = F.sag_path(left_ring, right_ring, 0.3, n=24)
+    c = k.part("Kabel", "cable", bevel=0.0, vary=0.02)
+    c.tube(lead + [tuple(p) for p in swag], 0.0025, segs=6, smooth=1, round_ends=True)
+    # Knoten an beiden Ringen
+    c.blob(left_ring + Vector((0, 0, 0.001)), 0.006, subdiv=1, lump=0.1)
+    c.blob(right_ring + Vector((0, 0, 0.001)), 0.006, subdiv=1, lump=0.1)
+    centers = F.hang_bulbs(k, swag, 0.24, size="globe", margin=0.12, cable_radius=0.0025)
+    k.light_kind = "electric"
+    k.shadow = "none"
+    for lx in (-0.6, 0.0, 0.6):
+        k.light((lx, -0.05, eye_z - 0.32), energy=0.45, rng=3.2, shadow=False)
+    for sx in (-1, 1):
+        k.collider((sx * half, 0, 0.131), (0.32, 0.32, 0.262))
+        k.collider((sx * half, 0, (0.262 + top) / 2), (0.09, 0.09, top - 0.262 + 0.02))
+    # E nur am linken Pfosten (sonst finge der Kasten zwischen den Pfosten jeden Blick durch die Kette ab)
+    k.interact = (Vector((-half, 0, top / 2 + 0.05)), Vector((0.34, 0.34, top + 0.12)))
+    print("  Lichterkette draußen: %d Birnen" % len(centers))
+
+
 # --- Sitzplätze und Tischchen (Runde 2) ---
 
 def bend(points, cut=0.04, n=4):
@@ -1590,6 +1669,9 @@ ITEMS = [
     dict(id="out_storm_lantern", name="Sturmlaterne", category="outdoor", sub="outdoor_light", price=18,
          desc="Eine Sturmlaterne mit Glaszylinder und Drahtbügel – die Kerze flackert auch bei Wind.",
          styles=STYLE, place=["floor", "surface"], attach_feet=False, build=build_storm_lantern, variants=LANTERN_COLORS),
+    dict(id="out_festoon", name="Lichterkette an Pfosten", category="outdoor", sub="outdoor_light", price=85,
+         desc="Runde Birnen an einem Kabel zwischen zwei Pfosten in Betoneimern – mit Solarmodul, geht abends von selbst an.",
+         styles=STYLE, place="floor", attach_feet=False, dusk=True, build=build_festoon_posts, variants=variants("paint", PAINTS)),
     # Deko (Runde 4)
     dict(id="out_flower_bike", name="Fahrrad mit Blumenkörben", category="outdoor", sub="outdoor_deco", price=120,
          desc="Ein Hollandrad auf dem Ständer, vorn und hinten ein Weidenkorb voller Blumen.",

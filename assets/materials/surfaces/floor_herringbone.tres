@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/surface_pattern.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "Fischgrätparkett"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/base_color = Color(0.55, 0.37, 0.22, 1)
+shader_parameter/second_color = Color(0.63, 0.44, 0.27, 1)
+shader_parameter/pattern = 8
+shader_parameter/tile_size = 0.09
+shader_parameter/plank_length = 0.42
+shader_parameter/joint_width = 0.003
+shader_parameter/joint_color = Color(0.22, 0.14, 0.08, 0.55)
+shader_parameter/mottling = 0.08
+shader_parameter/roughness_value = 0.55

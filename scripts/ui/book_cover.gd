@@ -30,6 +30,12 @@ var side: int = COVER:
 ## Nur für den Buchrücken: in welchem Teil des Feldes er liegt (leer = ganzes Feld).
 ## Der Rest wird in der Einbandfarbe gefüllt (wichtig für den Atlas).
 var content_rect: Rect2 = Rect2()
+## Nur für den Buchrücken-Atlas (BookArt, seit der Design-Runde): statt des Rückens nur die Goldprägung weiß auf Schwarz
+## zeichnen – daraus wird der Alpha-Kanal des Atlas, der dem Shader sagt, wo es glänzt.
+var foil_mask: bool = false:
+	set(value):
+		foil_mask = value
+		queue_redraw()
 
 
 func _init() -> void:
@@ -40,9 +46,9 @@ func _draw() -> void:
 	if data == null:
 		return
 	if side == SPINE:
-		draw_rect(Rect2(Vector2.ZERO, size), data.cover_color)
+		draw_rect(Rect2(Vector2.ZERO, size), Color.BLACK if foil_mask else data.cover_color)
 		var area := content_rect if content_rect.has_area() else Rect2(Vector2.ZERO, size)
-		draw_spine(self, data, area)
+		draw_spine(self, data, area, foil_mask)
 	else:
 		draw_cover(self, data, Rect2(Vector2.ZERO, size))
 
@@ -139,10 +145,14 @@ static func _ink(col: Color) -> Color:
 # --- Buchrücken ---
 
 ## Zeichnet einen Buchrücken in das (schmale, hohe) Rechteck r. Der Titel läuft von oben
-## nach unten.
-static func draw_spine(ci: CanvasItem, book: BookData, r: Rect2) -> void:
+## nach unten. foil_mask: nur die Goldprägung weiß zeichnen (für den Atlas, siehe foil_mask oben).
+static func draw_spine(ci: CanvasItem, book: BookData, r: Rect2, foil_mask: bool = false) -> void:
 	var w := r.size.x
 	var h := r.size.y
+	if foil_mask:
+		if spine_foil_kind(book) > 0:
+			_classic_tooling(ci, book, r, Color.WHITE)
+		return
 	var col := book.cover_color
 	var acc := book.accent_color
 	var paper := book.label_color  # helle Felder: Pastell der zweiten Buchfarbe statt Papierweiß
@@ -151,12 +161,19 @@ static func draw_spine(ci: CanvasItem, book: BookData, r: Rect2) -> void:
 	var text_to := 0.8
 	match book.style:
 		"classic":
+			# Seit der Design-Runde wie ein alter, gebundener Band: zwei erhabene Bünde, feine Goldlinien, ein kleines
+			# Ornament und – wo es passt – Goldprägung (glänzt im Regal, siehe book_wear.gdshaderinc). Helle Einbände
+			# tragen den Goldtitel oft auf einem dunklen Titelschild.
 			ci.draw_rect(r, col)
-			for y in [0.05, 0.075, 0.835, 0.85]:
-				ci.draw_rect(Rect2(r.position + Vector2(0, h * y), Vector2(w, maxf(h * 0.008, 1.0))), acc)
-			text_color = acc
-			text_from = 0.11
-			text_to = 0.82
+			var kind := spine_foil_kind(book)
+			if kind == 2:
+				ci.draw_rect(_spine_label(r), _label_leather(col))
+			_raised_band(ci, Rect2(r.position + Vector2(0, h * 0.038), Vector2(w, h * 0.024)), col)
+			_raised_band(ci, Rect2(r.position + Vector2(0, h * 0.808), Vector2(w, h * 0.024)), col)
+			_classic_tooling(ci, book, r, BookData.GOLD if kind > 0 else acc)
+			# Titel steht schon (in _classic_tooling)
+			_badge(ci, book, r.position + Vector2(w * 0.5, h * 0.915), minf(w * 0.4, h * 0.06))
+			return
 		"picture":
 			ci.draw_rect(r, col)
 			BookMotifs.draw(ci, book.motif, Rect2(r.position + Vector2(w * 0.1, h * 0.7), Vector2(w * 0.8, w * 0.8)),
@@ -195,6 +212,66 @@ static func draw_spine(ci: CanvasItem, book: BookData, r: Rect2) -> void:
 		text_color, book.style == "comic")
 	# Genre-Zeichen unten auf dem Rücken (seit Etappe 8): so sieht man im Regal sofort, was für ein Buch es ist
 	_badge(ci, book, r.position + Vector2(w * 0.5, h * 0.915), minf(w * 0.4, h * 0.06))
+
+
+## Goldprägung auf dem Rücken (seit der Design-Runde): 0 = keine, 1 = Gold auf dem Einband (klassisch mit Goldschrift),
+## 2 = Gold auf einem dunklen Titelschild (klassisch mit hellem Einband, zwei von drei Titeln).
+static func spine_foil_kind(book: BookData) -> int:
+	if book.style != "classic":
+		return 0
+	if book.accent_color == BookData.GOLD:
+		return 1
+	if book.cover_color.get_luminance() > 0.45 and posmod(book.seed, 3) != 0:
+		return 2
+	return 0
+
+
+## Titelschild auf dem Rücken (Rechteck)
+static func _spine_label(r: Rect2) -> Rect2:
+	return Rect2(r.position + Vector2(r.size.x * 0.06, r.size.y * 0.1), Vector2(r.size.x * 0.88, r.size.y * 0.69))
+
+
+## Dunkles Leder für das Titelschild: der Einband, kräftig abgedunkelt und etwas satter
+static func _label_leather(col: Color) -> Color:
+	var leather := col.darkened(0.6)
+	leather.s = minf(leather.s + 0.15, 1.0)
+	return leather
+
+
+## Erhabener Bund quer über den Rücken (wie bei alten, von Hand gebundenen Büchern): oben Licht, unten Schatten.
+static func _raised_band(ci: CanvasItem, band: Rect2, col: Color) -> void:
+	var line := maxf(band.size.y * 0.25, 1.0)
+	ci.draw_rect(band, col.lightened(0.07))
+	ci.draw_rect(Rect2(band.position, Vector2(band.size.x, line)), col.lightened(0.2))
+	ci.draw_rect(Rect2(band.position + Vector2(0, band.size.y - line), Vector2(band.size.x, line)), col.darkened(0.32))
+	ci.draw_rect(Rect2(band.position + Vector2(0, band.size.y), Vector2(band.size.x, line)), col.darkened(0.15))
+
+
+## Prägung des klassischen Rückens in einer Farbe: Goldlinien um die Bünde, kleines Ornament, Rahmen des Titelschilds und
+## der Titel. Wird für das Bild und (in Weiß) für die Gold-Maske gezeichnet – beide Male genau gleich.
+static func _classic_tooling(ci: CanvasItem, book: BookData, r: Rect2, color: Color) -> void:
+	var w := r.size.x
+	var h := r.size.y
+	var fillet := maxf(h * 0.004, 1.0)
+	for y: float in [0.03, 0.07, 0.8, 0.84]:
+		ci.draw_rect(Rect2(r.position + Vector2(w * 0.04, h * y - fillet / 2.0), Vector2(w * 0.92, fillet)), color)
+	# Ornament: Raute mit zwei Punkten
+	var center := r.position + Vector2(w * 0.5, h * 0.085)
+	var d := maxf(w * 0.1, 2.0)
+	ci.draw_colored_polygon(PackedVector2Array([center + Vector2(0, -d * 0.7), center + Vector2(d, 0),
+		center + Vector2(0, d * 0.7), center + Vector2(-d, 0)]), color)
+	for side: float in [-1.0, 1.0]:
+		ci.draw_circle(center + Vector2(side * w * 0.26, 0), maxf(w * 0.035, 0.8), color)
+	var text_rect := Rect2(r.position + Vector2(0, h * 0.11), Vector2(w, h * 0.67))
+	if spine_foil_kind(book) == 2:
+		var label := _spine_label(r)
+		var inset := maxf(w * 0.035, 1.0)
+		var line := maxf(w * 0.02, 1.0)
+		ci.draw_rect(label.grow(-inset), color, false, line)
+		# Titel innerhalb des Rahmens (sonst liefe eine zweite Zeile durch die Rahmenlinie)
+		var inner := label.grow(-(inset + line + 0.5))
+		text_rect = Rect2(inner.position + Vector2(0, h * 0.01), Vector2(inner.size.x, inner.size.y - h * 0.02))
+	_spine_title(ci, book, text_rect, color, false)
 
 
 ## Titel um 90° gedreht (liest sich von oben nach unten), passend verkleinert. Seit dem Nachtest von Etappe 8: Zu lange Titel

@@ -23,8 +23,10 @@ const MUTED_COLOR := Color(0.85, 0.78, 0.68, 0.8)
 ## Unterkategorien und Stile in zwei eigenen Zeilen (true) oder nebeneinander (false)?
 @export var two_rows: bool = false
 
-## Look einer Tablet-App (seit Etappe 6b; leer = für den dunklen Gestaltungsmodus).
+## Look einer Tablet-App (seit Etappe 6b; leer = für den Gestaltungsmodus).
 var app_style: TabletAppStyle
+## Knöpfe für einen Papierzettel (Gestaltungsmodus seit der Design-Runde „22 Verbesserungen“: Tinte auf Papier)
+@export var paper_look: bool = false
 ## Gewählte Unterkategorie ("" = alle).
 var subcategory: String = ""
 ## Gewählter Stil (ANY_STYLE, NEUTRAL oder eine Stil-id).
@@ -81,7 +83,7 @@ func setup(subcategories: Array) -> void:
 		else:
 			button.dot_color = style_data.color
 	var neutral := _add_button(style_row, _style_buttons, NEUTRAL, "Stilneutral")
-	neutral.dot_color = MUTED_COLOR
+	neutral.dot_color = Color(StorybookUI.INK, 0.6) if paper_look else MUTED_COLOR
 	neutral.dot_ring = true
 	_second_row.visible = _second_row.get_child_count() > 0
 	_update_pressed()
@@ -140,7 +142,7 @@ func _make_row() -> HFlowContainer:
 ## Dünner senkrechter Strich zwischen den Gruppen.
 func _make_divider() -> Control:
 	var line := ColorRect.new()
-	line.color = Color(1.0, 0.94, 0.84, 0.18)
+	line.color = Color(StorybookUI.INK, 0.22) if paper_look else Color(1.0, 0.94, 0.84, 0.18)
 	line.custom_minimum_size = Vector2(1, BUTTON_SIZE * 0.7)
 	line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -156,6 +158,8 @@ func _add_button(row: HFlowContainer, group: Dictionary, value: String, tip: Str
 	var button := IconToggle.new(BUTTON_SIZE)
 	if app_style:
 		button.apply_style(app_style)
+	elif paper_look:
+		button.apply_storybook(true)
 	button.tooltip_text = tip
 	button.pressed.connect(_on_pressed.bind(group, value))
 	row.add_child(button)

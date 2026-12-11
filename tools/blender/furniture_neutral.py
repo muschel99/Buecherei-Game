@@ -406,6 +406,87 @@ def build_candle_jar(k):
     k.collider((0.02, 0.01, 0.05), (0.18, 0.1, 0.1))
 
 
+# --- Lichterketten (seit der Design-Runde „22 Verbesserungen“) ---
+
+CABLES = [("green", "Grünes Kabel", (0.2, 0.3, 0.22)), ("white", "Weißes Kabel", (0.9, 0.88, 0.82)),
+          ("brown", "Braunes Kabel", (0.36, 0.25, 0.17)), ("black", "Schwarzes Kabel", (0.14, 0.13, 0.12))]
+
+
+def build_fairy_lights_wall(k):
+    """Lichterkette an der Wand: drei Schraubhaken aus Messing (Rosette an der Wand, Haken nach oben offen), darin zwei
+    durchhängende Bögen mit kleinen Tropfen-Birnchen. Links hängt am Kabelende das Batteriekästchen (mit Schalter), rechts
+    baumelt das Kabelende. Ursprung hinten mittig (an der Wand), Vorderseite -y."""
+    F.fairy_mats(k)
+    k.mat("brass", (0.78, 0.62, 0.32), grain="smooth", rough=0.35, metal=0.6, vary=0.04)
+    zh = 0.04
+    yc = -0.019
+    zc = zh - 0.0025
+    hooks = (-0.5, 0.0, 0.5)
+    h = k.part("Haken", "brass", bevel=0.0)
+    for x in hooks:
+        h.lathe([(0.0, 0.0), (0.006, 0.0), (0.0055, 0.002), (0.0, 0.0026)], (x, 0.0, zh + 0.004), segs=12, turn=(90, 0))
+        h.tube([(x, -0.0015, zh + 0.004), (x, -0.012, zh + 0.004), (x, -0.017, zh - 0.004), (x, -0.022, zh - 0.004),
+                (x, -0.026, zh + 0.004)], 0.0016, segs=6, smooth=2, round_ends=True)
+    # Kabel: links vom Batteriekästchen hoch zum ersten Haken, zwei Bögen, rechts ein Stück herunter
+    box_top = zc - 0.12
+    left = [(-0.5, yc - 0.001, box_top), (-0.5, yc - 0.001, box_top + 0.05), (-0.5, yc, zc - 0.03), (-0.5, yc, zc)]
+    swag1 = F.sag_path((-0.5, yc, zc), (0.0, yc, zc), 0.11)
+    swag2 = F.sag_path((0.0, yc, zc), (0.5, yc, zc), 0.11)
+    right = [(0.5, yc, zc), (0.503, yc, zc - 0.03), (0.508, yc - 0.002, zc - 0.07)]
+    c = k.part("Kabel", "cable", bevel=0.0, vary=0.02)
+    c.tube(left + swag1[1:] + swag2[1:] + right[1:], 0.0018, segs=6, smooth=1, round_ends=True)
+    centers = F.hang_bulbs(k, swag1, 0.07, margin=0.05) + F.hang_bulbs(k, swag2, 0.07, margin=0.05)
+    # Batteriekästchen mit Schiebeschalter vorn (hängt am Kabel)
+    b = k.part("Batteriekästchen", "cable", bevel=0.003)
+    b.box((-0.5, yc - 0.001, box_top - 0.031), (0.036, 0.022, 0.062), step=0.3, dent=0.0003)
+    b.box((-0.5, yc - 0.0125, box_top - 0.02), (0.01, 0.004, 0.014), step=0.3, dent=0.0002)
+    k.light_kind = "electric"
+    k.shadow = "none"
+    for x in (-0.25, 0.25):
+        k.light((x, -0.08, zc - 0.09), energy=0.3, rng=2.4, shadow=False)
+    k.collider((0, -0.02, -0.055), (1.1, 0.04, 0.23))
+    print("  Lichterkette Wand: %d Birnchen" % len(centers))
+
+
+def build_fairy_jar(k):
+    """Lichterglas: Einmachglas (Wand mit Innenseite) mit Korken – im Korken sitzt die Batterie, an ihm hängt ein Kupferdraht mit
+    winzigen Lichtpunkten, der sich lose im Glas ringelt. Um den Hals ein Juteband mit Knoten und zwei Enden."""
+    k.mat("glass", (0.9, 0.95, 0.95), glass=True, rough=0.1, vary=0.0)
+    F.fairy_mats(k, cable=(0.72, 0.48, 0.3), cable_metal=0.5)
+    k.mat("cork", (0.72, 0.56, 0.38), grain="fabric", rough=0.9, vary=0.06, bump=0.3)
+    k.mat("twine", (0.74, 0.62, 0.42), grain="fabric", rough=0.95, vary=0.06, bump=0.3)
+    g = k.part("Glas", "glass", bevel=0.0)
+    g.lathe([(0.0, 0.0), (0.04, 0.0), (0.044, 0.006), (0.045, 0.1), (0.04, 0.118), (0.032, 0.124), (0.032, 0.14), (0.029, 0.14),
+             (0.029, 0.125), (0.037, 0.117), (0.042, 0.1), (0.041, 0.009), (0.037, 0.006), (0.0, 0.006)], (0, 0, 0), segs=32)
+    cork = k.part("Korken", "cork", bevel=0.0)
+    cork.lathe([(0.0, 0.127), (0.0286, 0.127), (0.0289, 0.14), (0.031, 0.141), (0.031, 0.152), (0.0, 0.153)], (0, 0, 0), segs=24)
+    # Draht: vom Korken hinunter in eine lose Spirale
+    rnd = random.Random(k.seed + 5)
+    coil = [Vector((0.0, 0.0, 0.1275))]
+    steps = 90
+    for i in range(steps + 1):
+        t = i / steps
+        a = t * 5.2 * 2 * math.pi
+        r = 0.026 + 0.005 * math.sin(t * 9.0) + rnd.uniform(-0.0015, 0.0015)
+        coil.append(Vector((math.cos(a) * r, math.sin(a) * r, 0.104 - 0.088 * t + rnd.uniform(-0.002, 0.002))))
+    wire = k.part("Draht", "cable", bevel=0.0, vary=0.02)
+    wire.tube(coil, 0.0009, segs=5, smooth=1, round_ends=True)
+    centers = F.hang_bulbs(k, coil[1:], 0.045, size="seed", margin=0.02)
+    # Juteband um den Hals, Knoten vorn, zwei Enden über die Schulter
+    tw = k.part("Juteband", "twine", bevel=0.0)
+    ring = [Vector((math.cos(math.radians(a)) * 0.0343, math.sin(math.radians(a)) * 0.0343, 0.132)) for a in range(-80, 262, 12)]
+    tw.tube(ring, 0.0022, segs=6, round_ends=True)
+    tw.blob((0.0, -0.0352, 0.132), 0.0045, subdiv=1, lump=0.1, scale=(1.2, 0.8, 1.0))
+    for sx in (-1, 1):
+        tw.tube([(sx * 0.003, -0.037, 0.129), (sx * 0.008, -0.043, 0.117), (sx * 0.011, -0.048, 0.105), (sx * 0.012, -0.0495, 0.092)],
+                0.0018, segs=5, smooth=1, round_ends=True)
+    k.light_kind = "electric"
+    k.shadow = "none"
+    k.light((0, 0, 0.065), energy=0.1, rng=1.6, shadow=False)
+    k.collider((0, 0, 0.0765), (0.1, 0.1, 0.153))
+    print("  Lichterglas: %d Lichtpunkte" % len(centers))
+
+
 # --- Gießkanne ---
 
 def build_watering_can(k):
@@ -612,6 +693,14 @@ ITEMS = [
          styles=STYLE, place=["surface", "floor"], adopt=True, build=build_candle_jar,
          variants=[("cream", "Creme", {"wax": (0.95, 0.92, 0.84)}), ("rose", "Rosé", {"wax": (0.92, 0.72, 0.72)}),
                    ("sage", "Salbei", {"wax": (0.7, 0.78, 0.66)}), ("honey", "Honig", {"wax": (0.92, 0.75, 0.45)})]),
+    dict(id="fairy_lights_wall", name="Lichterkette an Häkchen", category="lighting", sub="fairy_lights", price=28,
+         desc="Eine Lichterkette mit kleinen Tropfen-Birnchen, in zwei Bögen an Messinghäkchen – mit Batteriekästchen.",
+         styles=STYLE, place="wall", build=build_fairy_lights_wall, variants=[(v, n, {"cable": c}) for v, n, c in CABLES]),
+    dict(id="fairy_jar", name="Lichterglas", category="lighting", sub="fairy_lights", price=16,
+         desc="Ein Einmachglas mit Korken, darin ringelt sich ein Kupferdraht mit winzigen Lichtpunkten.",
+         styles=STYLE, place=["surface", "floor"], build=build_fairy_jar,
+         variants=[("jute", "Jute", {"twine": (0.74, 0.62, 0.42)}), ("rose", "Rosé", {"twine": (0.86, 0.62, 0.62)}),
+                   ("sage", "Salbei", {"twine": (0.6, 0.68, 0.56)}), ("cream", "Creme", {"twine": (0.93, 0.9, 0.82)})]),
     dict(id="watering_can", name="Gießkanne", category="deco", sub="figure", price=22,
          desc="Eine kleine Gießkanne aus Zink mit langem Ausguss.",
          styles=STYLE, place=["surface", "floor"], build=build_watering_can,

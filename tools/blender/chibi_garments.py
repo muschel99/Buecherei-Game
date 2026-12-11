@@ -34,7 +34,8 @@ HAT_BAND = (0.52, 0.27, 0.13)     # Band am Sonnenhut
 PREVIEW = {"shoes_loafer": (0.36, 0.16, 0.12), "shoes_mary_jane": (0.13, 0.12, 0.12), "boots_chelsea": (0.42, 0.27, 0.16),
            "skirt_pleated": (0.42, 0.20, 0.18), "skirt_midi": (0.55, 0.38, 0.22), "trousers_wide": (0.30, 0.38, 0.52),
            "blouse_collar": (0.95, 0.93, 0.88), "turtleneck": (0.42, 0.18, 0.18), "blouse_puff": (0.93, 0.88, 0.76), "dungarees": (0.56, 0.64, 0.50), "boots_lace": (0.50, 0.32, 0.18),
-           "hair_braids": (0.30, 0.19, 0.12), "hat_sun": (0.82, 0.46, 0.20)}
+           "hair_braids": (0.30, 0.19, 0.12), "hat_sun": (0.82, 0.46, 0.20),
+           "cardigan": (0.66, 0.47, 0.32)}
 
 
 def srgb_to_linear(c):
@@ -651,6 +652,92 @@ def turtleneck(ctx):
                                        + 0.0010 * np.cos(ribs * a)))
     v, f = strip_ring(r, dirs, 0.005)
     return merge([main, solid(ctx, v, f, ao_scale=0.4)])
+
+
+# ---------------------------------------------------------------------------------------------
+# Strickjacke (Schritt 4e von .scratch/outfits, seit der Design-Runde „22 Verbesserungen“)
+# ---------------------------------------------------------------------------------------------
+
+WOOD_BUTTON = (0.46, 0.31, 0.19)    # Holzknöpfe der Strickjacke
+STITCH_PETAL = (0.96, 0.93, 0.85)   # gesticktes Blümchen auf den Taschen: Blütenblätter (Creme)
+STITCH_HEART = (0.92, 0.70, 0.28)   # … und die Mitte (Senf)
+
+
+def cardigan(ctx):
+    """Offene Strickjacke: V-Ausschnitt bis zur Brust, darunter hängen beide Vorderteile mit einem Spalt offen. Rundum an der
+    Öffnung eine gerippte Knopfleiste (Frauen: Holzknöpfe links, Männer rechts), gerippte Bündchen an Saum und Ärmeln, zwei
+    aufgesetzte Taschen mit einem gestickten Blümchen. Endet über dem Saum jedes Oberteils (das schaut unten hervor) – so
+    liegt sie nirgends auf Rock oder Hose. Liegt weiter außen als T-Shirt, Bluse mit Bubikragen und Rollkragen; deren Ärmel
+    blendet der Shader aus (ClothingData.hides_top_sleeves), denn Puffärmel und Bündchen drückten sonst durch. Hinten und
+    seitlich ist der Ausschnitt weiter als die Kragen darunter (Bubikragen und Rollkragen bleiben frei)."""
+    b = ctx["body"]
+    cr, T, nb, sx = b.crotch, b.T, b.neck_base, b.shoulder_x
+    s = T / 0.452
+    wrist = sx + b.upper_arm + b.fore_arm
+    fem = b.gender == "female"
+    sh = _shoulder(b)
+    z_hem = cr + 0.17 * T
+    z_v = cr + (0.60 if fem else 0.62) * T          # Spitze des V-Ausschnitts
+    cut_x = wrist - 0.012
+    gap_v, gap_hem = 0.013 * s, 0.022 * s            # halber Spalt vorn: an der Spitze des V, am Saum
+    band_w, hem_h, cuff_w = 0.010 * s, 0.020 * s, 0.020 * s
+    neck = (0.076, 0.068, 0.074, 0.0, -0.004)
+    opening = O.neck_opening(b, *neck)
+
+    def half_gap(z):
+        below = gap_hem + (gap_v - gap_hem) * np.clip((z - z_hem) / (z_v - z_hem), 0.0, 1.0)
+        # über der Spitze laufen die Kanten schräg bis an den Halsausschnitt
+        above = gap_v + (neck[0] - gap_v) * np.clip((z - z_v) / (nb - z_v), 0.0, 1.0)
+        return np.where(z < z_v, below, above)
+
+    def front(p):
+        # vorn offen; hinten (y > 0) bleibt das Rückenteil ganz
+        return np.maximum(np.abs(p[:, 0]) - half_gap(p[:, 2]), p[:, 1])
+
+    def edge(p):
+        return np.minimum(front(p), opening(p))
+
+    def off(p, n):
+        ax = np.abs(p[:, 0])
+        # Ärmel etwas enger als der Rumpf (die Ärmel der Oberteile darunter sind ausgeblendet)
+        sleeve = 0.0025 * O.smoothstep(sx + 0.01, sx + 0.06, ax)
+        # an der Öffnung steht der Strick etwas ab (liegt dort über Kragen und Knopfleisten der Oberteile)
+        rim = 0.003 * (1.0 - O.smoothstep(0.0, 0.025, edge(p)))
+        return 0.0165 - sleeve + sh(p) + rim
+
+    cuts = [lambda p: p[:, 2] - z_hem, O.neckline(b, *neck), front, lambda p: cut_x - np.abs(p[:, 0])]
+    main = shell_piece(ctx, cuts, off, smooth=14)
+    parts = [main]
+    # gerippte Knopfleiste rundum an der Öffnung (vorn hinauf, hinten um den Hals, auf der anderen Seite hinunter)
+    parts.append(patch(ctx, main, lambda p: band_w - edge(p), 0.0026, smooth=2, rim_dark=0.22, rim_width=0.003, within=0.0))
+    # Bündchen am Saum (bis an die Knopfleiste) und an den Ärmeln
+    parts.append(patch(ctx, main, lambda p: np.minimum((z_hem + hem_h) - p[:, 2], edge(p) - band_w), 0.0026, smooth=2,
+                       rim_dark=0.22, rim_width=0.003, within=0.0))
+    parts.append(patch(ctx, main, lambda p: np.abs(p[:, 0]) - (cut_x - cuff_w), 0.0024, smooth=2, rim_dark=0.22,
+                       rim_width=0.003, within=0.0))
+    # Holzknöpfe auf der Knopfleiste (Frauen links, Männer rechts) – die Jacke ist offen, gegenüber die Knopflöcher
+    side = 1.0 if fem else -1.0
+    z_top, z_low = z_v - 0.006 * s, z_hem + hem_h + 0.012 * s
+    for i in range(5):
+        z = z_top + (z_low - z_top) * i / 4.0
+        x = side * (float(half_gap(np.array([z]))[0]) + band_w * 0.5)
+        parts.append(button(ctx, main, (x, 0.0, z), (0.0, -1.0, 0.0), 0.0026 + 0.0010, 0.0040 * s, 0.0022,
+                            fixed(WOOD_BUTTON)))
+    # aufgesetzte Taschen, auf jeder ein gesticktes Blümchen (fünf Blütenblätter um eine Mitte)
+    pw, ph = 0.034 * s, 0.032 * s
+    z0 = z_hem + hem_h + 0.006 * s
+    x0 = gap_hem + band_w + 0.010 * s
+    for sd in (1.0, -1.0):
+        parts.append(plate(main, lambda u, v, sd=sd: np.array([sd * (x0 + pw * u), -0.02, z0 + ph * v]),
+                           (0.0, -1.0, 0.0), steps=9, edge=0.06, lift=0.0032, rim_dark=0.3))
+        cx, cz = sd * (x0 + pw * 0.5), z0 + ph * 0.56
+        for k in range(5):
+            a = math.pi / 2.0 + k * 2.0 * math.pi / 5.0
+            parts.append(button(ctx, main, (cx + 0.0044 * s * math.cos(a), 0.0, cz + 0.0044 * s * math.sin(a)),
+                                (0.0, -1.0, 0.0), 0.0032 + 0.0006, 0.0028 * s, 0.0014, fixed(STITCH_PETAL)))
+        parts.append(button(ctx, main, (cx, 0.0, cz), (0.0, -1.0, 0.0), 0.0032 + 0.0009, 0.0021 * s, 0.0018,
+                            fixed(STITCH_HEART)))
+    return merge(parts)
 
 
 # ---------------------------------------------------------------------------------------------

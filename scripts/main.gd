@@ -12,9 +12,12 @@ const LANTERN_GLASS := "res://assets/materials/storybook/laternenglas_leuchtend.
 var _dust_amount: int = 0
 ## Malfilter „Aquarell“ (Einstellung Grafik → Malstil)
 var _paint := PaintFilterEffect.new()
+var _soft := SoftLookEffect.new()
 
 
 func _ready() -> void:
+	# Kleider der Passanten im Hintergrund laden (seit den Looks der Design-Runde: sonst ruckelt es beim ersten Auftauchen)
+	Wardrobe.warm_up()
 	_dust_amount = _dust.amount
 	# Draußen liegt alles tiefer als der Ladenboden (Etappe 4d, GameConfig.shop_floor_rise)
 	($Outside as Node3D).position.y = StreetLayout.ground_y()
@@ -52,6 +55,19 @@ func _ready() -> void:
 	var decor := AutumnDecor.new()
 	decor.name = "AutumnDecor"
 	$Outside.add_child(decor)
+	# Vogelschwärme hoch am Himmel und Kreidebilder auf den Gehwegen (seit der Design-Runde)
+	var flocks := SkyFlocks.new()
+	flocks.name = "SkyFlocks"
+	$Outside.add_child(flocks)
+	var chalk := ChalkDrawings.new()
+	chalk.name = "ChalkDrawings"
+	$Outside.add_child(chalk)
+	var laundry := WashingLines.new()
+	laundry.name = "WashingLines"
+	$Outside.add_child(laundry)
+	var doorsteps := Doorsteps.new()
+	doorsteps.name = "Doorsteps"
+	$Outside.add_child(doorsteps)
 	# Abends warmes Licht aus den Schaufenstern (seit der großen Überarbeitung)
 	var shop_glow := ShopGlow.new()
 	shop_glow.name = "ShopGlow"
@@ -143,8 +159,10 @@ func _mark_indoor(node: Node) -> void:
 func _on_setting_changed(key: String, _value: Variant) -> void:
 	if key == "graphics/quality":
 		_apply_graphics_quality()
-	elif key == "graphics/paint_style":
-		_paint.enabled = int(Settings.get_value("graphics/paint_style")) == 1
+	elif key == ImageStyle.SETTING:
+		var preset := Settings.get_graphics_preset()
+		ImageStyle.apply_filters(_paint, _soft, preset)
+		ImageStyle.apply_environment($WorldEnvironment as WorldEnvironment, preset)
 
 
 ## Malfilter nachts (seit Testrunde 7b): Tusche nachtblau statt braun (0 = Tag, 1 = Nacht; setzt DayCycle).
@@ -164,14 +182,6 @@ func _setup_grade() -> void:
 	_environment.fog_aerial_perspective = GameConfig.haze_aerial
 	_environment.fog_sky_affect = 0.0
 	_environment.fog_sun_scatter = 0.25
-	# Leichte Tiefenunschärfe in der Ferne (Bilderbuch/Miniatur: nahe scharf, das Ende der Straße weich)
-	if GameConfig.dof_far_amount > 0.0:
-		var attributes := CameraAttributesPractical.new()
-		attributes.dof_blur_far_enabled = true
-		attributes.dof_blur_far_distance = GameConfig.dof_far_distance
-		attributes.dof_blur_far_transition = GameConfig.dof_far_transition
-		attributes.dof_blur_amount = GameConfig.dof_far_amount
-		($WorldEnvironment as WorldEnvironment).camera_attributes = attributes
 
 
 ## Feiner Staubschleier im Laden (seit der Überarbeitung): macht die Sonnenstrahlen durch die Fenster sichtbar (nur mit
@@ -194,18 +204,19 @@ func _add_room_haze() -> void:
 	room.add_child(fog)
 
 
-## Malfilter als Nachbearbeitung der Kamera-Bilder dieser Welt (Compositor der WorldEnvironment).
+## Bildstil als Nachbearbeitung der Kamera-Bilder dieser Welt (Compositor der WorldEnvironment, ImageStyle).
 func _setup_paint_filter() -> void:
 	var compositor := Compositor.new()
-	compositor.compositor_effects = [_paint]
+	compositor.compositor_effects = [_paint, _soft]
 	($WorldEnvironment as WorldEnvironment).compositor = compositor
-	_paint.enabled = int(Settings.get_value("graphics/paint_style")) == 1
+	ImageStyle.apply_filters(_paint, _soft, Settings.get_graphics_preset())
 
 
 var _dust_check := 0.0
 
 
 func _process(delta: float) -> void:
+	_update_lanterns()
 	# Staub im Sonnenstrahl (seit dem Wetter): bei Sonne tanzen alle Teilchen im Licht, an trüben Tagen nur wenige
 	_dust_check -= delta
 	if _dust_check > 0.0 or _dust == null:
@@ -218,9 +229,16 @@ func _process(delta: float) -> void:
 ## Aufwändige Effekte je nach Grafikstufe (Werte in GameConfig.graphics_presets).
 func _apply_graphics_quality() -> void:
 	var preset := Settings.get_graphics_preset()
-	_paint.apply_config(preset)
+	ImageStyle.apply_filters(_paint, _soft, preset)
+	ImageStyle.apply_environment($WorldEnvironment as WorldEnvironment, preset)
 	_environment.ssao_enabled = preset.ssao
 	_environment.ssil_enabled = preset.ssil
+	# Spiegelungen in Pfützen und auf nassen Steinen (seit der Design-Runde, Mittel/Hoch)
+	_environment.ssr_enabled = bool(preset.get("ssr", false))
+	_environment.ssr_max_steps = GameConfig.ssr_max_steps
+	_environment.ssr_depth_tolerance = GameConfig.ssr_depth_tolerance
+	_environment.ssr_fade_in = GameConfig.ssr_fade_in
+	_environment.ssr_fade_out = GameConfig.ssr_fade_out
 	_environment.volumetric_fog_enabled = preset.volumetric_fog
 	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_MEDIUM, preset.ssao_half_size, 0.5, 2, 50.0, 300.0)
 	RenderingServer.environment_set_volumetric_fog_volume_size(preset.fog_volume_size, preset.fog_volume_size)
@@ -239,36 +257,37 @@ func _apply_sun_direction() -> void:
 
 
 ## Straßen- und Wandlaternen an oder aus (seit Etappe 6j): Am hellen Tag brennen sie nicht – das Glas ist dann matt
-## und hell statt leuchtend. Für den späteren Tagesablauf (Etappe 7): abends set_street_lanterns(true).
-func set_street_lanterns(lit: bool) -> void:
-	_set_lantern_lights(lit)
+## und hell statt leuchtend. Seit der Design-Runde gehen sie nacheinander an und aus (wave = true, DayCycle): wie ein
+## Laternenanzünder die Straße entlang (GameConfig.lantern_wave_minutes), jede beim Angehen mit kurzem Flackern. Ohne wave
+## alle sofort (beim Start). Laternenglas, das erst später dazukommt (neue Fassade), folgt dem Schalter des Materials.
+func set_street_lanterns(lit: bool, wave: bool = false) -> void:
 	var glass := load(LANTERN_GLASS) as ShaderMaterial
-	if glass == null:
-		return
-	if not glass.has_meta("lit_energy"):
-		glass.set_meta("lit_energy", glass.get_shader_parameter("emission_energy"))
-		glass.set_meta("lit_color", glass.get_shader_parameter("base_color"))
-	glass.set_shader_parameter("emission_energy", glass.get_meta("lit_energy") if lit else 0.0)
-	glass.set_shader_parameter("base_color", glass.get_meta("lit_color") if lit else GameConfig.lantern_glass_off_color)
-	glass.set_shader_parameter("second_color", glass.get_meta("lit_color") if lit else GameConfig.lantern_glass_off_color)
+	if glass:
+		glass.set_shader_parameter("lamp_glass", true)
+		glass.set_shader_parameter("lamp_off_color", GameConfig.lantern_glass_off_color)
+		glass.set_shader_parameter("lamps_on", 1.0 if lit else 0.0)
+	if lit and not _lantern_lights_built:
+		_lantern_lights_built = true
+		_build_lantern_lights(0.0 if wave else 1.0)
+	var now := _clock_minutes()
+	for lantern in _lanterns:
+		lantern.want = lit
+		lantern.at = now + float(lantern.delay) if wave else -1.0
+		lantern.flicker_until = 0.0
+		if not wave:
+			_set_lantern_level(lantern, 1.0 if lit else 0.0)
 
 
 ## Echte Lichter in den Laternen (seit Testrunde 7b: warme Lichtkegel auf dem Pflaster, nachts mehr Stimmung). Beim ersten
 ## Einschalten sucht es alle Flächen mit dem Laternenglas (auch mehrere Laternen in einem Modell) und setzt je Laterne ein
-## OmniLight ohne Schatten in die Mitte des Glases.
-var _lantern_lights: Array[OmniLight3D] = []
+## OmniLight ohne Schatten in die Mitte des Glases. Je Modell ein Eintrag in _lanterns (Laternen eines Modells schalten
+## zusammen): mesh, lights, delay (Spielminuten nach dem Schalten), want, at (wann es schaltet; -1 = nichts vor), level,
+## flicker_until / next_flick (Flackern beim Angehen, echte Sekunden).
+var _lanterns: Array[Dictionary] = []
 var _lantern_lights_built := false
 
 
-func _set_lantern_lights(lit: bool) -> void:
-	if lit and not _lantern_lights_built:
-		_lantern_lights_built = true
-		_build_lantern_lights()
-	for light in _lantern_lights:
-		light.visible = lit
-
-
-func _build_lantern_lights() -> void:
+func _build_lantern_lights(initial_level: float) -> void:
 	var centers_by_mesh := {}
 	for root: Node in [get_node_or_null("Outside"), get_node_or_null("GroundFloorRoom")]:
 		if root == null:
@@ -280,6 +299,7 @@ func _build_lantern_lights() -> void:
 				continue
 			if not centers_by_mesh.has(mesh):
 				centers_by_mesh[mesh] = _glass_centers(instance)
+			var lights: Array[OmniLight3D] = []
 			for center: Vector3 in centers_by_mesh[mesh]:
 				var light := OmniLight3D.new()
 				light.name = "LanternLight"
@@ -293,7 +313,66 @@ func _build_lantern_lights() -> void:
 				light.distance_fade_length = 8.0
 				instance.add_child(light)
 				light.position = center
-				_lantern_lights.append(light)
+				lights.append(light)
+			if not lights.is_empty():
+				_lanterns.append({"mesh": instance, "lights": lights, "delay": 0.0, "want": false, "at": -1.0, "level": -1.0,
+					"flicker_until": 0.0, "next_flick": 0.0})
+	# Reihenfolge: von einem Ende der Straße zum anderen, jede Laterne ein wenig früher oder später (fest je Ort)
+	var min_x := INF
+	var max_x := -INF
+	for lantern in _lanterns:
+		var x: float = (lantern.lights[0] as OmniLight3D).global_position.x
+		min_x = minf(min_x, x)
+		max_x = maxf(max_x, x)
+	for lantern in _lanterns:
+		var p: Vector3 = (lantern.lights[0] as OmniLight3D).global_position
+		var along := inverse_lerp(min_x, max_x, p.x) if max_x > min_x else 0.0
+		var jitter := float(absi(hash(Vector3i(roundi(p.x * 10.0), roundi(p.y * 10.0), roundi(p.z * 10.0)))) % 1000) / 1000.0
+		lantern.delay = along * GameConfig.lantern_wave_minutes + jitter * GameConfig.lantern_wave_jitter_minutes
+		_set_lantern_level(lantern, initial_level)
+
+
+## Helligkeit einer Laterne (Glas und Licht; 0 = aus … 1 = an).
+func _set_lantern_level(lantern: Dictionary, level: float) -> void:
+	if is_equal_approx(float(lantern.level), level):
+		return
+	lantern.level = level
+	var mesh := lantern.mesh as MeshInstance3D
+	if is_instance_valid(mesh):
+		mesh.set_instance_shader_parameter(&"lamp_level", level)
+	for light: OmniLight3D in lantern.lights:
+		if is_instance_valid(light):
+			light.light_energy = GameConfig.lantern_light_energy * level
+			light.visible = level > 0.01
+
+
+## Laternen, die gerade an der Reihe sind, schalten; beim Angehen flackern sie kurz (zufällig, mit der Zeit öfter an).
+func _update_lanterns() -> void:
+	if _lanterns.is_empty():
+		return
+	var now := _clock_minutes()
+	var seconds := Time.get_ticks_msec() / 1000.0
+	for lantern in _lanterns:
+		if float(lantern.at) >= 0.0 and now >= float(lantern.at):
+			lantern.at = -1.0
+			if lantern.want and GameConfig.lantern_flicker_seconds > 0.0:
+				lantern.flicker_until = seconds + GameConfig.lantern_flicker_seconds
+				lantern.next_flick = 0.0
+			else:
+				_set_lantern_level(lantern, 1.0 if lantern.want else 0.0)
+		if float(lantern.flicker_until) > 0.0:
+			if seconds >= float(lantern.flicker_until):
+				lantern.flicker_until = 0.0
+				_set_lantern_level(lantern, 1.0)
+			elif seconds >= float(lantern.next_flick):
+				var progress := 1.0 - (float(lantern.flicker_until) - seconds) / GameConfig.lantern_flicker_seconds
+				lantern.next_flick = seconds + randf_range(0.05, 0.14)
+				_set_lantern_level(lantern, 1.0 if randf() < 0.3 + 0.65 * progress else randf_range(0.0, 0.3))
+
+
+## Spielzeit in Minuten seit Spielbeginn (läuft über Mitternacht weiter).
+func _clock_minutes() -> float:
+	return GameClock.day * 1440.0 + GameClock.minute_of_day()
 
 
 ## Mitten der Glasflächen eines Modells (je Laterne eine; Ecken, die weiter als 0,5 m auseinander liegen, sind zwei Laternen).
@@ -332,8 +411,7 @@ func _apply_light_mood() -> void:
 	_environment.tonemap_exposure = GameConfig.light_exposure
 	_environment.adjustment_saturation = GameConfig.light_saturation
 	_environment.adjustment_contrast = GameConfig.light_contrast
-	_environment.glow_intensity = GameConfig.light_glow_intensity
-	_environment.glow_bloom = GameConfig.light_glow_bloom
+	ImageStyle.apply_environment($WorldEnvironment as WorldEnvironment, Settings.get_graphics_preset())
 	_environment.ssao_intensity = GameConfig.light_ssao_intensity
 	_environment.ssao_radius = GameConfig.light_ssao_radius
 	var sky := _environment.sky.sky_material as ProceduralSkyMaterial if _environment.sky else null

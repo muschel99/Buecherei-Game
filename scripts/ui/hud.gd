@@ -76,13 +76,16 @@ func _add_clock() -> void:
 	var box := _money_label.get_parent()
 	var dot := Label.new()
 	dot.text = "·"
-	dot.add_theme_color_override("font_color", Color(1, 0.96, 0.88, 0.5))
+	dot.add_theme_color_override("font_color", Color(1, 0.96, 0.88, 0.55))
 	dot.add_theme_font_size_override("font_size", 17)
 	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(dot)
 	_clock_label = Label.new()
 	_clock_label.name = "ClockLabel"
-	_clock_label.add_theme_color_override("font_color", Color(1, 0.96, 0.88, 0.92))
+	_clock_label.add_theme_color_override("font_color", Color(1, 0.96, 0.88, 0.96))
+	_clock_label.add_theme_color_override("font_shadow_color", Color(0.16, 0.09, 0.04, 0.6))
+	_clock_label.add_theme_constant_override("shadow_offset_x", 1)
+	_clock_label.add_theme_constant_override("shadow_offset_y", 1)
 	_clock_label.add_theme_font_size_override("font_size", 17)
 	_clock_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(_clock_label)
@@ -192,6 +195,10 @@ func _on_money_changed(money: int, change: int) -> void:
 	if change == 0:
 		_money_label.text = Wallet.format(money)
 		return
+	# das Schildchen schwingt kurz (seit der Design-Runde)
+	var sign_panel := _money_label.get_parent().get_parent() as HudSign
+	if sign_panel:
+		sign_panel.bump(clampf(absf(change) / 50.0, 0.5, 1.0))
 	_count_money(money - change, money)
 	if change > 0:
 		_bounce_money()

@@ -89,7 +89,7 @@ const SETTING_NOTES := {
 	"display/max_fps": "Weniger Bilder pro Sekunde sparen Strom und halten den Rechner leise.",
 	"graphics/quality": "Niedrig für ältere Rechner, Hoch für weiche Schatten und mehr Pflanzen-Schatten.",
 	"graphics/field_of_view": "Wie viel man auf einmal sieht – weiter für breite Bildschirme.",
-	"graphics/paint_style": "Aquarell: alles wie gemalt, mit feinen Tuschelinien.",
+	"graphics/image_style": "Weich: warm und sanft wie ein altes Foto einer Miniaturwelt. Klar: ohne Filter. Aquarell: wie gemalt, mit feinen Tuschelinien.",
 	"graphics/show_fps": "Kleine Zahl oben in der Ecke – nur zum Nachschauen.",
 	"interface/hints": "Was unter der Bildmitte neben den Tasten steht.",
 	"interface/todo": "Kleine Aufgaben am Rand für den Anfang – sie haken sich von selbst ab.",

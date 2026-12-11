@@ -5,11 +5,12 @@ extends Node
 ## und alle Stärken stehen in GameConfig (Abschnitt „Wetter“). Einstellung „Wetter“: wechselnd oder immer schön.
 ##
 ## Werte für andere Scripts (alle 0–1, weich): cover (Wolkendecke), rain (Regen gerade), wet (Nässe am Boden – trocknet langsam),
-## fog (Morgennebel), wind. Dazu kind (Wetter des Tages: "sunny", "fair", "cloudy", "showers", "rainy").
+## fog (Morgennebel), wind, rainbow (seit der Design-Runde: Regenbogen nach manchen Schauern, sobald der Regen nachlässt;
+## DayCycle zeigt ihn nur bei passendem Sonnenstand). Dazu kind (Wetter des Tages: "sunny", "fair", "cloudy", "showers", "rainy").
 ## Globale Shader-Werte: weather_wet, weather_rain (Pfützen, nasse Steine, Tropfen an den Scheiben), weather_wind (Markisen,
 ## Pflanzen draußen und Wimpel schwingen stärker).
 ## Signale: changed(kind) bei neuem Tageswetter, rain_changed(raining) wenn Regen einsetzt oder aufhört.
-## Testtaste F12 (DebugKeys): Wetter durchschalten (wie gewürfelt → sonnig → wolkig → Regen → Nebel und Wind).
+## Testtaste F12 (DebugKeys): Wetter durchschalten (wie gewürfelt → sonnig → wolkig → Regen → Regenbogen → Nebel und Wind).
 
 signal changed(kind: String)
 signal rain_changed(raining: bool)
@@ -18,7 +19,7 @@ const KINDS: Array[String] = ["sunny", "fair", "cloudy", "showers", "rainy"]
 ## Namen für Menschen (Zettel, Tipps)
 const NAMES := {"sunny": "sonnig", "fair": "heiter", "cloudy": "wolkig", "showers": "Schauer", "rainy": "Regen"}
 ## Testtaste: so wird durchgeschaltet ("" = wie gewürfelt)
-const TEST_STEPS: Array[String] = ["", "sunny", "cloudy", "rainy", "fog"]
+const TEST_STEPS: Array[String] = ["", "sunny", "cloudy", "rainy", "rainbow", "fog"]
 ## Ab so viel Regen gilt es als „es regnet“ (Schirme, Passanten, Tiere).
 const RAINING := 0.15
 
@@ -28,6 +29,7 @@ var rain := 0.0
 var wet := 0.0
 var fog := 0.0
 var wind := 0.2
+var rainbow := 0.0
 ## Testtaste (DebugKeys): "" = wie gewürfelt
 var test_override := ""
 
@@ -79,6 +81,7 @@ func settle() -> void:
 	fog = targets.fog
 	wind = targets.wind
 	rain = targets.rain
+	rainbow = _rainbow_target(now)
 	wet = 0.0
 	var t := now - 240.0
 	while t < now:
@@ -202,8 +205,31 @@ func _apply_test(plan: Dictionary) -> void:
 			plan.merge({"kind": "cloudy", "spans": [], "fog": false, "windy": false}, true)
 		"rainy":
 			plan.merge({"kind": "rainy", "spans": [Vector4(0.0, 1440.0, 0.9, 0.0)], "fog": false, "windy": true}, true)
+		"rainbow":
+			# ein Schauer, der vor einer knappen halben Stunde aufgehört hat – die Wolken reißen schon auf (4. Wert 1 = sicher
+			# mit Regenbogen)
+			var now := GameClock.minute_of_day()
+			plan.merge({"kind": "showers", "spans": [Vector4(now - 70.0, now - 28.0, 0.6, 1.0)], "fog": false,
+				"windy": false}, true)
 		"fog":
 			plan.merge({"kind": "cloudy", "spans": [], "fog": true, "windy": true}, true)
+
+
+## Regenbogen (0–1) zur Minute des Tages: nach einem Schauer mit Regenbogen (Zufall je Schauer, GameConfig.weather_rainbow_chance)
+## ab dem Nachlassen des Regens, nach weather_rainbow_minutes wieder weg.
+func _rainbow_target(minute: float) -> float:
+	var plan := _plan_for(GameClock.day)
+	var best := 0.0
+	for i in plan.spans.size():
+		var span: Vector4 = plan.spans[i]
+		var roll := float(absi(hash([GameConfig.weather_seed, GameClock.day, i, "rainbow"])) % 1000) / 1000.0
+		if span.w < 0.5 and roll >= GameConfig.weather_rainbow_chance:
+			continue
+		var since := minute - span.y  # Minuten seit dem Ende (negativ: es regnet noch)
+		if since < -GameConfig.weather_rain_ramp * 0.5:
+			continue
+		best = maxf(best, 1.0 - smoothstep(GameConfig.weather_rainbow_minutes.x, GameConfig.weather_rainbow_minutes.y, since))
+	return best
 
 
 func _changing() -> bool:
@@ -244,6 +270,7 @@ func _step(minute: float, minutes: float) -> void:
 	rain = t.rain
 	fog = move_toward(fog, t.fog, minutes / 30.0)
 	wind = move_toward(wind, t.wind, minutes / 40.0)
+	rainbow = move_toward(rainbow, _rainbow_target(minute), minutes / maxf(GameConfig.weather_rainbow_fade_minutes, 1.0))
 	_wet_step(rain, minutes)
 	var raining := rain > RAINING
 	if raining != _raining:
@@ -325,4 +352,4 @@ func next_test_step() -> String:
 	settle()
 	changed.emit(kind)
 	return {"": "wie gewürfelt (%s)" % NAMES.get(kind, kind), "sunny": "sonnig", "cloudy": "wolkig", "rainy": "Regen",
-		"fog": "Nebel und Wind"}[test_override]
+		"rainbow": "Regenbogen nach dem Schauer", "fog": "Nebel und Wind"}[test_override]

@@ -9,3 +9,5 @@ display_name = "Sonnenhut"
 slot = 4
 model_path = "res://assets/models/characters/chibi/clothes/hat_sun.glb"
 keep_detail = false
+only_with = Array[StringName]([&"hair_bob", &"hair_short", &"hair_braids", &"hair_long_wavy"])
+fair_weather = true

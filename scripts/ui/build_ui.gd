@@ -7,6 +7,9 @@ extends CanvasLayer
 ## Wandfarben, Böden und Decken erscheinen als Farbfeld (unbegrenzt). Name und Werte stehen nur
 ## im Tooltip. Neues gibt es im Shop.
 ##
+## Aussehen seit der Design-Runde „22 Verbesserungen“: ein Holzbrett (WoodPanel) mit Papierkarten (ItemTile.use_paper_card),
+## der Filter ein aufgeklebter Zettel (PaperPanel), Reiter und Filterknöpfe im Bilderbuch-Look (IconToggle.apply_storybook).
+##
 ## Bedienung seit Etappe 6b (das Umsehen bleibt immer an der Maus):
 ## - Y/X: Kategorie zurück/vor, C/V: Möbel in der Kategorie zurück/vor. Vor dem ersten und nach
 ##   dem letzten Möbel liegt ein leerer Platz „nichts ausgewählt“ (vorn in der Leiste), dann geht
@@ -117,6 +120,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _build_tab_buttons() -> void:
 	for i in _tabs.size():
 		var button := IconToggle.new(TAB_BUTTON_SIZE)
+		button.apply_storybook(false)
 		var tab: Array = _tabs[i]
 		button.icon_key = CatalogIcons.category_key(tab[2]) if tab[1] == "furniture" else CatalogIcons.surface_key(tab[2])
 		button.tooltip_text = tab[0]
@@ -129,8 +133,10 @@ func _build_tab_buttons() -> void:
 			gap.custom_minimum_size.x = 8
 			_tab_row.add_child(gap)
 	# Name der gewählten Kategorie gleich neben den Reitern
-	_category_label = _small_label("", 16, TEXT_COLOR)
+	_category_label = _small_label("", 17, TEXT_COLOR)
 	_category_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_category_label.add_theme_color_override("font_shadow_color", Color(0.12, 0.06, 0.02, 0.6))
+	_category_label.add_theme_constant_override("shadow_offset_y", 1)
 	_filter_summary.add_child(_category_label)
 
 
@@ -206,6 +212,7 @@ func _show_tab(index: int) -> void:
 			if data.category != tab[2] or not _filter_bar.matches(data):
 				continue
 			var tile := ItemTile.new(TILE_SIZE)
+			tile.use_paper_card(hash(FurnitureData.make_key(data.get_id(), entry.variant)))
 			tile.setup(data, entry.variant, _thumbnails)
 			tile.set_badge("×%d" % entry.count)
 			tile.tooltip_text = ItemTile.describe(data, entry.variant)
@@ -216,6 +223,7 @@ func _show_tab(index: int) -> void:
 			if not _filter_bar.matches(surface):
 				continue
 			var tile := ItemTile.new(TILE_SIZE)
+			tile.use_paper_card(hash(surface.resource_path))
 			tile.setup(surface, "", _thumbnails)
 			tile.tooltip_text = ItemTile.describe(surface, "", ["unbegrenzt"])
 			tile.pressed.connect(_build_mode.select_surface.bind(surface))
@@ -285,7 +293,7 @@ func _build_filter_title() -> void:
 	var icon := KeyHintIcon.new()
 	KeyHints.setup_icon(icon, "build_filter", false)
 	_filter_title.add_child(icon)
-	var title := _small_label("Filter", 16, TEXT_COLOR)
+	var title := _small_label("Filter", 17, StorybookUI.INK)
 	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_filter_title.add_child(title)
 
@@ -327,7 +335,7 @@ func _update_filter_summary() -> void:
 			child.queue_free()
 	if not _filter_bar.is_filtering():
 		return
-	var funnel := _small_label("·", 18, MUTED_COLOR)
+	var funnel := _small_label("·", 18, TEXT_COLOR)
 	funnel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_filter_summary.add_child(funnel)
 	if not _filter_bar.subcategory.is_empty():
@@ -348,6 +356,7 @@ func _update_filter_summary() -> void:
 
 func _summary_icon(tip: String) -> IconToggle:
 	var icon := IconToggle.new(28.0)
+	icon.apply_storybook(false)
 	icon.tooltip_text = tip
 	icon.button_pressed = true
 	icon.focus_mode = Control.FOCUS_NONE
@@ -465,7 +474,8 @@ func _scroll_to(control: Control) -> void:
 		_item_scroll.ensure_control_visible(control)
 
 
-## Der leere Platz vorn in der Leiste: „nichts ausgewählt“ (gestrichelter Rahmen, leere Hand).
+## Der leere Platz vorn in der Leiste: „nichts ausgewählt“ – ein gestrichelter Umriss auf dem Holz (hier liegt keine Karte),
+## gewählt eine leere Papierkarte mit Bernstein-Rahmen.
 class _EmptySlot:
 	extends Button
 
@@ -473,22 +483,24 @@ class _EmptySlot:
 		custom_minimum_size = slot_size
 		toggle_mode = true
 		focus_mode = Control.FOCUS_NONE
+		var empty := StyleBoxEmpty.new()
 		for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-			var box := StyleBoxFlat.new()
-			box.set_corner_radius_all(12)
-			box.bg_color = Color(0.36, 0.27, 0.2, 0.25) if not state.contains("pressed") else Color(0.48, 0.34, 0.22, 0.75)
-			if state.contains("pressed"):
-				box.border_color = KEY_COLOR
-				box.set_border_width_all(3)
-			if state == "focus":
-				box.bg_color = Color(0, 0, 0, 0)
-			add_theme_stylebox_override(state, box)
+			add_theme_stylebox_override(state, empty)
 
 	func _draw() -> void:
+		var rect := Rect2(Vector2(4.0, 3.0), size - Vector2(8.0, 10.0))
+		var color := Color(StorybookUI.PAPER, 0.75 if is_hovered() else 0.5)
+		if button_pressed:
+			StorybookUI.paper(self, rect, 7.0, 5, 5.0)
+			var frame := SoftShapes.rounded_all(rect.grow(-2.5), 5.0, 0.5, 16)
+			draw_polyline(SoftShapes.closed(frame), ItemTile.PAPER_CHOSEN, 2.6, true)
+			color = StorybookUI.INK
+		else:
+			SoftShapes.dashed(self, SoftShapes.rounded_all(rect, 7.0, 0.5, 5), color, 1.6, 7.0, 5.0)
 		# Ein kleiner leerer Kreis: hier liegt nichts
-		var color := KEY_COLOR if button_pressed else MUTED_COLOR
-		draw_arc(size / 2.0, 9.0, 0.0, TAU, 32, color, 2.0, true)
-		draw_line(size / 2.0 + Vector2(-6.0, 6.0), size / 2.0 + Vector2(6.0, -6.0), color, 2.0, true)
+		var center := rect.get_center()
+		draw_arc(center, 9.0, 0.0, TAU, 32, color, 2.0, true)
+		draw_line(center + Vector2(-6.0, 6.0), center + Vector2(6.0, -6.0), color, 2.0, true)
 
 	func _toggled(_on: bool) -> void:
 		queue_redraw()

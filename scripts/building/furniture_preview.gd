@@ -1,8 +1,11 @@
 class_name FurniturePreview
 extends Node3D
-## Die halbdurchsichtige Vorschau eines Möbelstücks im Gestaltungsmodus.
+## Die Vorschau eines Möbelstücks im Gestaltungsmodus.
 ##
-## Blaupause (FurnitureUtils.make_blueprint_material): Blau = passt, Rot = passt nicht. Die Vorschau hat selbst keine Kollision,
+## Seit der Design-Runde (Wunsch der Entwicklerin: das blaue Leuchten gefiel ihr nicht) zeigt sie das echte Möbel in
+## seinen Farben, im Licht des Raums und mit Schatten; darüber liegt nur eine dünne Schicht
+## (FurnitureUtils.make_preview_overlay): passt = feiner warmer Rand, der langsam atmet, passt nicht = sanft korallrot
+## (die Farbe wechselt weich). Die Vorschau hat selbst keine Kollision,
 ## kennt aber die Kollisionsformen des Möbelstücks, damit der Gestaltungsmodus
 ## prüfen kann, ob an der gewünschten Stelle Platz ist.
 
@@ -12,6 +15,9 @@ const SHRINK := 0.02
 var data: FurnitureData = null
 
 var _material: ShaderMaterial
+## Tönung jetzt und Ziel (0 = passt, 1 = passt nicht); _process blendet weich über
+var _tint := 0.0
+var _tint_target := 0.0
 var _model: Node3D = null
 var _shapes: Array[CollisionShape3D] = []
 var _shrunk_shapes: Array[Shape3D] = []
@@ -19,8 +25,17 @@ var _model_box := AABB()
 
 
 func _init() -> void:
-	_material = FurnitureUtils.make_blueprint_material()
+	_material = FurnitureUtils.make_preview_overlay()
 	set_valid(true)
+	_tint = _tint_target
+	_material.set_shader_parameter("tint", _tint)
+
+
+func _process(delta: float) -> void:
+	if is_equal_approx(_tint, _tint_target):
+		return
+	_tint = move_toward(_tint, _tint_target, delta * GameConfig.preview_tint_speed)
+	_material.set_shader_parameter("tint", _tint)
 
 
 ## Baut die Vorschau für ein Möbelstück.
@@ -73,7 +88,7 @@ func clear() -> void:
 
 
 func set_valid(valid: bool) -> void:
-	FurnitureUtils.set_blueprint_valid(_material, valid)
+	_tint_target = 0.0 if valid else 1.0
 
 
 ## Die acht Ecken des umgebenden Quaders des Möbelstücks (ohne Mitwanderndes), in der Welt
@@ -96,5 +111,5 @@ func get_shrunk_shape(index: int) -> Shape3D:
 
 
 func _prepare(model: Node3D) -> void:
-	FurnitureUtils.make_preview_only(model)
-	FurnitureUtils.set_override(model, _material)
+	FurnitureUtils.make_preview_only(model, true)
+	FurnitureUtils.set_overlay(model, _material)

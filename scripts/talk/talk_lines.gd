@@ -11,7 +11,7 @@ const TIMES := {"morgen": Vector2(5, 11), "mittag": Vector2(11, 17), "abend": Ve
 ## Wetter (mehrere Merkmale: alle müssen passen). Gibt es passende Wetter-Sätze, kommt oft einer davon (WEATHER_SHARE) –
 ## außer bei „trocken“: das schließt nur Regen aus und macht einen Satz nicht zum Wetter-Satz.
 ## „sonne“ gilt nur bei Tag, „klar“ (klarer Himmel) zu jeder Stunde, z. B. für die Sterne.
-const WEATHERS := ["sonne", "klar", "wolken", "regen", "nass", "nebel", "wind", "trocken"]
+const WEATHERS := ["sonne", "klar", "wolken", "regen", "nass", "nebel", "wind", "trocken", "regenbogen"]
 const WEATHER_SHARE := 0.45
 
 static var _sections: Dictionary = {}  # Abschnitt → Array[{text, time, answers: Array[{text, reply}]}]
@@ -163,6 +163,8 @@ static func _weather_now(tag: String) -> bool:
 			return Weather.wind > 0.7 and not Weather.is_raining()
 		"trocken":
 			return not Weather.is_raining()
+		"regenbogen":
+			return Weather.rainbow > 0.5 and GameClock.is_between(GameConfig.sky_sunrise, GameConfig.sky_sunset)
 	return true
 
 

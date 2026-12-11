@@ -22,10 +22,11 @@ const OUTFIT_COLORS := {
 	"blouse_collar": Color(0.95, 0.93, 0.88), "turtleneck": Color(0.45, 0.17, 0.17),
 	"skirt_pleated": Color(0.42, 0.20, 0.18), "skirt_midi": Color(0.55, 0.38, 0.22), "trousers_wide": Color(0.30, 0.38, 0.52),
 	"shoes_loafer": Color(0.36, 0.16, 0.12), "shoes_mary_jane": Color(0.13, 0.12, 0.12), "boots_chelsea": Color(0.42, 0.27, 0.16),
+	"cardigan": Color(0.66, 0.47, 0.32),
 }
-## Farben zum Anschauen je Platz am Körper (Frisur, Oberteil, Unterteil, Schuhe, Hut)
+## Farben zum Anschauen je Platz am Körper (Frisur, Oberteil, Unterteil, Schuhe, Hut, Jacke)
 const COLORS: Array[Color] = [Color(0.36, 0.23, 0.14), Color(0.86, 0.80, 0.62), Color(0.30, 0.34, 0.46),
-	Color(0.38, 0.25, 0.16), Color(0.80, 0.45, 0.20)]
+	Color(0.38, 0.25, 0.16), Color(0.80, 0.45, 0.20), Color(0.66, 0.47, 0.32)]
 
 
 func _ready() -> void:
@@ -86,7 +87,7 @@ func _wear(c: ChibiCharacter, data: ClothingData) -> void:
 
 ## Muster aus --pattern für Ober- und Unterteile (sonst keins).
 func _pattern_for(data: ClothingData) -> ClothPattern:
-	if data.slot == ClothingData.Slot.TOP or data.slot == ClothingData.Slot.BOTTOM:
+	if data.slot in [ClothingData.Slot.TOP, ClothingData.Slot.BOTTOM, ClothingData.Slot.JACKET]:
 		return _pattern
 	return null
 

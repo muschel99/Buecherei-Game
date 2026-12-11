@@ -32,11 +32,16 @@ extends Node
 ##                      --bird_area=ground|birdhouse|lamp|perch = Vögel nur dorthin, --no_animals = ohne Tiere
 ##   --focus_cross      dasselbe für einen Passanten, der gerade über die Straße geht
 ##   --focus_fish       dasselbe für den nächsten Fisch im Bach (bleibt für die Bilder stehen)
+##   --focus_dragonfly  dasselbe für die nächste fliegende Libelle (bleibt stehen; seit der Design-Runde, mit --season=summer
+##                      und --weather=sunny, --simulate=<s>, damit schon welche fliegen)
+##   --season=<name>    Jahreszeit fest einstellen: summer oder autumn (seit der Design-Runde; Standard: wie eingestellt)
 ##   --stats            je Bild die Zeichenaufrufe und Objekte ausgeben (Leistung)
 ##   --quality=<0|1|2>  Grafikstufe Niedrig/Mittel/Hoch (am Ende wird die alte Stufe zurückgestellt)
 ##   --no_street_life   ohne Straßenleben (zum Vergleich)
 ##   --time=<stunde>    Uhrzeit (z. B. 7.5 = 7:30; Standard 16.5), die Uhr steht dann still
-##   --weather=<wetter> Wetter fest einstellen: sunny, cloudy, rainy, fog (wie die Testtaste F12; Standard: wie gewürfelt)
+##   --weather=<wetter> Wetter fest einstellen: sunny, cloudy, rainy, rainbow, fog (wie die Testtaste F12; Standard: wie gewürfelt)
+##   --flock=geese|small  einen Vogelschwarm genau über den ersten Blickpunkt schicken (SkyFlocks, seit der Design-Runde)
+##   --chalk=a,b@x,z    diese Kreidebilder auf die freien Plätze nahe (x, z) legen (ChalkDrawings, seit der Design-Runde)
 ##   --ui=pause[:Seite] Pausenmenü (Buch) mit dieser Seite, z. B. --ui=pause:Grafik
 ##   --ui=build|shop    Gestaltungsmodus bzw. Theken-Tablet mit „Nest & Nook“ öffnen (seit Etappe 6,
 ##                      zeigt die Oberfläche mit; --tab=<nr> wählt die Kategorie, Standard 0);
@@ -47,9 +52,11 @@ extends Node
 ##   --facade=k:v,k:v   Fassade vorher so bauen (FacadeDesign, z. B. ground:stone_grey,window:bay)
 ##   --ui=launch:<id>   App mit der Öffnen-Animation starten; --seconds=<s> = Bild nach so vielen
 ##                      Sekunden (z. B. 0.15 = Kachel wächst, 0.8 = Begrüßung)
+##   --ui_frames=<n>    so viele Bilder nach dem Öffnen warten (Standard 90; mehr, damit alle Vorschaubilder fotografiert sind)
 ##   --ui=build_filter  Gestaltungsmodus mit offenem Filter; --ui=build_hold: erstes Möbel der
 ##                      Kategorie in der Hand (Blaupause). Im Gestaltungsmodus folgt die Kamera der
 ##                      Spielfigur dem Blickpunkt (Hervorheben und Blaupause zielen mit ihr)
+##   --notice=<text>    eine Meldung (Notice, Papierzettel) zeigen und stehen lassen (mit --hud, seit der Design-Runde)
 ##   --give             zum Testen von jedem Möbelstück 1–3 Stück (in allen Farben) ins Inventar
 ##   --spots            Plätze der Tiere aus data/animals/spots.json als kleine Kugeln zeigen (seit Etappe 6g:
 ##                      rot = Dach, gelb = Gesims, blau = unten, grün = Katze, weiß = Vogelhäuschen; seit 6h
@@ -85,8 +92,8 @@ func _ready() -> void:
 		_old_quality = Settings.get_value("graphics/quality")
 		Settings.set_value("graphics/quality", int(_args.quality))
 	if _args.has("paint"):
-		# Malstil für diese Bilder (0 = normal, 1 = Aquarell); bleibt danach so eingestellt
-		Settings.set_value("graphics/paint_style", int(_args.paint))
+		# Bildstil für diese Bilder (0 = Weich, 1 = Klar, 2 = Aquarell; ImageStyle); bleibt danach so eingestellt
+		Settings.set_value(ImageStyle.SETTING, int(_args.paint))
 	if _args.has("list"):
 		for set_name in ScreenshotViews.all_sets():
 			print("%s: %s" % [set_name, ", ".join(ScreenshotViews.get_set(set_name).keys())])
@@ -103,6 +110,8 @@ func _ready() -> void:
 	if _args.has("weather"):
 		Weather.test_override = String(_args.weather)
 		Weather.settle()
+	if _args.has("season"):
+		Season.call("_set_season", String(_args.season), true)
 	# Zufall des Straßenlebens festlegen, bevor es die ersten Passanten verteilt
 	var life := main.get_node_or_null("Outside/StreetLife") as StreetLife
 	if life and _args.has("seed"):
@@ -163,6 +172,12 @@ func _run() -> void:
 	await _prepare_street_life()
 	if _args.has("give"):
 		_give_everything()
+	if _args.has("chalk"):
+		var chalk := get_tree().root.find_child("ChalkDrawings", true, false) as ChalkDrawings
+		var chalk_parts := String(_args.chalk).split("@")
+		if chalk and chalk_parts.size() == 2:
+			var near := chalk_parts[1].split(",")
+			chalk.show_for_test(chalk_parts[0].split(",", false), Vector2(float(near[0]), float(near[1])))
 	if _args.has("facade"):
 		var wish := FacadeDesign.config.duplicate()
 		for pair in String(_args.facade).split(",", false):
@@ -173,6 +188,10 @@ func _run() -> void:
 		await _wait_frames(10)
 	if _args.has("ui"):
 		await _open_ui(String(_args.ui), int(_args.get("tab", 0)))
+	if _args.has("notice"):
+		GameConfig.notice_time = 3600.0  # bleibt für die Bilder stehen
+		Notice.post(self, String(_args.notice))
+		await _wait_frames(8)
 	var out_dir := String(_args.get("out", ProjectSettings.globalize_path("res://screenshots")))
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	# Godot soll die Bilder im Projekt nicht importieren
@@ -212,6 +231,11 @@ func _capture(views: Dictionary, out_dir: String, suffix: String) -> void:
 		_camera.fov = float(view.get("fov", _camera.fov))
 		_aim_player_camera()
 		_refresh_indoor_figures()
+		if _args.has("flock"):
+			# Vogelschwarm genau über diesem Blickpunkt, bleibt für das Bild stehen
+			var flocks := get_tree().root.find_child("SkyFlocks", true, false) as SkyFlocks
+			if flocks:
+				flocks.start_flock(String(_args.flock) == "geese", 0.5, true)
 		await _wait_frames(SETTLE_FRAMES)
 		if _args.has("stats"):
 			print("Zeichenaufrufe %s: %d, Objekte: %d, Dreiecke: %d" % [view_name,
@@ -319,7 +343,7 @@ func _open_ui(which: String, tab: int) -> void:
 			launch.grow = float(_args.grow)
 			launch.greeting = 0.0
 		return
-	await _wait_frames(90)
+	await _wait_frames(int(_args.get("ui_frames", 90)))
 
 
 ## Im Gestaltungsmodus zielen Hervorheben und Blaupause mit der Kamera der Spielfigur – sie
@@ -375,6 +399,12 @@ func _focus_views(views: Dictionary) -> Dictionary:
 		candidates = get_tree().get_nodes_in_group(StreamFish.GROUP).filter(func(f: Node3D) -> bool: return f.visible)
 		for fish: Node in candidates:
 			fish.set_process(false)
+	if _args.has("focus_dragonfly"):
+		# Libellen (seit der Design-Runde): die fliegenden anhalten
+		var swarm := get_tree().get_first_node_in_group(Dragonflies.GROUP)
+		if swarm:
+			swarm.set_process(false)
+			candidates = swarm.get_children().filter(func(f: Node3D) -> bool: return f.visible)
 	for who: Node3D in candidates:
 		if best == null or who.global_position.distance_to(target) < best.global_position.distance_to(target):
 			best = who
@@ -382,7 +412,7 @@ func _focus_views(views: Dictionary) -> Dictionary:
 		return views
 	var distance := float(_args.focus)
 	var chest := best.global_position + Vector3.UP * (0.2 if _args.has("focus_cat") else (0.05 if _args.has("focus_bird") or _args.has("focus_fish")
-		else 1.2))
+		else (0.0 if _args.has("focus_dragonfly") else 1.2)))
 	var forward := best.global_basis.z.normalized()
 	var result := {}
 	for item in [["front", 0.0], ["half", 0.7], ["side", 1.57], ["back", 3.14]]:

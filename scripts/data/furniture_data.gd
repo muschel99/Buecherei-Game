@@ -38,13 +38,14 @@ const SUBCATEGORIES := {
 		["dining_table", "Esstische"]],
 	Category.COUNTER: [],
 	Category.LIGHTING: [["table_lamp", "Tischlampen"], ["floor_lamp", "Stehlampen"], ["ceiling_lamp", "Deckenlampen"],
-		["wall_lamp", "Wandlampen"], ["candle", "Kerzen und Laternen"], ["fireplace", "Kamine"], ["switch", "Lichtschalter"]],
+		["wall_lamp", "Wandlampen"], ["fairy_lights", "Lichterketten"], ["candle", "Kerzen und Laternen"], ["fireplace", "Kamine"],
+		["switch", "Lichtschalter"]],
 	Category.DECO: [["plant", "Pflanzen"], ["vase", "Vasen und Blumen"], ["rug", "Teppiche"], ["picture", "Bilder und Wandschmuck"],
 		["figure", "Figuren und Kuriositäten"], ["textile", "Textilien"], ["tableware", "Geschirr"],
 		["storage", "Aufbewahrung und Organisation"], ["books", "Bücher"], ["bookend", "Buchstützen"], ["pet", "Für Katzen"]],
 	Category.DIVIDER: [],
 	Category.OUTDOOR: [["outdoor_seat", "Sitzplätze"], ["outdoor_table", "Tischchen"], ["outdoor_plant", "Pflanzen"],
-		["outdoor_sign", "Schilder und Aufsteller"], ["outdoor_shelf", "Regale und Auslagen"], ["outdoor_light", "Laternen"],
+		["outdoor_sign", "Schilder und Aufsteller"], ["outdoor_shelf", "Regale und Auslagen"], ["outdoor_light", "Laternen und Lichterketten"],
 		["outdoor_deco", "Deko"]],
 }
 

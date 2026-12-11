@@ -172,6 +172,8 @@ var _sit := 0.0
 var _time := 0.0
 var _head_yaw := 0.0
 var _skirt_sit := 0.0
+## Look, aus dem das Outfit gewürfelt wurde (OutfitLook.id; leer = Grundstücke wie früher) – zum Nachsehen in Proben
+var look_id: StringName = &""
 var _pet_target: Node3D
 var _bag_down := 0.0
 var _bag_height := 0.0
@@ -202,6 +204,10 @@ var _leg_length := LEG_REFERENCE
 ## Neues, zufälliges Aussehen.
 ## female_wish: 1 = Frau, 0 = Mann, -1 = zufällig (seit dem Nachtest von Etappe 8: Stammgäste und Gäste mit Ausweis haben ein
 ## festes Geschlecht passend zum Namen). Gleiche Zufallszahlen = gleiches Aussehen.
+## Kleidung seit der Design-Runde „22 Verbesserungen“: ein stimmiger Look aus data/looks/ (OutfitLook) – mit allen Stücken des
+## Kleiderschranks, Farben und Mustern, die zusammenpassen; die Jahreszeit zählt mit. Nach dem Wetter (Regen: Stiefel, kein
+## Sonnenhut) richten sich nur Passanten ohne festes Geschlecht – Stammgäste und Story-Figuren behalten so ihr Outfit.
+## Ohne Datenblätter (oder GameConfig.passerby_looks = false) wie früher.
 func randomize_look(rng: RandomNumberGenerator, female_wish: int = -1) -> void:
 	var roll := rng.randf()
 	var female := roll < 0.5 if female_wish < 0 else female_wish == 1
@@ -213,6 +219,29 @@ func randomize_look(rng: RandomNumberGenerator, female_wish: int = -1) -> void:
 	eye_shape = rng.randi_range(0, 2) as EyeShape
 	hair_color = _pick(rng, GameConfig.chibi_hair_colors)
 	brow_color = hair_color.darkened(0.25)
+	var look: OutfitLook = OutfitLook.pick(rng, female, Season.current) if GameConfig.passerby_looks else null
+	look_id = look.id if look else &""
+	if look:
+		var raining := female_wish < 0 and GameConfig.weather_enabled and Weather.is_raining()
+		var dressed := look.roll(rng, female, hair_color, raining)
+		var picked: Dictionary[StringName, ClothPattern] = dressed["patterns"]
+		var clothes: Dictionary[StringName, Color] = dressed["outfit"]
+		patterns = picked
+		outfit = clothes
+	else:
+		_basic_look(rng, female)
+	restyle(rng)
+	# Grundausdruck neutral (Augen offen – so läuft und fährt man); andere Ausdrücke kommen ab und zu
+	mood = Mood.NEUTRAL
+	_mood_left = 0.0
+	_mood_wait = rng.randf_range(GameConfig.chibi_mood_wait.x, GameConfig.chibi_mood_wait.y)
+	if look == null:
+		patterns = _random_patterns(rng)
+	_measure()
+
+
+## Aussehen wie vor den Looks: Grundstücke (T-Shirt/Pullover, Hose/Rock, Schuhe, vier Frisuren) und Farben aus GameConfig.
+func _basic_look(rng: RandomNumberGenerator, female: bool) -> void:
 	top = Top.TSHIRT if rng.randf() < 0.5 else Top.SWEATER
 	if female:
 		bottom = Bottom.SKIRT if rng.randf() < 0.45 else Bottom.TROUSERS
@@ -224,13 +253,6 @@ func randomize_look(rng: RandomNumberGenerator, female_wish: int = -1) -> void:
 	top_color = _pick(rng, GameConfig.chibi_top_colors)
 	bottom_color = _pick(rng, GameConfig.chibi_bottom_colors)
 	shoe_color = _pick(rng, GameConfig.chibi_shoe_colors)
-	restyle(rng)
-	# Grundausdruck neutral (Augen offen – so läuft und fährt man); andere Ausdrücke kommen ab und zu
-	mood = Mood.NEUTRAL
-	_mood_left = 0.0
-	_mood_wait = rng.randf_range(GameConfig.chibi_mood_wait.x, GameConfig.chibi_mood_wait.y)
-	patterns = _random_patterns(rng)
-	_measure()
 
 
 ## Festes Aussehen einer Hauptfigur (CharacterLook, seit Schritt 2 von .scratch/outfits: Violetta). Gangart und Tasche

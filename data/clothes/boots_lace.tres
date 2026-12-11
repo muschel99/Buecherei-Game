@@ -11,3 +11,4 @@ model_path = "res://assets/models/characters/chibi/clothes/boots_lace.glb"
 sole = true
 sole_color = Color(0.24, 0.16, 0.11, 1)
 sole_height = 0.016
+rain_proof = true

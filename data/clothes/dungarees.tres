@@ -10,3 +10,4 @@ slot = 2
 model_path = "res://assets/models/characters/chibi/clothes/dungarees.glb"
 legs = 2
 patterns = Array[StringName]([&"denim", &"denim_light", &"corduroy", &"stripes_navy", &"patchwork"])
+only_with = Array[StringName]([&"boots_lace", &"boots_chelsea"])

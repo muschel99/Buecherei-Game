@@ -6,8 +6,8 @@ extends Resource
 ## Neues Stück = neues Datenblatt + Eintrag im Bau-Script, kein Code. Wer was trägt: ChibiCharacter (wear, outfit).
 
 ## Wo am Körper (eine Figur trägt je Platz höchstens ein Stück). Neue Plätze immer hinten anhängen (die Zahlen stehen in
-## den Datenblättern).
-enum Slot { HAIR, TOP, BOTTOM, SHOES, HAT }
+## den Datenblättern). JACKET (seit Schritt 4e): Strick und Jacken über dem Oberteil (Strickjacke).
+enum Slot { HAIR, TOP, BOTTOM, SHOES, HAT, JACKET }
 ## Was unter dem Stück auf die Beine gemalt wird (Haut-Shader, "lower_cloth_color"):
 ## NONE = nichts Besonderes, SHORTS = Unterhose in der Farbe des Stücks (unter dem Rock wie ein Hosenrock),
 ## LONG = ganze Beine in der Farbe des Stücks (lange Hose: so drückt nirgends Haut durch den Stoff).
@@ -38,6 +38,19 @@ enum Legs { NONE, SHORTS, LONG }
 ## Muster-Vorlagen (ids aus data/patterns), die zu diesem Stück passen – Passanten tragen manchmal eins davon
 ## (GameConfig.passerby_pattern_share). Leer = Passanten tragen es immer einfarbig. Anziehen lässt sich jedes Muster.
 @export var patterns: Array[StringName] = []
+## Jacke mit langen Ärmeln (seit Schritt 4e): Die Ärmel des Oberteils darunter blendet der Shader aus (chibi_cloth.gdshader,
+## hide_sleeves) – Puffärmel und Bündchen drückten sonst durch die Ärmel der Jacke.
+@export var hides_top_sleeves := false
+## Stücke, mit denen es sich nicht verträgt (würden durchstoßen, z. B. Strickjacke über Latzhose) – Passanten ziehen das nie
+## zusammen an.
+@export var not_with: Array[StringName] = []
+## Nur zusammen mit einem dieser Stücke (seit den Looks der Passanten, OutfitLook): z. B. Latzhose nur mit Stiefeln (unter dem
+## Umschlag sähe man sonst Bein in Hosenfarbe), Sonnenhut nur über Frisuren, die darunter passen. Leer = mit allem.
+@export var only_with: Array[StringName] = []
+## Wetterfest (Stiefel): Bei Regen ziehen Passanten von der Straße so etwas öfter an (GameConfig.passerby_rain_boot_factor).
+@export var rain_proof := false
+## Nur bei trockenem Wetter (Sonnenhut): Bei Regen bleibt es zu Hause.
+@export var fair_weather := false
 
 
 ## Name des Netzes in der .glb für eine Figur ("female_small" …).

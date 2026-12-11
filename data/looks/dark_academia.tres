@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="OutfitLook" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/outfit_look.gd" id="1_look"]
+
+[resource]
+script = ExtResource("1_look")
+id = &"dark_academia"
+display_name = "Dark Academia"
+weight_female = 0.90
+weight_male = 1.00
+season_weights = Dictionary[String, float]({
+"autumn": 1.40,
+"summer": 0.60
+})
+hair = Dictionary[StringName, float]({
+&"hair_bob": 2.0,
+&"hair_half_up": 2.0,
+&"hair_messy_bun": 2.0,
+&"hair_long_wavy": 2.0,
+&"hair_bun": 1.0,
+&"hair_short": 4.0
+})
+tops = Dictionary[StringName, float]({
+&"turtleneck": 3.0,
+&"blouse_collar": 2.0,
+&"sweater": 2.0,
+&"tshirt": 0.5
+})
+bottoms = Dictionary[StringName, float]({
+&"skirt_pleated": 3.0,
+&"skirt_midi": 1.0,
+&"trousers": 2.0,
+&"trousers_wide": 1.5
+})
+shoes = Dictionary[StringName, float]({
+&"shoes_loafer": 3.0,
+&"boots_chelsea": 2.0,
+&"boots_lace": 1.0,
+&"shoes_mary_jane": 1.0
+})
+jacket_share = 0.40
+jackets = Dictionary[StringName, float]({
+&"cardigan": 1.0
+})
+hat_share = 0.00
+hats = Dictionary[StringName, float]({})
+top_colors = Array[Color]([Color(0.95, 0.92, 0.84, 1), Color(0.97, 0.96, 0.92, 1), Color(0.48, 0.16, 0.19, 1), Color(0.24, 0.36, 0.28, 1), Color(0.42, 0.28, 0.20, 1), Color(0.74, 0.56, 0.37, 1), Color(0.20, 0.24, 0.36, 1), Color(0.26, 0.25, 0.25, 1)])
+bottom_colors = Array[Color]([Color(0.26, 0.25, 0.25, 1), Color(0.42, 0.28, 0.20, 1), Color(0.74, 0.56, 0.37, 1), Color(0.20, 0.24, 0.36, 1), Color(0.46, 0.46, 0.28, 1), Color(0.30, 0.20, 0.14, 1)])
+shoe_colors = Array[Color]([Color(0.30, 0.20, 0.14, 1), Color(0.42, 0.28, 0.20, 1), Color(0.48, 0.16, 0.19, 1), Color(0.15, 0.13, 0.12, 1)])
+jacket_colors = Array[Color]([Color(0.85, 0.78, 0.66, 1), Color(0.74, 0.56, 0.37, 1), Color(0.42, 0.28, 0.20, 1), Color(0.48, 0.16, 0.19, 1), Color(0.24, 0.36, 0.28, 1)])
+hat_colors = Array[Color]([])
+pattern_share = 0.45
+pattern_ids = Array[StringName]([&"tartan_red", &"tartan_green", &"tartan_camel", &"cable_knit", &"rib_knit", &"corduroy", &"stripes_navy"])

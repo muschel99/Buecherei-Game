@@ -49,6 +49,8 @@ GARMENTS = {
     "shoes_loafer": (False, G.shoes_loafer),
     "shoes_mary_jane": (True, G.shoes_mary_jane),
     "boots_chelsea": (False, G.boots_chelsea),
+    # seit Schritt 4e: Strickjacke als neue Schicht (über dem Oberteil)
+    "cardigan": (False, G.cardigan),
 }
 # Frisuren unter dem Sonnenhut (der Hut passt sich an sie an; Schleifen, Dutt und Knoten oben am Kopf passen nicht darunter)
 HAT_HAIRS = ("hair_bob", "hair_short", "hair_braids", "hair_long_wavy")

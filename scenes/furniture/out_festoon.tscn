@@ -1,0 +1,89 @@
+[gd_scene format=3]
+
+; Erzeugt von tools/blender/build_storybook_furniture.py – Modell, Kollision, Ablageflächen, Fächer und Licht. Wird beim Neubau
+; überschrieben, solange die Datei unverändert ist (speichert Godot sie, bleibt sie, wie sie ist).
+
+[ext_resource type="PackedScene" path="res://assets/models/furniture/out_festoon.glb" id="1_model"]
+[ext_resource type="Script" path="res://scripts/objects/light_source.gd" id="2_light"]
+[ext_resource type="Script" path="res://scripts/interaction/interactable.gd" id="3_interact"]
+
+[sub_resource type="BoxShape3D" id="Shape_0"]
+size = Vector3(0.3200, 0.2620, 0.3200)
+
+[sub_resource type="BoxShape3D" id="Shape_1"]
+size = Vector3(0.0900, 1.9080, 0.0900)
+
+[sub_resource type="BoxShape3D" id="Shape_2"]
+size = Vector3(0.3200, 0.2620, 0.3200)
+
+[sub_resource type="BoxShape3D" id="Shape_3"]
+size = Vector3(0.0900, 1.9080, 0.0900)
+
+[sub_resource type="BoxShape3D" id="Shape_4"]
+size = Vector3(0.3400, 2.2700, 0.3400)
+
+[node name="OutFestoon" type="Node3D"]
+script = ExtResource("2_light")
+kind = 0
+shadow_importance = 0
+follows_dusk = true
+
+[node name="Model" parent="." instance=ExtResource("1_model")]
+
+[node name="Body" type="StaticBody3D" parent="."]
+
+[node name="Shape0" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, -1.1500, 0.1310, -0.0000)
+shape = SubResource("Shape_0")
+
+[node name="Shape1" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, -1.1500, 1.2060, -0.0000)
+shape = SubResource("Shape_1")
+
+[node name="Shape2" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, 1.1500, 0.1310, -0.0000)
+shape = SubResource("Shape_2")
+
+[node name="Shape3" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, 1.1500, 1.2060, -0.0000)
+shape = SubResource("Shape_3")
+
+[node name="Light0" type="OmniLight3D" parent="."]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, -0.6000, 1.7600, 0.0500)
+light_color = Color(1.000, 0.740, 0.460, 1)
+light_energy = 0.450
+light_size = 0.0
+shadow_enabled = false
+shadow_blur = 2.0
+omni_range = 3.20
+
+[node name="Light1" type="OmniLight3D" parent="."]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, 0.0000, 1.7600, 0.0500)
+light_color = Color(1.000, 0.740, 0.460, 1)
+light_energy = 0.450
+light_size = 0.0
+shadow_enabled = false
+shadow_blur = 2.0
+omni_range = 3.20
+
+[node name="Light2" type="OmniLight3D" parent="."]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, 0.6000, 1.7600, 0.0500)
+light_color = Color(1.000, 0.740, 0.460, 1)
+light_energy = 0.450
+light_size = 0.0
+shadow_enabled = false
+shadow_blur = 2.0
+omni_range = 3.20
+
+[node name="Interactable" type="Area3D" parent="."]
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+script = ExtResource("3_interact")
+prompt_text = "Aus"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Interactable"]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, -1.1500, 1.1250, -0.0000)
+shape = SubResource("Shape_4")
+
+[connection signal="interacted" from="Interactable" to="." method="_on_interactable_interacted"]

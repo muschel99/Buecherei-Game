@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SurfaceData" load_steps=3 format=3]
+
+[ext_resource type="Material" path="res://assets/materials/surfaces/floor_herringbone.tres" id="1_mat"]
+[ext_resource type="Script" path="res://scripts/data/surface_data.gd" id="2_script"]
+
+[resource]
+script = ExtResource("2_script")
+id = "floor_herringbone"
+display_name = "Fischgrätparkett"
+kind = 1
+price = 220
+style_ids = Array[String](["dark_academia"])
+material = ExtResource("1_mat")
+preview_color = Color(0.55, 0.37, 0.22, 1)

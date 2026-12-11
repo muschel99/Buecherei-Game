@@ -2,38 +2,20 @@
 
 [ext_resource type="Script" path="res://scripts/ui/build_ui.gd" id="1_build_ui"]
 [ext_resource type="Script" path="res://scripts/ui/filter_bar.gd" id="2_filter"]
+[ext_resource type="Script" path="res://scripts/ui/wood_panel.gd" id="3_wood"]
+[ext_resource type="Script" path="res://scripts/ui/paper_panel.gd" id="4_paper"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_catalog"]
-content_margin_left = 14.0
-content_margin_top = 10.0
-content_margin_right = 14.0
-content_margin_bottom = 12.0
-bg_color = Color(0.17, 0.12, 0.09, 0.9)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.55, 0.42, 0.28, 0.5)
-corner_radius_top_left = 12
-corner_radius_top_right = 12
-corner_radius_bottom_right = 12
-corner_radius_bottom_left = 12
+[sub_resource type="StyleBoxEmpty" id="StyleBoxFlat_catalog"]
+content_margin_left = 22.0
+content_margin_top = 14.0
+content_margin_right = 22.0
+content_margin_bottom = 14.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_help"]
-content_margin_left = 14.0
-content_margin_top = 10.0
-content_margin_right = 14.0
-content_margin_bottom = 12.0
-bg_color = Color(0.17, 0.12, 0.09, 0.94)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.96, 0.78, 0.48, 0.6)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
+[sub_resource type="StyleBoxEmpty" id="StyleBoxFlat_help"]
+content_margin_left = 18.0
+content_margin_top = 18.0
+content_margin_right = 18.0
+content_margin_bottom = 14.0
 
 [node name="BuildUI" type="CanvasLayer"]
 process_mode = 3
@@ -83,6 +65,7 @@ layout_mode = 2
 custom_minimum_size = Vector2(660, 0)
 size_flags_horizontal = 0
 theme_override_styles/panel = SubResource("StyleBoxFlat_help")
+script = ExtResource("4_paper")
 
 [node name="VBox" type="VBoxContainer" parent="Root/BottomBox/FilterPanel"]
 layout_mode = 2
@@ -98,11 +81,13 @@ unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("2_filter")
 two_rows = true
+paper_look = true
 
 [node name="CatalogPanel" type="PanelContainer" parent="Root/BottomBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_catalog")
+script = ExtResource("3_wood")
 
 [node name="VBox" type="VBoxContainer" parent="Root/BottomBox/CatalogPanel"]
 layout_mode = 2
@@ -123,7 +108,7 @@ custom_minimum_size = Vector2(1, 28)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-color = Color(1, 0.94, 0.84, 0.18)
+color = Color(0.12, 0.06, 0.02, 0.35)
 
 [node name="FilterSummary" type="HBoxContainer" parent="Root/BottomBox/CatalogPanel/VBox/Header"]
 unique_name_in_owner = true

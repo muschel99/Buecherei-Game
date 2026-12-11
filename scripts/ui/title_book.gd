@@ -37,6 +37,7 @@ const LOOSE_PAGE_COUNT := 5
 @onready var _book: Node3D = $Book
 var _time := 0.0
 var _paint := PaintFilterEffect.new()
+var _soft := SoftLookEffect.new()
 var _picture: SubViewport
 
 
@@ -50,13 +51,12 @@ func _ready() -> void:
 	_book.transform = _book_transform(0.0)
 	_setup_pages()
 	_add_loose_pages()
-	# Malstil und Grafikstufe wie im Spiel
+	# Bildstil und Grafikstufe wie im Spiel
 	var compositor := Compositor.new()
-	compositor.compositor_effects = [_paint]
+	compositor.compositor_effects = [_paint, _soft]
 	_environment.compositor = compositor
 	var preset := Settings.get_graphics_preset()
-	_paint.apply_config(preset)
-	_paint.enabled = int(Settings.get_value("graphics/paint_style")) == 1
+	ImageStyle.apply_filters(_paint, _soft, preset)
 	_environment.environment.ssao_enabled = bool(preset.get("ssao", true))
 	if GameConfig.grade_enabled:
 		_environment.environment.adjustment_enabled = true

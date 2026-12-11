@@ -239,6 +239,7 @@ var _slot_colors := {
 	ClothingData.Slot.BOTTOM: Color(0.30, 0.34, 0.46),
 	ClothingData.Slot.SHOES: Color(0.38, 0.25, 0.16),
 	ClothingData.Slot.HAT: Color(0.80, 0.45, 0.20),
+	ClothingData.Slot.JACKET: Color(0.66, 0.47, 0.32),
 }
 ## Getragene Kleidungsstücke und Frisur: Knotenname ("Cloth_tshirt", "Hair_bob" …) → MeshInstance3D
 var _pieces := {}
@@ -441,6 +442,11 @@ func _dress(wanted: Dictionary) -> void:
 		_pieces.erase(node_name)
 		old.get_parent().remove_child(old)
 		old.queue_free()
+	# unter einer Jacke mit langen Ärmeln die Ärmel des Oberteils ausblenden (seit Schritt 4e)
+	if by_slot.has(ClothingData.Slot.TOP):
+		var top_piece: MeshInstance3D = _pieces.get((by_slot[ClothingData.Slot.TOP] as ClothingData).node_name())
+		if top_piece:
+			top_piece.set_instance_shader_parameter("hide_sleeves", 1.0 if _jacket_hides_sleeves() else 0.0)
 
 
 ## Ein Stück aus dem Kleiderschrank an das Skelett hängen (Netz und Skin teilen sich alle Figuren gleicher Größe).
@@ -601,13 +607,22 @@ func _fabric_color(id: StringName, color: Color) -> Color:
 
 
 ## Unter einem Oberteil haben Rumpf und Achseln dessen Farbe: Bei kräftigen Figuren drückte in der Achsel Haut durch den Stoff.
-## Die Deckkraft sagt dem Haut-Shader, wie weit auf den Arm hinaus (1 = kein Oberteil).
+## Die Deckkraft sagt dem Haut-Shader, wie weit auf den Arm hinaus (1 = kein Oberteil). Unter einer Jacke mit langen Ärmeln
+## (Strickjacke) bis zum Handgelenk, auch über einem T-Shirt.
 func _upper_cloth_color() -> Color:
 	var id := worn(ClothingData.Slot.TOP)
 	var data := Wardrobe.item(id) if id != &"" else null
 	if data == null:
 		return Color(cloth_color, 1.0)
-	return Color(_fabric_color(id, top_color), SLEEVE_SHORT if data.short_sleeves else SLEEVE_LONG)
+	var long := not data.short_sleeves or _jacket_hides_sleeves()
+	return Color(_fabric_color(id, top_color), SLEEVE_LONG if long else SLEEVE_SHORT)
+
+
+## Trägt die Figur eine Jacke, unter der die Ärmel des Oberteils verschwinden (Strickjacke)?
+func _jacket_hides_sleeves() -> bool:
+	var id := worn(ClothingData.Slot.JACKET)
+	var data := Wardrobe.item(id) if id != &"" else null
+	return data != null and data.hides_top_sleeves
 
 
 ## Unterhose: unter Rock und Hose in deren Farbe (etwas dunkler, unter dem Rock wie ein Hosenrock) –

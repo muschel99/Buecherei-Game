@@ -37,8 +37,8 @@ const DEFINITIONS: Array[Dictionary] = [
 		"type": "choice", "options": ["Niedrig", "Mittel", "Hoch"], "default": 1},
 	{"key": "graphics/field_of_view", "section": "Grafik", "label": "Sichtfeld",
 		"type": "choice", "options": ["Eng", "Normal", "Weit"], "default": 1},
-	{"key": "graphics/paint_style", "section": "Grafik", "label": "Malstil (Testtaste F4)",
-		"type": "choice", "options": ["Normal", "Aquarell"], "default": 1},
+	{"key": "graphics/image_style", "section": "Grafik", "label": "Bildstil (Testtaste F4)",
+		"type": "choice", "options": ["Weich", "Klar", "Aquarell"], "default": 0},
 	{"key": "graphics/show_fps", "section": "Grafik", "label": "Bilder pro Sekunde anzeigen (F3)",
 		"type": "toggle", "default": false},
 	{"key": "interface/hints", "section": "Oberfläche", "label": "Hinweise",
@@ -127,7 +127,7 @@ func _apply(key: String) -> void:
 			DisplayServer.window_set_vsync_mode(vsync)
 		"display/max_fps":
 			apply_frame_limit()
-		"graphics/quality", "graphics/paint_style":
+		"graphics/quality", "graphics/image_style":
 			_apply_graphics_quality()
 
 
@@ -163,7 +163,7 @@ func _apply_graphics_quality() -> void:
 	# TAA (zeitliche Kantenglättung) glättet Kanten, feine Muster und das Punkt-Rauschen der weichen Schatten;
 	# ohne TAA glättet FXAA – beim Malfilter immer eine von beiden (sonst sind die Tuschelinien treppig)
 	var taa := bool(preset.get("taa", false))
-	var paint := int(get_value("graphics/paint_style")) == 1
+	var paint := int(get_value("graphics/image_style")) == ImageStyle.PAINT
 	viewport.use_taa = taa
 	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if not taa and (preset.fxaa or paint) else Viewport.SCREEN_SPACE_AA_DISABLED
 	viewport.scaling_3d_scale = preset.render_scale

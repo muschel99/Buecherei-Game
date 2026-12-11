@@ -3,16 +3,24 @@
 // herunter und ziehen eine feine Spur (weather_rain). Lage aus der Welt (senkrechte Scheiben: waagerecht entlang der Scheibe
 // und nach oben; Dächer aus Glas: nur sitzende Tropfen). Die Tropfen wirken wie kleine Linsen: Rand dunkler, oben ein Glanz.
 // Aus der Ferne blenden sie aus (sonst flimmert es). drops = 0 schaltet sie ab (Glas, das nie nass wird).
+// Spiegelung (seit der Design-Runde): oben der Himmel (sky_reflect_color, setzt DayCycle), unten Häuser und Straße als warmer,
+// dunklerer Ton; bei geradem Blick kaum, am Rand (flacher Blick) stärker – wie echtes Glas. Nachts fast keine (dunkler Himmel),
+// damit die warm erleuchteten Fenster nicht verdeckt werden.
 shader_type spatial;
 render_mode blend_mix, cull_back;
 
 global uniform float weather_wet;
 global uniform float weather_rain;
+global uniform vec4 sky_reflect_color;
 
 uniform vec4 glass_color : source_color = vec4(0.92, 0.95, 0.93, 0.06);
 uniform float glass_specular = 0.12;
 uniform float glass_roughness = 0.15;
 uniform float drops : hint_range(0.0, 1.0) = 1.0;
+// Spiegelung: Stärke am Rand, Anteil bei geradem Blick, Ton der gespiegelten Häuser und Straße (mal Himmelslicht)
+uniform float reflect_strength : hint_range(0.0, 1.0) = 0.5;
+uniform float reflect_base = 0.05;
+uniform vec3 street_reflect : source_color = vec3(0.42, 0.36, 0.31);
 // Größe der sitzenden Tropfen (Rasterweite in m) und Abstand der Bahnen laufender Tropfen (m)
 uniform float bead_cell = 0.03;
 uniform float run_spacing = 0.06;
@@ -124,8 +132,20 @@ void fragment() {
 			NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(tilt, 0.0)).xyz);
 		}
 	}
+	// Spiegelung: das Glas lässt (1 - Spiegelung) durch und zeigt so viel vom Gespiegelten
+	vec3 n_world = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	vec3 v_world = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+	vec3 r = reflect(-v_world, n_world);
+	float facing = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
+	float fres = reflect_base + (1.0 - reflect_base) * pow(1.0 - facing, 4.0);
+	vec3 sky = sky_reflect_color.rgb;
+	float daylight = clamp(dot(sky, vec3(0.3, 0.5, 0.2)) * 2.0, 0.0, 1.0);
+	vec3 refl = mix(street_reflect * sky, sky, smoothstep(-0.12, 0.3, r.y));
+	float refl_a = clamp(fres * reflect_strength * daylight, 0.0, 0.85);
+	float total = alpha + refl_a * (1.0 - alpha);
 	ALBEDO = col;
-	ALPHA = alpha;
+	EMISSION = refl * refl_a * (1.0 - alpha) / max(total, 0.0001);
+	ALPHA = total;
 	ROUGHNESS = rough;
 	SPECULAR = spec;
 }

@@ -628,12 +628,14 @@ def write_game_materials(only=None):
                     'shader_parameter/blot_scale = %.3f\nshader_parameter/bump_strength = %.3f\nshader_parameter/rough = %.3f\n'
                     'shader_parameter/metal = %.3f\nshader_parameter/emission_color = Color(%.3f, %.3f, %.3f, 1)\n'
                     'shader_parameter/emission_energy = %.3f\nshader_parameter/glow = %.3f\n'
-                    'shader_parameter/wind_strength = %.3f\n%s%s%s'
+                    'shader_parameter/wind_strength = %.3f\n%s%s%s%s'
                     % (head, "storybook_plant" if v["plant"] else "storybook", name, c[0], c[1], c[2], c2[0], c2[1], c2[2], GRAIN_ID[v.get("grain", "plaster")], v.get("stripes") or 0.0,
                        v.get("vary", 0.08), v.get("scale", 4.0), v.get("bump", 0.25), v.get("rough", 0.85), v.get("metal", 0.0),
                        ec[0], ec[1], ec[2], emit * 0.45, v["glow"], v.get("wind", 0.0),
                        "shader_parameter/evergreen = true\n" if v.get("evergreen") else "", _weather_lines(v),
-                       "shader_parameter/board_grain = %.3f\n" % v["board"] if v.get("board") else ""))
+                       "shader_parameter/board_grain = %.3f\n" % v["board"] if v.get("board") else "",
+                       # Dächer: Moos, Flechten, verschieden getönte Ziegel (storybook.gdshaderinc, seit der Design-Runde)
+                       "shader_parameter/roof = true\n" if name.startswith("Dachziegel") else ""))
         with open(path, "w") as f:
             f.write(text)
     return out

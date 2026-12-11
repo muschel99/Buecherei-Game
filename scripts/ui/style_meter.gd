@@ -5,6 +5,7 @@ extends CanvasLayer
 ## Gezählt werden Möbel, Deko und Oberflächen mit Stil-Merkmal (stilneutrale zählen nicht).
 ## Die Stile kommen aus data/styles/ (StyleTags) – ein neuer Stil erscheint hier von selbst.
 ## Die Berechnung steckt in Room.get_style_shares(). Der Stil dient nur dem Einrichten.
+## Seit der Design-Runde „22 Verbesserungen“ ein hängendes Holzschild (HudSign): Es schwingt kurz, wenn sich der Stil ändert.
 
 ## Pfade zu Raum und Gestaltungsmodus (im Inspektor der Hauptszene eingetragen).
 @export var room_path: NodePath
@@ -13,6 +14,7 @@ extends CanvasLayer
 @onready var _room: Room = get_node(room_path)
 @onready var _build_mode: BuildMode = get_node(build_mode_path)
 @onready var _row: HBoxContainer = %Row
+@onready var _sign: HudSign = $Panel as HudSign
 
 var _bars := {}  # Stil -> ProgressBar
 var _percent_labels := {}  # Stil -> Label
@@ -26,7 +28,10 @@ func _ready() -> void:
 		var name_label := Label.new()
 		name_label.text = StyleTags.get_display_name(style)
 		name_label.add_theme_font_size_override("font_size", 14)
-		name_label.add_theme_color_override("font_color", StyleTags.get_color(style))
+		# auf dem Holzschild etwas heller und mit Schatten, damit auch dunkle Stilfarben lesbar bleiben
+		name_label.add_theme_color_override("font_color", StyleTags.get_color(style).lightened(0.35))
+		name_label.add_theme_color_override("font_shadow_color", Color(0.12, 0.06, 0.02, 0.7))
+		name_label.add_theme_constant_override("shadow_offset_y", 1)
 		box.add_child(name_label)
 
 		var bar := ProgressBar.new()
@@ -38,6 +43,11 @@ func _ready() -> void:
 		fill.bg_color = StyleTags.get_color(style)
 		fill.set_corner_radius_all(3)
 		bar.add_theme_stylebox_override("fill", fill)
+		# eingelassene Rinne im Holz
+		var groove := StyleBoxFlat.new()
+		groove.bg_color = Color(0.1, 0.05, 0.02, 0.45)
+		groove.set_corner_radius_all(3)
+		bar.add_theme_stylebox_override("background", groove)
 		box.add_child(bar)
 		_bars[style] = bar
 
@@ -66,7 +76,11 @@ func _on_build_mode_active_changed(active: bool) -> void:
 
 func _refresh() -> void:
 	var shares := _room.get_style_shares()
+	var changed := false
 	for style in StyleTags.ids():
 		var percent: float = shares[style] * 100.0
+		changed = changed or absf(_bars[style].value - percent) > 0.5
 		_bars[style].value = percent
 		_percent_labels[style].text = "%d %%" % roundi(percent)
+	if changed and visible and _sign:
+		_sign.bump(0.6)

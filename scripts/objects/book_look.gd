@@ -169,7 +169,15 @@ static func get_material() -> ShaderMaterial:
 		_material.shader = load("res://assets/shaders/book_spine.gdshader")
 		_material.set_shader_parameter("spine_atlas", BookArt.get_spine_atlas())
 		_material.set_shader_parameter("page_tint", GameConfig.book_page_tint)
+		set_wear_parameters(_material)
 	return _material
+
+
+## Goldprägung und abgegriffene Stellen (book_wear.gdshaderinc, seit der Design-Runde) – Werte aus GameConfig.
+static func set_wear_parameters(material: ShaderMaterial) -> void:
+	material.set_shader_parameter("foil_metallic", GameConfig.book_foil_metallic)
+	material.set_shader_parameter("foil_roughness", GameConfig.book_foil_roughness)
+	material.set_shader_parameter("wear_strength", GameConfig.book_wear_strength)
 
 
 ## Eigenes Material für ein einzelnes Buch mit Cover-Bild (z. B. das Buch in der Hand).

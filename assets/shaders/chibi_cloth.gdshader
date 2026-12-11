@@ -7,6 +7,8 @@
 // Feste Farben (seit Schritt 2 von .scratch/outfits): Teile mit Eckenfarbe behalten ihre eigene Farbe statt base_color –
 // Deckkraft 0 = Stoff (Socken, Schnürsenkel, Hutband), Deckkraft 0,25 = Metall (Messingknöpfe). Ohne Eckenfarben (weiß,
 // Deckkraft 1) nimmt das ganze Stück base_color.
+// Unter einer Jacke (seit Schritt 4e, ClothingData.hides_top_sleeves): hide_sleeves = 1 verwirft die Ärmel des Oberteils
+// (Zuschnitt-Teile ab 2, siehe chibi_pattern_uv.py) – Puffärmel und Bündchen drückten sonst durch die Ärmel der Jacke.
 // Muster (seit Schritt 3 von .scratch/outfits, ClothPattern): CUSTOM0 = (u, 1 - v, Nahtabstand, 1 - Zuschnitt-Teil) in m auf
 // dem Stoff (tools/blender/chibi_pattern_uv.py; v = Höhe, u = um Körper, Arm oder Bein herum). Die Tangenten zeigen in
 // Richtung u – Relief über NORMAL_MAP aus dem Gefälle der Muster (nie aus Bildschirm-Ableitungen). Feine Muster werden
@@ -23,6 +25,8 @@ instance uniform int pattern_kind = 0;
 instance uniform vec4 pattern_color_a : source_color = vec4(0.25, 0.3, 0.45, 1.0);
 instance uniform vec4 pattern_color_b : source_color = vec4(0.75, 0.35, 0.25, 0.0);
 instance uniform float pattern_scale = 1.0;
+// 1 = Ärmel ausblenden (unter einer Jacke)
+instance uniform float hide_sleeves = 0.0;
 uniform float ao_strength : hint_range(0.0, 1.0) = 0.8;
 uniform float roughness : hint_range(0.0, 1.0) = 0.85;
 // Feine Muster (Köper, Rippen, Stiche) ab dieser Entfernung (m) ausblenden: von x bis y
@@ -323,7 +327,7 @@ void pattern_debug(vec2 q, float fw, inout vec3 col, inout vec2 grad) {
 }
 
 void fragment() {
-	if (UV.x < -0.00002) {
+	if (UV.x < -0.00002 || (hide_sleeves > 0.5 && pattern_uv.w < -0.5)) {
 		discard;
 	}
 	float ao = mix(1.0, UV2.x, ao_strength);

@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://dwk6686n6y5vy"
+path="res://.godot/imported/soft_look.glsl-7de2c9b15735b5ec9687aa2c6b5a440c.res"
+
+[deps]
+
+source_file="res://assets/shaders/soft/soft_look.glsl"
+dest_files=["res://.godot/imported/soft_look.glsl-7de2c9b15735b5ec9687aa2c6b5a440c.res"]
+
+[params]
+

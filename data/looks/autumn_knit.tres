@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="OutfitLook" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/outfit_look.gd" id="1_look"]
+
+[resource]
+script = ExtResource("1_look")
+id = &"autumn_knit"
+display_name = "Herbst und Strick"
+weight_female = 1.00
+weight_male = 1.00
+season_weights = Dictionary[String, float]({
+"autumn": 1.80,
+"summer": 0.25
+})
+hair = Dictionary[StringName, float]({
+&"hair_bob": 2.0,
+&"hair_long_wavy": 2.0,
+&"hair_messy_bun": 2.0,
+&"hair_braids": 1.5,
+&"hair_half_up": 1.5,
+&"hair_bun": 1.0,
+&"hair_short": 4.0
+})
+tops = Dictionary[StringName, float]({
+&"sweater": 3.0,
+&"turtleneck": 3.0,
+&"tshirt": 1.0
+})
+bottoms = Dictionary[StringName, float]({
+&"trousers": 2.0,
+&"trousers_wide": 2.0,
+&"skirt_midi": 2.0,
+&"skirt": 1.0,
+&"dungarees": 1.0,
+&"skirt_pleated": 1.0
+})
+shoes = Dictionary[StringName, float]({
+&"boots_chelsea": 3.0,
+&"boots_lace": 3.0,
+&"shoes_loafer": 1.0
+})
+jacket_share = 0.50
+jackets = Dictionary[StringName, float]({
+&"cardigan": 1.0
+})
+hat_share = 0.00
+hats = Dictionary[StringName, float]({})
+top_colors = Array[Color]([Color(0.80, 0.62, 0.26, 1), Color(0.66, 0.33, 0.20, 1), Color(0.76, 0.46, 0.34, 1), Color(0.46, 0.46, 0.28, 1), Color(0.95, 0.92, 0.84, 1), Color(0.85, 0.78, 0.66, 1), Color(0.48, 0.16, 0.19, 1), Color(0.24, 0.36, 0.28, 1)])
+bottom_colors = Array[Color]([Color(0.42, 0.28, 0.20, 1), Color(0.74, 0.56, 0.37, 1), Color(0.36, 0.45, 0.60, 1), Color(0.46, 0.46, 0.28, 1), Color(0.20, 0.24, 0.36, 1), Color(0.30, 0.20, 0.14, 1)])
+shoe_colors = Array[Color]([Color(0.42, 0.28, 0.20, 1), Color(0.66, 0.47, 0.32, 1), Color(0.30, 0.20, 0.14, 1), Color(0.48, 0.16, 0.19, 1)])
+jacket_colors = Array[Color]([Color(0.85, 0.78, 0.66, 1), Color(0.74, 0.56, 0.37, 1), Color(0.80, 0.62, 0.26, 1), Color(0.66, 0.33, 0.20, 1), Color(0.62, 0.68, 0.55, 1), Color(0.95, 0.92, 0.84, 1)])
+hat_colors = Array[Color]([])
+pattern_share = 0.50
+pattern_ids = Array[StringName]([&"cable_knit", &"rib_knit", &"corduroy", &"tartan_camel", &"stripes_rust", &"denim"])

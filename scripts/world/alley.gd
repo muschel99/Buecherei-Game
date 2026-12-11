@@ -227,7 +227,7 @@ func _add_turned_collider(body: StaticBody3D, center: Vector3, size: Vector3, ya
 
 
 ## Kleines Leben im Garten (seit dem Feinschliff, Wünsche der Entwicklerin): Fische im Bach (StreamFish) und nachts
-## Glühwürmchen-Schwärme (Fireflies).
+## Glühwürmchen-Schwärme (Fireflies); seit der Design-Runde „22 Verbesserungen“ auch Seerosen (WaterLilies) und Libellen (Dragonflies).
 func _build_garden_life() -> void:
 	var colors: Array[Color] = [Color(0.95, 0.56, 0.22), Color(0.64, 0.66, 0.62), Color(0.86, 0.4, 0.2)]
 	for i in GameConfig.stream_fish_count:
@@ -239,6 +239,13 @@ func _build_garden_life() -> void:
 	var fireflies := Fireflies.new()
 	fireflies.name = "Fireflies"
 	add_child(fireflies)
+	# Seerosen und Libellen (seit der Design-Runde „22 Verbesserungen“)
+	var lilies := WaterLilies.new()
+	lilies.name = "WaterLilies"
+	add_child(lilies)
+	var dragonflies := Dragonflies.new()
+	dragonflies.name = "Dragonflies"
+	add_child(dragonflies)
 
 
 ## Holzhäuschen an seinen Platz (Vorderseite mit Tür zum Garten): Modell, Boden innen und Veranda als Kollision auf Höhe des

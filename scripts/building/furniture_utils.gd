@@ -148,9 +148,9 @@ static func set_override(root: Node, material: Material) -> void:
 		node.material_override = material
 
 
-## Neues Material für eine "Blaupause" (Vorschau beim Platzieren von Büchern und Möbeln):
-## unbeleuchtet, ruhiges Blau, nur leicht durchsichtig (Farben und Deckkraft in GameConfig).
-## box_edges = feine helle Kanten (für Bücher). Passt / passt nicht: set_blueprint_valid.
+## Neues Material für die Buch-Vorschau (Kästchen dort, wo das Buch hinkäme): warmes Papierweiß, halb durchsichtig,
+## leicht schattiert (Farben und Deckkraft in GameConfig). box_edges = feine Bleistift-Kanten. Passt / passt nicht:
+## set_blueprint_valid. Möbel zeigen sich dagegen echt (make_preview_overlay).
 static func make_blueprint_material(box_edges: bool = false) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = load("res://assets/shaders/blueprint.gdshader")
@@ -162,9 +162,24 @@ static func make_blueprint_material(box_edges: bool = false) -> ShaderMaterial:
 	return material
 
 
-## Blaupause blau (passt) oder rot (gesperrt).
+## Vorschau hell (passt) oder korallrot (gesperrt).
 static func set_blueprint_valid(material: ShaderMaterial, valid: bool) -> void:
 	material.set_shader_parameter("tint", 0.0 if valid else 1.0)
+
+
+## Dünne Schicht über dem echten Möbel in der Vorschau (seit der Design-Runde): warmer, atmender Rand; tint 0 = passt,
+## 1 = passt nicht (Werte in GameConfig, preview_…).
+static func make_preview_overlay() -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = load("res://assets/shaders/preview_ghost.gdshader")
+	material.set_shader_parameter("valid_color", GameConfig.preview_color_valid)
+	material.set_shader_parameter("invalid_color", GameConfig.preview_color_invalid)
+	material.set_shader_parameter("valid_fill", GameConfig.preview_fill_valid)
+	material.set_shader_parameter("invalid_fill", GameConfig.preview_fill_invalid)
+	material.set_shader_parameter("rim_strength", GameConfig.preview_rim_strength)
+	material.set_shader_parameter("breathe_speed", GameConfig.preview_breathe_speed)
+	material.set_shader_parameter("breathe", GameConfig.preview_breathe)
+	return material
 
 
 ## Gemeinsames Material für die dezente Hervorhebung (Stärke in GameConfig).
@@ -186,6 +201,8 @@ static func get_build_highlight_material() -> ShaderMaterial:
 		_build_highlight_material.set_shader_parameter("rim_strength", GameConfig.build_highlight_rim_strength)
 		var color := GameConfig.build_highlight_color
 		_build_highlight_material.set_shader_parameter("tint", Vector3(color.r, color.g, color.b))
+		_build_highlight_material.set_shader_parameter("breathe", GameConfig.build_highlight_breathe)
+		_build_highlight_material.set_shader_parameter("breathe_speed", GameConfig.preview_breathe_speed)
 	return _build_highlight_material
 
 
@@ -200,8 +217,9 @@ static func set_interactable_highlighted(interactable: Node, highlighted: bool) 
 		set_overlay(interactable.get_parent(), get_highlight_material() if highlighted else null)
 
 
-## Macht aus einem Modell eine reine Vorschau: keine Kollision, kein Licht, kein Schatten.
-static func make_preview_only(root: Node) -> void:
+## Macht aus einem Modell eine reine Vorschau: keine Kollision, kein eigenes Licht; Schatten nur mit with_shadows
+## (die Möbel-Vorschau wirft seit der Design-Runde echte Schatten und steht so sichtbar auf dem Boden).
+static func make_preview_only(root: Node, with_shadows: bool = false) -> void:
 	var nodes: Array[Node] = root.find_children("*", "", true, false)
 	nodes.append(root)
 	for node in nodes:
@@ -212,7 +230,7 @@ static func make_preview_only(root: Node) -> void:
 			node.is_enabled = false
 		if node is Light3D or node is GPUParticles3D:
 			node.visible = false
-		if node is GeometryInstance3D:
+		if node is GeometryInstance3D and not with_shadows:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 

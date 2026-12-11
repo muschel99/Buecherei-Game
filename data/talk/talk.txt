@@ -11,7 +11,8 @@
 #   Text …              ein Satz (eine Zeile = eine Sprechblase)
 #   @morgen Text …      gilt nur zu dieser Tageszeit: @morgen (5–11 Uhr), @mittag (11–17), @abend (17–22), @nacht (22–5)
 #   @regen Text …       gilt nur bei diesem Wetter (seit dem Wetter): @sonne (nur bei Tag), @klar (klarer Himmel, auch
-#                       nachts), @wolken, @regen, @nass (nach dem Regen), @nebel, @wind, @trocken (alles außer Regen).
+#                       nachts), @wolken, @regen, @nass (nach dem Regen), @nebel, @wind, @trocken (alles außer Regen),
+#                       @regenbogen (am Himmel steht gerade ein Regenbogen).
 #                       Mehrere Merkmale gehen: „@morgen @nebel Text“.
 #                       Passt ein Wetter-Satz, kommt er öfter dran als die anderen.
 #   > Antwort | Satz    nur bei „frage“: eine Antwort der Spielfigur (zum Anklicken) und was der Gast darauf sagt
@@ -132,6 +133,9 @@ Eine Katze ist mir heute ein ganzes Stück nachgelaufen. Ich glaube, sie wollte 
 @nass Die Blumen in den Kästen sehen nach dem Regen ganz frisch aus.
 @nass Pass auf, die Bänke sind noch ganz nass! Ich habe mich eben fast hingesetzt.
 @nass Nach dem Regen riecht alles so frisch.
+@regenbogen Hast du den Regenbogen gesehen? Dreh dich mal um!
+@regenbogen Ein Regenbogen! Als Kind habe ich immer nach dem Topf voll Gold am Ende gesucht.
+@regenbogen Schau, ein Regenbogen über den Dächern. Da hat sich der Regen doch gelohnt.
 @wolken Heute ist der Himmel ganz grau. Gut, dass die Läden so warm leuchten.
 @wolken Sieht nach Regen aus, oder? Ich habe sicherheitshalber meinen Schirm dabei.
 @wolken An grauen Tagen lese ich doppelt so viel.
@@ -148,6 +152,7 @@ Hier drinnen riecht es so schön nach Papier.
 @regen Darf ich ein bisschen bleiben, bis der Regen nachlässt? Ich stöbere so lange.
 @regen Bei Regen leihe ich mir immer ein extra dickes Buch aus.
 @nass Draußen glänzt jetzt alles vom Regen. Aber hier drinnen ist es am schönsten.
+@regenbogen Draußen steht gerade ein Regenbogen! Ich musste extra noch mal stehen bleiben.
 @sonne Die Sonne scheint so schön durchs Fenster auf die Regale.
 Ich könnte hier stundenlang stöbern.
 Deine Regale sind so gemütlich. Man weiß gar nicht, wo man anfangen soll.

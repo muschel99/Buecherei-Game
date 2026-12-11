@@ -11,3 +11,4 @@ model_path = "res://assets/models/characters/chibi/clothes/boots_chelsea.glb"
 sole = true
 sole_color = Color(0.13, 0.11, 0.1, 1)
 sole_height = 0.016
+rain_proof = true

@@ -59,7 +59,22 @@ instance uniform int wall_layer = -1;
 // da) … 1 = an. Gilt nur fürs Erdgeschoss (bis SHOP_FLOOR_TOP über dem Modell) – oben wohnen Leute (window_glow wie sonst).
 instance uniform float shop_lit = -1.0;
 const float SHOP_FLOOR_TOP = 3.0;
+// Laternenglas (seit der Design-Runde): jede Laterne geht für sich an und aus (main.gd, Laternen nacheinander mit kurzem
+// Flackern) – 0 = aus (mattes Glas in lamp_off_color, kein Leuchten) … 1 = an; -1 = wie alle (lamps_on, z. B. Laternen einer
+// neuen Fassade). Wirkt nur mit lamp_glass.
+instance uniform float lamp_level = -1.0;
 #endif
+uniform bool lamp_glass = false;
+// Dächer (seit der Design-Runde; roof = true setzen die Bau-Scripts für alle „Dachziegel …“): Ziegel in Flecken etwas heller und
+// dunkler getönt, Moos in Flecken (mehr auf der Schattenseite nach Norden, +z), helle Flechten-Tupfen. Aus der Ferne bleibt nur
+// der Farbton.
+uniform bool roof = false;
+uniform float roof_moss = 0.55;
+uniform vec4 roof_moss_color : source_color = vec4(0.36, 0.43, 0.19, 1.0);
+uniform float roof_lichen = 0.5;
+uniform vec4 roof_lichen_color : source_color = vec4(0.84, 0.79, 0.56, 1.0);
+uniform float lamps_on = 1.0;
+uniform vec3 lamp_off_color : source_color = vec3(0.86, 0.87, 0.82);
 
 // Wind (Markisenstoff): so weit (m) schwingt der Stoff; wie stark jede Ecke mitgeht, steht im
 // Alpha der Vertex-Farbe (1 = fest, z. B. am Kasten und an der Stange; 0 = frei, unten am Volant).
@@ -636,6 +651,7 @@ global uniform vec2 library_cut2_arch;
 // Licht in den Fenstern nachts (seit Testrunde 7b): night_glow 0 = Tag … 1 = Nacht (setzt DayCycle); dann leuchten nur
 // noch so viele Häuser/Stockwerke, wie window_lit_share sagt (zufällig, aber fest je Haus und Stockwerk), die anderen sind
 // dunkel; die leuchtenden etwas heller (night_glow_boost). Der Laden der Bücherei (library_area) bleibt, wie er ist.
+// Seit der Design-Runde geht abends das Licht Fenster für Fenster an: jedes Haus/Stockwerk bei seiner eigenen Dunkelheit.
 global uniform float night_glow;
 global uniform float window_lit_share;
 global uniform float night_glow_boost;
@@ -657,7 +673,7 @@ float window_glow(float g, vec3 wpos, vec3 origin) {
 	}
 	vec3 cell = vec3(floor(origin.x * 0.5), floor(wpos.y / 2.6), floor(origin.z * 0.5));
 	float h = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-	float lit = step(h, window_lit_share);
+	float lit = step(h, window_lit_share) * step(mix(0.12, 0.6, fract(h * 91.7 + 0.37)), night_glow);
 	return g * mix(1.0, mix(0.03, night_glow_boost, lit), night_glow);
 }
 
@@ -921,9 +937,38 @@ void fragment() {
 		vec3 g = (VIEW_MATRIX * (MODEL_MATRIX * vec4(grad, 0.0))).xyz;
 		NORMAL = normalize(NORMAL - g * bump_strength * 0.02);
 	}
+	if (roof) {
+		vec3 rw = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		vec3 rn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+		// Ziegel in Flecken heller/dunkler, leicht wärmer oder kühler
+		float tone = value_noise(rw * 1.3 + vec3(3.1));
+		col *= mix(vec3(0.9, 0.92, 0.95), vec3(1.07, 1.03, 0.98), tone);
+		// Moos: Flecken, auf der Nordseite mehr; Rand weich und fusselig (Feines nur aus der Nähe)
+		float m = fbm(rw * vec3(0.9, 1.4, 0.9) + vec3(7.7), 3) + clamp(rn.z, 0.0, 1.0) * 0.12 + value_noise(rw * 9.0) * 0.08 * detail_fade(px, 9.0);
+		float moss_m = smoothstep(0.62 - roof_moss * 0.12, 0.68 - roof_moss * 0.12, m) * step(0.25, rn.y) * roof_moss;
+		vec3 mc = roof_moss_color.rgb * mix(0.8, 1.2, value_noise(rw * 6.0 + vec3(1.3)));
+		col = mix(col, mc, clamp(moss_m, 0.0, 1.0));
+		// Flechten: kleine helle Tupfen (je Zelle von 0,3 m höchstens einer)
+		float near_l = detail_fade(px, 25.0);
+		if (roof_lichen > 0.0 && near_l > 0.0) {
+			vec3 lc = floor(rw / 0.3);
+			vec3 lo = vec3(hash(lc + 3.3), hash(lc + 7.1), hash(lc + 1.9));
+			float lr = mix(0.012, 0.035, hash(lc + 5.5));
+			float ld = length(rw - (lc + lo) * 0.3);
+			float spot = (1.0 - smoothstep(lr * 0.7, lr, ld)) * step(hash(lc + 9.9), roof_lichen * 0.35);
+			col = mix(col, roof_lichen_color.rgb * mix(0.85, 1.1, hash(lc)), spot * near_l * 0.85);
+		}
+	}
 #ifndef REST_POSITION
 	if (grain == 5 && season_autumn > 0.001 && !evergreen) {
 		col = autumn_leaf(col, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, COLOR.rgb);
+	}
+#endif
+	float lamp = 1.0;
+#ifndef REST_POSITION
+	if (lamp_glass) {
+		lamp = lamp_level < 0.0 ? lamps_on : clamp(lamp_level, 0.0, 1.0);
+		col = mix(lamp_off_color, col, lamp);
 	}
 #endif
 	ALBEDO = col;
@@ -938,5 +983,5 @@ void fragment() {
 	if (glow > 0.0) {
 		glow_now = window_glow(glow, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, MODEL_MATRIX[3].xyz);
 	}
-	EMISSION = emission_color.rgb * emission_energy + col * glow_now;
+	EMISSION = emission_color.rgb * emission_energy * lamp + col * glow_now * lamp;
 }

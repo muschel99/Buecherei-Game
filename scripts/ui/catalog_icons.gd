@@ -152,6 +152,15 @@ static func draw(canvas: CanvasItem, key: String, rect: Rect2, color: Color) -> 
 			p.line(4, 14, 10, 14)
 			p.line(10, 14, 12, 9)
 			p.poly([[9.5, 4], [15.5, 4], [17.5, 10], [7.5, 10]], true)
+		"fairy_lights":
+			# Lichterkette: zwei Bögen zwischen drei Haken, kleine Birnchen daran
+			p.poly([[3, 5], [6, 9.5], [10, 11.5], [12, 5]])
+			p.poly([[12, 5], [15, 11.5], [19, 9.5], [21, 5]])
+			for bulb: Vector2 in [Vector2(6, 9.5), Vector2(10, 11.5), Vector2(15, 11.5), Vector2(19, 9.5)]:
+				p.poly([[bulb.x, bulb.y], [bulb.x + 1.6, bulb.y + 3], [bulb.x, bulb.y + 4.6], [bulb.x - 1.6, bulb.y + 3]], true)
+			p.circle(3, 5, 1)
+			p.circle(12, 5, 1)
+			p.circle(21, 5, 1)
 		"candle":
 			p.rect(9, 11, 6, 9)
 			p.line(12, 11, 12, 9)
