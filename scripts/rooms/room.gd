@@ -587,7 +587,7 @@ func garden_grid_rects() -> Array[Rect2]:
 
 ## Nimmt dieser Raum eine feste Ablagefläche außerhalb seiner Fläche an (draußen: die Seiten der Treppe)?
 func accepts_surface(surface: Object) -> bool:
-	return outdoor and surface is Node and (surface as Node).is_in_group(OUTDOOR_SURFACE_GROUP)
+	return outdoor and surface is Node and (surface as Node).is_in_group(OUTDOOR_SURFACE_GROUP) and Expansions.is_done("terrace")
 
 
 ## Ist der getroffene Kollisionskörper eine Wand, die Tür oder die Decke dieses Raums?

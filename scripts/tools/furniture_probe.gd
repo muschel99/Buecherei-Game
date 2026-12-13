@@ -3,6 +3,7 @@ extends Node3D
 ## Start: xvfb-run -a -s "-screen 0 1600x1000x24" godot --path . --resolution 1600x1000 --audio-driver Dummy
 ##   res://scenes/tools/furniture_probe.tscn -- [seite=0] [je=12] | ids=sofa_min,pouf | theke
 ## theke = jede Theke mit ihrem Würfelregal und den Bücherkisten von der Seite der Spielfigur (theke_<id>.png).
+## spiegel = vorher angeben: der alte Spiegel ist schon aufgedeckt (Story-Ereignis)
 ## Bilder: screenshots/furniture_probe/seite_<n>.png bzw. mit ids= je Möbel <id>.png (nah, vier Blickwinkel
 ## nebeneinander: schräg vorn links, von der Seite, schräg von hinten, von unten vorn in Bodenhöhe – so sieht man
 ## schwebende Teile und Lücken).
@@ -41,6 +42,9 @@ func _run() -> void:
 	var per := 12
 	var pages: Array[int] = []
 	for arg in args:
+		if arg == "spiegel":
+			SaveManager.saving_enabled = false
+			Story.events["spiegel"] = true
 		if arg == "buch":
 			await _books()
 			get_tree().quit()

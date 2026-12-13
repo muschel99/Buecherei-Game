@@ -54,12 +54,12 @@
 | 8c  | Draußen gestalten und verträumter Garten (Wunsch vom 23.11.2026) | in Arbeit |
 | 8d  | Die Oase hinter der Bücherei: Glasanbau, Garten, Bach, Holzhäuschen (Skizze vom 24.11.2026) | offen |
 | 9   | Café                                     | offen         |
-| 10  | Erweiterungen und Freischaltungen        | offen         |
+| 10  | Erweiterungen und Freischaltungen        | in Arbeit (Platz vor der Tür, Garten, Glasanbau, Häuschen, Bucharten, Fassade fertig; Obergeschoss offen) |
 | 10b | Fahrzeuge neu modellieren (vorgemerkt)   | offen         |
 | 11  | Atmosphäre (Tageszeit-Licht; Musik und Geräusche seit 6e) | offen |
 | 11b | Geräuschkulisse für die Straße – in 6e erledigt | fertig |
 | 11c | Wetter (Regen, Wind, Wolken, Schnee – passend zu Jahreszeit und Tageszeit) | in Arbeit (Regen, Wolken, Wind, Nebel, Regenbogen fertig; Schnee offen) |
-| 12  | Story und Spiegel                        | offen         |
+| 12  | Story „Das Buch der Torgasse“ und Spiegel | fertig       |
 | 13  | Gasse, Fassade und Jahreszeiten          | offen         |
 | 14  | Feinschliff                              | offen         |
 
@@ -2334,6 +2334,22 @@ Kanten, die sich überschneiden. Bitte verbessere die Frisuren und auch die Phys
   Haaransatz lag unter dem Kinn)
 - [ ] Später: lose Strähnen (Messy Bun, Strähnen vor den Ohren) und der Bob könnten auch leicht mitschwingen
 
+## Story „Das Buch der Torgasse“ und Freischaltungen (Auftrag der Entwicklerin vom 11.12.2026)
+Ziel: ein spielbares, rundes Spiel – alles Neue muss man sich erst erspielen, eine gemütliche Geschichte führt hindurch.
+Plan und Texte: `.scratch/story-und-freischaltungen/plan.md`, Geschichte kurz erzählt in GAME_DESIGN „Story“.
+
+- [x] **Gesperrte Orte:** Platz vor der Tür (Gerümpel), Gasse und Garten (Schutt), Glasanbau (Bretter, blinde Scheiben),
+  Holzhäuschen (vernagelt). Solange steht ein altes Bett in der Werkstatt. Alte Spielstände bleiben ganz offen.
+- [x] **App „Lindemann & Co.“** im Theken-Tablet: Vorhaben ansehen, beauftragen, über Nacht wird gebaut
+- [x] **18 Besuche** mit Gesprächen und Antworten, Merkzettel am Rand, Belohnungen (Bucharten, Fassade, Geschenke)
+- [x] **Figuren mit eigenem Aussehen:** Frau Lindemann, Violetta, Käpt’n Ole, Pim, Professor Nebel, Herr Quast und die Verkäufer
+  Bruno, Trude, Mabel, Amber und Zwirbel (neu: Maßband, Kapitänsmütze, Bart, Brille, Schal, Bäckermütze, Schiebermütze)
+- [x] **Das Buch der Torgasse** auf der Werkbank: 11 Seiten mit kleinen Tuschebildern
+- [x] **Der alte Spiegel:** Tuch abnehmen, Bleistiftstriche mit Namen am Rahmen
+- [x] **Lichterfest** im Garten als Finale, danach freies Weiterspielen
+- [x] **Testtasten:** F11 = alles freischalten, F1 = nächster Besuch sofort
+- [ ] Feinschliff nach dem Test der Entwicklerin (Preise, Wartezeiten, Texte)
+
 ## Etappe 9 – Café
 - Café-Module an der Theke anbauen (die Theke ist seit Etappe 4a dafür vorbereitet)
 
@@ -2367,8 +2383,8 @@ Kanten, die sich überschneiden. Bitte verbessere die Frisuren und auch die Phys
   (`ambience/outdoor`, Wunschliste in ASSET_GUIDE)
 - Das erzeugte Gemurmel (`MurmurVoice`) ist entfernt – Passanten machen kurze Laute (`PasserbyVoice`)
 
-## Etappe 12 – Story und Spiegel
-- Kleine unerklärliche Ereignisse, der Spiegel und seine Wesen
+## Etappe 12 – Story und Spiegel (erledigt am 12.12.2026)
+- Siehe „Das Buch der Torgasse“ weiter oben. Der Spiegel hat jetzt eine eigene kleine Geschichte (ohne Feen und Zauber).
 
 ## Etappe 13 – Gasse, Fassade und Jahreszeiten
 - Die Gasse vor dem Haus (bisher: ein Stück Gehweg als Platzhalter), Fassade gestalten

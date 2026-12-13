@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene load_steps=27 format=3]
 
 ; Eckladen-Grundriss (seit Etappe 4a): Der Laden ist ein Rechteck (innen 6 x 8 m), bei dem die
 ; vordere linke Ecke abgeschrägt ist. In der schrägen Wand sitzt mittig die Ladentür; rechts
@@ -37,6 +37,7 @@
 [ext_resource type="Resource" path="res://data/furniture/workshop_shelf.tres" id="44_ws_shelf"]
 [ext_resource type="Resource" path="res://data/furniture/mirror_covered.tres" id="45_mirror"]
 [ext_resource type="Resource" path="res://data/furniture/book_stack.tres" id="46_book_stack"]
+[ext_resource type="Resource" path="res://data/furniture/torgasse_book.tres" id="47_torgasse_book"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_skirting_z8"]
 size = Vector3(0.02, 0.1, 8)
@@ -278,6 +279,13 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 6.42, 0, 3.0)
 script = ExtResource("16_placed")
 data = ExtResource("44_ws_shelf")
 uid = 13
+
+[node name="TorgasseBook" type="Node3D" parent="Furniture"]
+transform = Transform3D(-0.990268, 0, 0.139173, 0, 1, 0, -0.139173, 0, -0.990268, 5.4, 0.62, 4.35)
+script = ExtResource("16_placed")
+data = ExtResource("47_torgasse_book")
+uid = 15
+support_uid = 9
 
 [node name="OldMirror" type="Node3D" parent="Furniture"]
 transform = Transform3D(0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, 6.1, 0, 2.2)

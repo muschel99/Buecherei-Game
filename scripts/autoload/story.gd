@@ -23,6 +23,8 @@ var active := false
 var done: Dictionary = {}
 ## Seiten im Buch der Torgasse, in der Reihenfolge, in der man sie bekommen hat
 var pages: Array[String] = []
+## Seiten, die man noch nicht gelesen hat (das Buch schlägt sie zuerst auf)
+var unread: Array[String] = []
 ## Was sonst passiert ist (z. B. "spiegel" = Tuch abgenommen)
 var events: Dictionary = {}
 ## Tag des letzten Besuchs, seitdem verliehene Bücher, alles zusammen seit Beginn (für die letzte Seite)
@@ -55,6 +57,7 @@ func start_new_game() -> void:
 	active = true
 	done = {}
 	pages = []
+	unread = []
 	events = {}
 	last_day = 0
 	lent_since = 0
@@ -246,25 +249,34 @@ func add_page(id: String) -> void:
 	if pages.has(id) or page_text(id).is_empty():
 		return
 	pages.append(id)
+	unread.append(id)
 	Notice.post(self, "Neue Seite im Buch der Torgasse")
 	_changed()
 
 
 ## Alle Seiten zeigen (Testtaste F11).
 func unlock_all_pages() -> void:
-	for page in _page_texts:
+	for page in all_pages():
 		if not pages.has(page.id):
 			pages.append(page.id)
 	_changed()
 
 
+## Eine Seite wurde aufgeschlagen.
+func mark_read(id: String) -> void:
+	if unread.has(id):
+		unread.erase(id)
+		_changed()
+
+
 ## Wie viele Seiten das Buch einmal hat.
 func page_count() -> int:
-	return _page_texts.size()
+	return all_pages().size()
 
 
+## Alle Seiten, die ins Buch gehören (Kennungen mit „_“ am Anfang sind Einzelblätter, z. B. die Striche am Spiegel).
 func all_pages() -> Array[Dictionary]:
-	return _page_texts
+	return _page_texts.filter(func(page: Dictionary) -> bool: return not String(page.id).begins_with("_"))
 
 
 ## Eine Seite mit ihren Absätzen; {tage}, {buecher}, {gaeste} sind durch die eigenen Zahlen ersetzt.
@@ -296,6 +308,8 @@ func note_list() -> Dictionary:
 			tasks.append({"id": entry.id, "text": entry.text, "action": ""})
 		if tasks.is_empty():
 			tasks.append({"id": "arriving", "text": "Gleich kommt jemand vorbei", "action": ""})
+	if not unread.is_empty():
+		tasks.append({"id": "read", "text": "Neue Seite lesen: im Buch auf der Werkbank", "action": ""})
 	return {"title": String(chapter.title), "tasks": tasks}
 
 
@@ -336,7 +350,7 @@ func _on_expansion_changed(_id: String) -> void:
 # --- Speichern ---
 
 func get_save_data() -> Dictionary:
-	return {"active": active, "done": done.keys(), "pages": pages.duplicate(), "events": events.keys(), "last_day": last_day,
+	return {"active": active, "done": done.keys(), "pages": pages.duplicate(), "unread": unread.duplicate(), "events": events.keys(), "last_day": last_day,
 		"lent_since": lent_since, "lent_total": lent_total, "guests_total": guests_total, "finished_day": finished_day}
 
 
@@ -348,6 +362,9 @@ func load_save_data(data: Dictionary) -> void:
 	pages = []
 	for id: Variant in data.get("pages", []):
 		pages.append(str(id))
+	unread = []
+	for id: Variant in data.get("unread", []):
+		unread.append(str(id))
 	events = {}
 	for id: Variant in data.get("events", []):
 		events[str(id)] = true

@@ -345,6 +345,10 @@ def build_workshop_shelf(k):
 
 # --- Alter Spiegel (verhängt) ---
 
+# Höhen der Striche am Rahmen (m, unskaliert) – dieselben wie in scripts/objects/story_mirror.gd
+MIRROR_MARKS = (0.42, 0.5, 0.57, 0.65, 0.76, 0.85, 0.93, 1.02)
+
+
 def build_mirror_covered(k):
     """Standspiegel: zwei Pfosten auf Kufen, dazwischen der Rahmen mit Bogenaufsatz an Messingzapfen; ein Tuch ist darüber
     gelegt und reicht vorn bis knapp über den unteren Rahmen (dort blitzt das Glas hervor). Gehört zur Geschichte."""
@@ -404,7 +408,75 @@ def build_mirror_covered(k):
 
     cloth = k.part("Tuch", "cloth", bevel=0.0, vary=0.03)
     drape(cloth, 40, 90, at, 0.006)
+    # Nach der Geschichte (StoryMirror blendet um): dasselbe Tuch zusammengelegt über den unteren Steg gehängt …
+    k.mat("cloth_down", (0.88, 0.84, 0.74), grain="fabric", rough=0.95, vary=0.05, bump=0.2)
+
+    def hung(u, v):
+        x = -0.15 + 0.3 * u + 0.004 * math.sin(v * 9.0)
+        cap, lift = 0.022, 0.1785
+        back, front = 0.1, 0.125 + 0.006 * math.sin(u * 5.0)
+        arc = math.pi * cap
+        s = v * (back + arc + front)
+        wave = 0.5 + 0.5 * math.sin(u * math.pi * 3 + 0.4)
+        if s < back:
+            return Vector((x, cap + 0.004 + 0.008 * (back - s) / back * wave, lift + 0.012 - back + s))
+        s -= back
+        if s < arc:
+            a = s / cap
+            return Vector((x, (cap + 0.004) * math.cos(a), lift + 0.012 + cap * math.sin(a) * 0.5))
+        s -= arc
+        return Vector((x, -(cap + 0.004) - 0.01 * s / front * wave, lift + 0.012 - s))
+
+    folded = k.part("Tuch zusammengelegt", "cloth_down", bevel=0.0, vary=0.03)
+    drape(folded, 24, 40, hung, 0.009)
+    # … und die Bleistiftstriche am Rahmen (silbrig auf dem dunklen Holz; die Namen schreibt StoryMirror daneben)
+    k.mat("pencil", (0.8, 0.79, 0.76), grain="smooth", rough=0.6, vary=0.02, bump=0.0)
+    lines = k.part("Striche", "pencil", bevel=0.0, vary=0.0, settle=False)
+    for z in MIRROR_MARKS:
+        lines.box((fw / 2 - bar / 2, -0.0152, z), (bar * 0.7, 0.0016, 0.003), step=1.0, dent=0.0)
     k.collider((0, 0, 0.66), (2 * px + 0.06, 0.38, 1.32))
+    k.root_script = "res://scripts/objects/story_mirror.gd"
+    k.interact_prompt = "Aufdecken"
+    k.interact = (Vector((0, -0.03, 0.75)), Vector((0.62, 0.2, 1.1)))
+
+
+# --- Das Buch der Torgasse ---
+
+def build_torgasse_book(k):
+    """Herrn Quasts selbst gebundenes Buch: liegt auf der Werkbank, weinroter Ledereinband mit runden Bünden am Rücken,
+    Messingecken und Leseband; der Titel in Gold kommt in Godot dazu (StoryBook)."""
+    k.mat("leather", (0.46, 0.15, 0.14), grain="fabric", rough=0.55, vary=0.06, bump=0.12)
+    k.mat("pages", (0.93, 0.88, 0.76), grain="paint", rough=0.85, vary=0.04)
+    k.mat("brass", (0.8, 0.62, 0.32), grain="smooth", rough=0.35, metal=0.65, vary=0.05)
+    k.mat("ribbon", (0.3, 0.46, 0.36), grain="fabric", rough=0.8, vary=0.03)
+    W, L, T, board = 0.2, 0.27, 0.036, 0.0045
+    cover = k.part("Einband", "leather", bevel=0.0018)
+    for z in (board / 2, T - board / 2):
+        cover.box((0.004, 0, z), (W - 0.008, L, board), step=0.3, dent=0.0004)
+    # runder Rücken links (als halbes Rohr: außen Bogen, innen gerade) mit vier Bünden
+    r = T / 2
+    arc = [(-W / 2 + 0.012 - 0.016 * math.cos(math.radians(a)), r + r * math.sin(math.radians(a))) for a in range(-90, 91, 15)]
+    outline = [(x, z) for x, z in arc] + [(-W / 2 + 0.0165, T), (-W / 2 + 0.0165, 0.0)]
+    m = Matrix(((1, 0, 0, 0), (0, 0, 1, -(L - 0.001) / 2), (0, 1, 0, 0), (0, 0, 0, 1)))
+    cover.slab(outline, L - 0.001, m, dent=0.0)
+    for y in (-0.09, -0.03, 0.03, 0.09):
+        pts = [(-W / 2 + 0.012 - 0.0168 * math.cos(math.radians(a)), y, r + (r + 0.0006) * math.sin(math.radians(a))) for a in range(-66, 67, 12)]
+        cover.tube(pts, 0.0022, segs=8, round_ends=True)
+    pages = k.part("Seiten", "pages", bevel=0.001, vary=0.02)
+    pages.box((0.005, 0, T / 2), (W - 0.026, L - 0.014, T - 2 * board + 0.001), step=0.5, dent=0.0)
+    brass = k.part("Ecken", "brass", bevel=0.0006)
+    for z in (board / 2, T - board / 2):
+        for s in (-1, 1):
+            x, y = W / 2 - 0.0005, s * (L / 2 + 0.0005)
+            brass.slab([(x + 0.0012, y + s * 0.0012), (x - 0.03, y + s * 0.0012), (x + 0.0012, y - s * 0.03)][::-s], board + 0.0024,
+                       Matrix.Translation((0, 0, z - (board + 0.0024) / 2)), dent=0.0)
+    band = k.part("Leseband", "ribbon", bevel=0.0)
+    band.tube([(0.02, -L / 2 + 0.03, T / 2 + 0.002), (0.022, -L / 2 - 0.004, T / 2), (0.026, -L / 2 - 0.02, 0.006), (0.034, -L / 2 - 0.045, 0.0032)],
+              0.0022, segs=6, smooth=1, round_ends=True)
+    k.collider((0, 0, T / 2), (W, L, T))
+    k.root_script = "res://scripts/objects/story_book.gd"
+    k.interact_prompt = "Lesen"
+    k.interact = (Vector((0, 0, 0.03)), Vector((0.26, 0.33, 0.1)))
 
 
 ITEMS = [
@@ -425,6 +497,9 @@ ITEMS = [
     dict(id="mirror_covered", name="Alter Spiegel", category="deco", sub="figure", price=0,
          desc="Ein alter Standspiegel aus Herrn Quasts Werkstatt, mit einem Tuch verhängt. Warum wohl?",
          styles=STYLE, place="floor", essential=True, build=build_mirror_covered,
-         variants=[("linen", "Leinen", {"cloth": (0.88, 0.84, 0.74)}), ("rose", "Altrosa", {"cloth": (0.8, 0.62, 0.6)}),
-                   ("sage", "Salbei", {"cloth": (0.6, 0.68, 0.58)})]),
+         variants=[("linen", "Leinen", {"cloth": (0.88, 0.84, 0.74), "cloth_down": (0.88, 0.84, 0.74)}), ("rose", "Altrosa", {"cloth": (0.8, 0.62, 0.6), "cloth_down": (0.8, 0.62, 0.6)}),
+                   ("sage", "Salbei", {"cloth": (0.6, 0.68, 0.58), "cloth_down": (0.6, 0.68, 0.58)})]),
+    dict(id="torgasse_book", name="Das Buch der Torgasse", category="deco", sub="figure", price=0,
+         desc="Herr Quast hat es selbst gebunden – und dann alle Seiten verschenkt. Mit E schlägst du es auf.",
+         styles=STYLE, place=["surface", "floor"], essential=True, build=build_torgasse_book),
 ]

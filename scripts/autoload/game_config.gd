@@ -2004,6 +2004,8 @@ var story_visit_follow: float = 3.6
 var festival_radius: float = 2.3
 var festival_lights: int = 5
 var festival_until_hour: float = 23.5
+## So viele Sekunden wartet Herr Quast höchstens auf Nachzügler, bevor er zu erzählen anfängt
+var festival_patience: float = 90.0
 var festival_lantern_scale: float = 0.8
 ## Erweiterungen (Expansions, App „Lindemann & Co.“): so viele Nächte arbeiten die Handwerker. Preise: data/expansions/*.tres
 var expansion_build_nights: int = 1

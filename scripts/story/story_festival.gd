@@ -2,12 +2,13 @@ class_name StoryFestival
 extends Node
 ## Das Lichterfest im Garten – der letzte Besuch der Geschichte (data/story/chapters.txt, ort: garten): Herr Quast und alle aus der
 ## Straße stehen abends mit Laternen im Kreis auf der Wiese. Niemand erscheint sichtbar: Sieht man den Garten gerade nicht, stehen
-## sie schon da; ist man schon dort, kommen sie nacheinander von der Straße durch die Gasse. Herr Quast erzählt, sobald man bei ihm
-## ist; mit allen anderen kann man reden (E, Sätze in data/story/festival.txt). Nach GameConfig.festival_until_hour oder nach dem
+## sie schon da; ist man schon dort, kommen sie nacheinander von der Straße durch die Gasse. Um den Kreis stehen Windlichter in
+## der Wiese. Herr Quast kommt als Letzter und erzählt, sobald alle stehen und man bei ihm ist; mit allen anderen kann man reden (E, Sätze in data/story/festival.txt). Nach GameConfig.festival_until_hour oder nach dem
 ## Schlafen gehen sie nach Hause, sobald keiner hinsieht. Verpasst man das Fest, ist es am nächsten Abend wieder.
 ## Angelegt von StoryVisits, räumt sich selbst weg.
 
 const LINES_PATH := "res://data/story/festival.txt"
+const GROUND_LIGHT := "res://scenes/furniture/out_lantern_candle.tscn"
 
 var _life: StreetLife
 var _player: Player
@@ -17,6 +18,11 @@ var _center := Vector2.INF
 ## Gäste: [{"who", "look", "spot", "face", "walker", "timer", "light"}] – der erste ist der Gastgeber (Herr Quast)
 var _guests: Array[Dictionary] = []
 var _lines: Dictionary = {}
+## Windlichter: Plätze, an denen noch eins fehlt, und die schon stehen
+var _light_spots: Array[Vector2] = []
+var _lights: Array[Node3D] = []
+## So lange läuft das Fest schon (Sekunden) – Herr Quast wartet nicht ewig auf Nachzügler
+var _since_start := 0.0
 var _check := 0.0
 var _talk: Conversation
 var _told := false
@@ -45,6 +51,7 @@ func _physics_process(delta: float) -> void:
 		_find_place()
 		return
 	_check -= delta
+	_since_start += delta
 	if _check <= 0.0:
 		_check = 0.7
 		if _ending:
@@ -53,6 +60,7 @@ func _physics_process(delta: float) -> void:
 		if GameClock.minute_of_day() / 60.0 >= GameConfig.festival_until_hour and _talk == null:
 			_go_home()
 			return
+		_place_lights()
 		_invite_next()
 	if not _told and _talk == null:
 		_try_talk()
@@ -106,6 +114,12 @@ func _plan_guests() -> void:
 		var angle := deg_to_rad(lerpf(48.0, 312.0, float(i) / maxf(1.0, names.size() - 1)))
 		var out := entry.rotated(angle)
 		_add_guest(String(names[i]), _center + out * GameConfig.festival_radius, -out)
+	# Windlichter hinter dem Kreis, jeweils zwischen zwei Gästen
+	var step := 264.0 / maxf(1.0, names.size() - 1)
+	for i in names.size() + 1:
+		var spot := _center + entry.rotated(deg_to_rad(48.0 + (i - 0.5) * step)) * (GameConfig.festival_radius + 0.55)
+		if _garden.is_walkable(spot):
+			_light_spots.append(spot)
 
 
 func _add_guest(who: String, spot: Vector2, face: Vector2) -> void:
@@ -117,13 +131,58 @@ func _add_guest(who: String, spot: Vector2, face: Vector2) -> void:
 		"timer": _rng.randf_range(4.0, 10.0), "light": _guests.size() % 2 == 0 and _guests.size() / 2 < GameConfig.festival_lights})
 
 
+# --- Windlichter ---
+
+## Aufstellen, wo gerade niemand hinsieht.
+func _place_lights() -> void:
+	for spot: Vector2 in _light_spots.duplicate():
+		if _life.is_visible_spot(spot, 0.5) or _life.player_pos().distance_to(spot) < 1.2:
+			continue
+		_light_spots.erase(spot)
+		var lantern := (load(GROUND_LIGHT) as PackedScene).instantiate() as Node3D
+		lantern.get_node("Interactable").free()
+		var obstacle := StreetObstacle.new()
+		obstacle.radius = 0.2
+		obstacle.name = "Obstacle"
+		lantern.add_child(obstacle)
+		_life.add_child(lantern)
+		lantern.position = Vector3(spot.x, 0.0, spot.y)  # Rasen = Höhe 0
+		lantern.rotation.y = _rng.randf_range(0.0, TAU)
+		_lights.append(lantern)
+		_life.refresh_static_obstacles()
+
+
+## Wegräumen, sobald niemand hinsieht. true = alle weg
+func _remove_lights() -> bool:
+	for lantern: Node3D in _lights.duplicate():
+		if not _life.is_visible_spot(_life.to_local2(lantern.global_position), 0.5):
+			_lights.erase(lantern)
+			lantern.get_node("Obstacle").remove_from_group(StreetLife.OBSTACLE_GROUP)
+			lantern.queue_free()
+			_life.refresh_static_obstacles()
+	return _lights.is_empty()
+
+
 # --- Ankommen ---
+
+## Sind alle Gäste da (oder wartet Herr Quast schon lange genug)?
+func _everyone_here() -> bool:
+	if _since_start > GameConfig.festival_patience:
+		return true
+	for guest in _guests.slice(1):
+		if guest.walker == null or (guest.walker as Passerby).get_action_type() != "wait":
+			return false
+	return true
+
 
 ## Den nächsten Gast herholen: ungesehen gleich an seinen Platz, sonst von der Straße her zu Fuß.
 func _invite_next() -> void:
-	for guest in _guests:
+	# der Gastgeber zuletzt
+	for guest: Dictionary in _guests.slice(1) + _guests.slice(0, 1):
 		if guest.walker != null:
 			continue
+		if guest == _guests[0] and not _all_invited():
+			return
 		var look: CharacterLook = guest.look
 		var spot: Vector2 = guest.spot
 		if not _life.homes.lend_vendor(look.display_name):
@@ -160,6 +219,12 @@ func _invite_next() -> void:
 		return  # einer nach dem anderen
 
 
+## Sind alle anderen schon unterwegs oder da? (Nach einer Weile kommt Herr Quast auch so.)
+func _all_invited() -> bool:
+	return _since_start > GameConfig.festival_patience * 0.5 or _guests.slice(1).all(func(guest: Dictionary) -> bool:
+		return guest.walker != null)
+
+
 ## In den Kreis schauen, ist die Spielfigur nah, zu ihr; ab und zu eine kleine Geste.
 func _stand_around(walker: Passerby, delta: float, guest: Dictionary) -> void:
 	var d := _life.player_pos() - walker.pos
@@ -179,7 +244,8 @@ func _is_over(_walker: Passerby) -> bool:
 
 func _try_talk() -> void:
 	var host: Passerby = _guests[0].walker if not _guests.is_empty() else null
-	if host == null or host.get_action_type() != "wait" or Conversation.current != null or MenuStack.has_open():
+	if host == null or host.get_action_type() != "wait" or Conversation.current != null or MenuStack.has_open() \
+			or not _everyone_here():
 		return
 	if not StoryPlaces.can_meet(host, _player, GameConfig.story_talk_distance):
 		return
@@ -224,7 +290,8 @@ func _clean_up() -> void:
 	for guest in _guests:
 		if guest.walker != null or not _life.homes.return_vendor((guest.look as CharacterLook).display_name):
 			return
-	queue_free()
+	if _remove_lights():
+		queue_free()
 
 
 ## Sätze der Gäste: {figur: [{"text"}]}.

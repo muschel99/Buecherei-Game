@@ -4,6 +4,8 @@ extends Node
 ##   res://scenes/tools/ui_probe.tscn -- pause:<Doppelseite> [pause:<…> …] | open:<sek>,… | app:<id> | note
 ##   (app:<id> = Theken-Tablet mit dieser App, note = Notizzettel am Morgen; seit dem Nachtest von Etappe 8)
 ##   | todo[:<n>]  (To-do-Zettel am Rand – n = welcher Zettel, ab 0: todo.png, dann eine Aufgabe abgehakt: todo_tick.png)
+##   | book[:<n>[:<seiten>]]  (Buch der Torgasse, Seite n (0 = Titel), so viele Seiten schon gesammelt) | sheet:<kennung>  (Einzelblatt)
+##   | story:<n>  (Merkzettel vor dem n-ten Besuch der Geschichte, ab 0) – bei app:plans stehen die Erweiterungen gemischt
 ## Bilder: screenshots/ui_probe/<name>.png
 
 const OUT := "res://screenshots/ui_probe/"
@@ -57,6 +59,38 @@ func _run() -> void:
 				get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path(OUT + shot + ".png"))
 				print("Bild: ", shot)
 			layer.queue_free()
+		elif arg.begins_with("book") or arg.begins_with("sheet:"):
+			SaveManager.saving_enabled = false
+			Story.start_new_game()
+			var parts := arg.split(":")
+			var have := int(parts[2]) if parts.size() > 2 else 4
+			for page in Story.all_pages().slice(0, have):
+				Story.pages.append(page.id)
+			var player := Node3D.new()
+			add_child(player)
+			StoryBookView.open(player, parts[1] if parts[0] == "sheet" else "")
+			if parts[0] == "book" and parts.size() > 1:
+				StoryBookView.current._page = int(parts[1])
+				StoryBookView.current._show_page()
+			await _save_after(0.8, arg.replace(":", "_"))
+			StoryBookView.current.close_from_escape()
+			await get_tree().create_timer(0.4).timeout
+			player.queue_free()
+		elif arg.begins_with("story:"):
+			SaveManager.saving_enabled = false
+			Expansions.start_new_game()
+			Story.start_new_game()
+			Tutorial.intro_done = true
+			Tutorial.list_index = 99
+			for chapter in Story.chapters().slice(0, int(arg.get_slice(":", 1))):
+				for id: String in chapter.offers:
+					Expansions.offer(id)
+				Story.done[chapter.id] = true
+			var layer := CanvasLayer.new()
+			add_child(layer)
+			layer.add_child(TodoNote.new())
+			await _save_after(1.6, arg.replace(":", "_"))
+			layer.queue_free()
 		elif arg.begins_with("app:") or arg == "note":
 			var node: Node
 			if arg == "note":
@@ -75,6 +109,12 @@ func _run() -> void:
 					Lending.readers = {"stamm_1": {"name": "Greta Sommer", "stamps": 7, "visits": 12, "full": 1, "friendship": 7},
 						"karte_1": {"name": "Hattie Bramwell", "stamps": 3, "visits": 3, "full": 0, "friendship": 0},
 						"karte_2": {"name": "Milo Fenwick", "stamps": 9, "visits": 19, "full": 1, "friendship": 0}}
+				if arg == "app:plans":
+					SaveManager.saving_enabled = false
+					Expansions.start_new_game()
+					Expansions.finish("terrace")
+					Expansions._states["garden"] = Expansions.State.BUILDING
+					Expansions.offer("conservatory")
 				node = (load("res://scenes/ui/counter_tablet.tscn") as PackedScene).instantiate()
 				node.set("player_path", NodePath("../ProbePlayer"))
 				add_child(node)
@@ -110,3 +150,10 @@ func _run() -> void:
 			get_tree().paused = false
 			menu.queue_free()
 	get_tree().quit()
+
+
+func _save_after(seconds: float, file: String) -> void:
+	await get_tree().create_timer(seconds).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path(OUT + file + ".png"))
+	print("Bild: ", file)

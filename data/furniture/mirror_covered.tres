@@ -10,19 +10,19 @@
 script = ExtResource("2_variant")
 id = "linen"
 display_name = "Leinen"
-colors = Dictionary[String, Color]({"cloth": Color(0.880, 0.840, 0.740, 1)})
+colors = Dictionary[String, Color]({"cloth": Color(0.880, 0.840, 0.740, 1), "cloth_down": Color(0.880, 0.840, 0.740, 1)})
 
 [sub_resource type="Resource" id="Variant_1"]
 script = ExtResource("2_variant")
 id = "rose"
 display_name = "Altrosa"
-colors = Dictionary[String, Color]({"cloth": Color(0.800, 0.620, 0.600, 1)})
+colors = Dictionary[String, Color]({"cloth": Color(0.800, 0.620, 0.600, 1), "cloth_down": Color(0.800, 0.620, 0.600, 1)})
 
 [sub_resource type="Resource" id="Variant_2"]
 script = ExtResource("2_variant")
 id = "sage"
 display_name = "Salbei"
-colors = Dictionary[String, Color]({"cloth": Color(0.600, 0.680, 0.580, 1)})
+colors = Dictionary[String, Color]({"cloth": Color(0.600, 0.680, 0.580, 1), "cloth_down": Color(0.600, 0.680, 0.580, 1)})
 
 [resource]
 script = ExtResource("1_data")

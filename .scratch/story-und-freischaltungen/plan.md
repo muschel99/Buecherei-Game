@@ -1,6 +1,6 @@
 # Story „Das Buch der Torgasse“ und Freischaltungen
 
-Status: ready-for-agent
+Status: ready-for-human
 
 Auftrag der Entwicklerin (11.12.2026): Das Spiel soll spielbar („playable“) werden. Alle Erweiterungen sind am Anfang gesperrt und
 werden nach und nach freigeschaltet. Eine Testtaste schaltet alles frei. Dazu eine gemütliche, detailverliebte Story mit Violetta,

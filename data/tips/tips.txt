@@ -201,6 +201,25 @@ Ausgeliehene Bücher kommen nach ein bis drei Tagen über den Rückgabekasten zu
 == Schlafen
 Dein Bett steht im Hinterzimmer, neben der Werkbank (später auch im Holzhäuschen im Garten). Ab 20 Uhr – wenn kein Besucher mehr da ist – kannst du dich mit <E> schlafen legen und wachst um 6 Uhr wieder auf.
 
+= Die Torgasse | star
+== Besuch für dich
+Manche Leute kommen nicht wegen eines Buchs, sondern deinetwegen. Geh einfach zu ihnen hin, dann fangen sie von selbst an zu erzählen.
+
+Auf dem Zettel am Rand steht, worauf der nächste Besuch wartet: ein neuer Tag, ein paar verliehene Bücher oder ein fertiger Umbau. Du kannst nichts verpassen. Wer dich nicht antrifft, kommt wieder.
+
+== Das Buch der Torgasse
+Es liegt auf der Werkbank im Hinterzimmer. Mit <E> schlägst du es auf. Jede Seite, die du geschenkt bekommst, steht ab dann darin.
+
+Leere Seiten gehören noch jemandem aus der Straße.
+
+== Lindemann & Co.
+Frau Lindemann schlägt dir nach und nach vor, was man aus dem Haus noch machen könnte. Alles, was sie anbietet, findest du im Theken-Tablet in ihrer App.
+
+Du gibst den Auftrag und bezahlst. Die Handwerker kommen über Nacht, und wenn du aufwachst, ist alles fertig.
+
+== Geschenke
+Geschenke aus der Straße liegen in deinem Lager. Manche Besuche bringen auch neue Bucharten für den Buchladen und neue Ideen für die Fassade mit.
+
 = Wetter | umbrella
 == Jeder Tag hat sein Wetter
 Mal scheint die Sonne, mal ziehen Wolken auf, mal gibt es einen kurzen Schauer oder einen ganzen Regentag. Neben der Uhr zeigt ein kleines Symbol, wie das Wetter gerade ist.

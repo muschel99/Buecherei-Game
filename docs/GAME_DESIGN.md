@@ -525,7 +525,10 @@ Erklärungen nur in der Tastenhilfe im Pausenmenü.
 
 ### Testtasten (bis es Besucher und Einnahmen gibt)
 - **F9:** ein paar Bücher in den Rückgabekasten. **F10:** 500 Taler Testgeld
-  (`GameConfig.debug_money_amount`). **F11** (seit Etappe 6c): alle Fassaden-Varianten freischalten.
+  (`GameConfig.debug_money_amount`). **F11**: alles freischalten – alle Erweiterungen, Bucharten, Fassaden-Varianten und Seiten im
+  Buch der Torgasse (wird gespeichert; die Besuche der Geschichte gehen trotzdem weiter).
+- **F1** (seit der Story): Der nächste Besuch der Geschichte kommt sofort; worauf er warten würde, gilt als erledigt. **F2:** eine
+  Stunde vor. **F4:** Bildstil. **F12:** Wetter.
 - Alle lassen sich zentral abschalten: `GameConfig.debug_keys_enabled = false`.
 
 ### Später (Etappe 7)
@@ -563,9 +566,40 @@ Erklärungen nur in der Tastenhilfe im Pausenmenü.
 - Verkürzter Tag: 20 bis 30 Minuten Echtzeit pro Spieltag.
 - Öffnen-Schild an der Tür, Pause und Vorspulen.
 
-## Story
-- Kleine, unerklärliche, nicht gruselige Ereignisse.
-- Später ein Spiegel, aus dem kleine Wesen heimlich Bücher ausleihen.
+## Story: „Das Buch der Torgasse“ (seit 12.12.2026)
+Herr Quast, der Vorbesitzer, ist ans Meer gezogen. Auf seiner Werkbank liegt ein selbst gebundenes Buch – ohne eine einzige Seite.
+Die Seiten hat er verschenkt, jede an jemanden aus der Straße: „Wer nach mir kommt, soll nicht nur ein Haus bekommen. Sondern
+Nachbarn.“ Wer mich kennenlernt, bringt mir seine Seite. Auf jeder steht eine kleine Geschichte über einen vergessenen Ort am Haus.
+Danach kommt Frau Lindemann und bietet an, genau diesen Ort wieder herzurichten. Keine Feen, kein Zauber – nur Menschen.
+
+- **Frau Lindemann** (Maklerin, rote Haare, Maßband): leitet das Tutorial und bringt alle Erweiterungen. Misst und zählt alles,
+  „Häuser lügen nicht“. Am Ende kommt heraus: Als Kind war sie jeden Tag hier – und hat seit 31 Jahren ein Buch nicht zurückgegeben.
+- **Violetta** (Blumenladen): verträumt, herzlich, gibt jeder Pflanze einen Namen, weint bei schönen Dingen.
+- **Käpt’n Ole** (alter Seemann, Mütze und weißer Bart): brummig, kurze Sätze, weicher Kern. Bringt Herrn Quasts Postkarten.
+- **Pim** (rote Zöpfe): sammelt Wörter, die es noch nicht gibt, in einem Marmeladenglas. Redet ohne Punkt und Komma.
+- **Professor Nebel**: zerstreuter Sternengucker, kommt nur abends, sucht seine Brille (er hat sie auf).
+- **Die Verkäufer**: Bruno (Bäcker, reimt), Trude (Wollladen, weiß alles), Mabel (Teestube), Amber (Pub), Zacharias Zwirbel (Mode).
+- **Herr Quast**: erst nur auf Postkarten, am Ende kommt er zum Lichterfest.
+
+**Ablauf (18 Besuche, der Reihe nach):** Violetta → Lindemann bietet den *Platz vor der Tür* an → Bruno → Ole → Lindemann: *Gasse
+und Garten* → Violetta → Mabel → Professor Nebel → Lindemann: *Glasanbau* → Pim → Trude → Lindemann: *Holzhäuschen* → Ole: „Das Tuch
+darf ab“ (ich decke den alten Spiegel auf: Am Rahmen stehen Bleistiftstriche aller Kinder der Straße) → Lindemann bringt ihr Buch
+zurück → Amber → Violetta → **Lichterfest** im Garten mit allen. Die letzte Seite im Buch gehört mir. Danach geht das Spiel frei weiter.
+
+- **Wann kommt jemand?** Mal nach einer Nacht, mal nach ein paar verliehenen Büchern, mal wenn ein Umbau fertig ist. Das steht auf
+  dem Merkzettel am Rand. Nichts lässt sich verpassen: Wer mich nicht antrifft, kommt wieder.
+- **Belohnungen:** Seiten für das Buch, alle 11 gesperrten Bucharten, alle gesperrten Fassaden-Varianten, Geschenke ins Lager.
+- **Erweiterungen** (App „Lindemann & Co.“ im Theken-Tablet): beauftragen, bezahlen, eine Nacht schlafen, fertig.
+
+  | Reihenfolge | Erweiterung | vorher versperrt durch | Preis |
+  | --- | --- | --- | --- |
+  | 1 | Platz vor der Tür | altes Gerümpel an der Hauswand | 80 Taler |
+  | 2 | Gasse und Garten | Schutt des eingestürzten Torbogens | 250 Taler |
+  | 3 | Glasanbau | Bretter vor dem Durchgang, blinde Scheiben | 450 Taler |
+  | 4 | Holzhäuschen | vernagelte Tür und Fenster (bis dahin schlafe ich auf dem alten Bett in der Werkstatt) | 350 Taler |
+- **Ältere Spielstände** haben keine gesperrten Orte und keine Geschichte (Taste F1 startet sie dort trotzdem).
+- Texte zum Ändern: `data/story/chapters.txt` (Besuche), `pages.txt` (Seiten im Buch), `festival.txt` (Lichterfest), `intro.txt`
+  (Schlüsselübergabe).
 
 ## Steuerung
 **Grundregel:** Jede Interaktion in der Spielwelt läuft über die Taste E. Man muss dafür nicht
@@ -1041,7 +1075,7 @@ steht kurz sein Name.
   Streifen an der Hauswand und klein an den Seiten der Eingangstreppe (die Mitte bleibt als Weg frei). Dafür gibt es im
   Nest & Nook die Abteilung „Draußen“ (Sitzplätze, Tischchen, Pflanzen, Kundenstopper, Laternen, kleine Regale). Passanten
   gehen um meine Sachen herum, die Lieferkartons landen vorn am Bordstein.
-- **Die Oase (geplant, Skizze `.scratch/backyard-oasis/sketch.jpg`):** Hinter Bücherei und Pub liegt ein verwildertes
+- **Die Oase (fertig; Reihenfolge der Freischaltung siehe „Story“; Skizze `.scratch/backyard-oasis/sketch.jpg`):** Hinter Bücherei und Pub liegt ein verwildertes
   Grundstück – eine zauberhafte, gemütliche Welt mitten in der Stadt:
   - Die Gasse zwischen Bücherei und Pub ist zuerst von einem Trümmerhaufen und einem zerbrochenen Torbogen versperrt.
   - Hinter der Bücherei steht ein kaputter Glasanbau mit Türen in den Garten; dahinter ein großer Park/Garten mit dem großen

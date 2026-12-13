@@ -1203,8 +1203,8 @@ Gesicht: `chibi_face.py`).
 - **Hauptfiguren mit festem Aussehen (seit Schritt 2 von `.scratch/outfits`):** Datenblatt
   `data/characters/<id>.tres` (`CharacterLook`: Name, Figur, Körperform, Haut, Augen, Augenbrauen, Outfit,
   Muster, Größe, Laden). Steht unter **Shop** ein Teil des Laden-Modells (z. B. `flower_shop`), arbeitet sie dort
-  als Verkäuferin statt einer zufälligen Figur. Heute: **Violetta** im Blumenladen
-  (`data/characters/violetta.tres`). Aussehen ändern: Datenblatt in Godot doppelklicken, im Inspektor
+  als Verkäuferin statt einer zufälligen Figur. Heute: Violetta (Blumenladen), Bruno, Trude, Mabel, Amber und Zwirbel in ihren
+  Läden, dazu die Figuren der Geschichte (Frau Lindemann, Käpt’n Ole, Pim, Professor Nebel, Herr Quast). Aussehen ändern: Datenblatt in Godot doppelklicken, im Inspektor
   Farben und Outfit anpassen, speichern.
 - **Rock:** Der Rock hängt unten fast ganz an den Oberschenkeln und mindestens so stark wie die
   Haut darunter – so bleibt das Bein beim großen Schritt und beim Sitzen unter dem Stoff. Unter dem
@@ -1568,3 +1568,15 @@ Zum Austauschen: eigenes Bild (.png oder .svg, ca. 64 × 64 Pixel) in den Ordner
   Licht-Knoten des Möbels (`LightSource`) im Inspektor **Follows Dusk** anhaken.
 - **Wäscheleinen und Fußmatten:** Wo die Leinen hängen, steht in `GameConfig.washing_lines`; wie viele Türen eine Fußmatte
   haben, in `GameConfig.doormat_share`.
+
+## Neu mit der Geschichte „Das Buch der Torgasse“ (12.12.2026): was du anpassen kannst
+- **Texte:** einfache Textdateien in `data/story/` – mit einem Texteditor öffnen, ändern, speichern. Oben in jeder Datei steht,
+  wie sie aufgebaut ist. `chapters.txt` = die Besuche (wer, wann, was gesagt wird, was man bekommt), `pages.txt` = die Seiten im
+  Buch, `festival.txt` = Gespräche beim Lichterfest, `intro.txt` = Schlüsselübergabe.
+- **Erweiterungen:** je ein Datenblatt in `data/expansions/` (Name, Notiz von Frau Lindemann, Vorteile, Preis). Preise änderst du
+  dort im Inspektor.
+- **Wartezeiten und Lichterfest:** `GameConfig`, Werte mit `story_…` und `festival_…`.
+- **Tuschebilder** im Buch und in der App: zeichnet `scripts/ui/torgasse_drawing.gd` (Linien im Code, keine Bilddateien).
+- **Absperrungen** (Gerümpel, Schutt, Bretter): `assets/models/world/blockades/`, gebaut von
+  `tools/blender/build_storybook_blockades.py`. **Buch und Spiegel** sind normale Möbel (`torgasse_book`, `mirror_covered`).
+- **Beiwerk der Figuren** (Maßband, Kapitänsmütze, Bart, Brille, Schal, Bäckermütze): `tools/blender/chibi_accessories.py`.

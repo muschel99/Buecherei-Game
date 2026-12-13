@@ -166,6 +166,15 @@ func _draw_symbol(c: Vector2, symbol: TabletAppData.Symbol) -> void:
 				draw_line(c + Vector2(-20, -8 + i * 9), c + Vector2(-2 - i * 4, -8 + i * 9), LINE_COLOR, 2.5, true)
 			draw_arc(c + Vector2(14, 4), 9.0, 0.0, TAU, 20, LINE_COLOR, 2.5, true)
 			_heart(c + Vector2(14, 4), 5.0)
+		TabletAppData.Symbol.PLANS:
+			# Erweiterungen (Story): Haus mit Maßband darunter
+			draw_polyline(PackedVector2Array([c + Vector2(-20, 10), c + Vector2(-20, -8), c + Vector2(0, -26),
+				c + Vector2(20, -8), c + Vector2(20, 10), c + Vector2(-20, 10)]), LINE_COLOR, w, true)
+			_heart(c + Vector2(0, -4), 6.0)
+			draw_line(c + Vector2(-26, 24), c + Vector2(26, 24), LINE_COLOR, w, true)
+			for i in 7:
+				var x := -26.0 + i * 52.0 / 6.0
+				draw_line(c + Vector2(x, 24), c + Vector2(x, 16 if i % 3 == 0 else 19), LINE_COLOR, 2.5, true)
 		_:
 			draw_circle(c, 18.0, LINE_COLOR)
 

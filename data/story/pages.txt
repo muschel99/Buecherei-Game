@@ -3,7 +3,8 @@
 # Aufbau:
 #   == kennung | Überschrift | von wem die Seite ist | bild
 #        bild: bank, gasse, garten, glashaus, glas, haeuschen, spiegel, laternen, feder, postkarte_meer, postkarte_tuch
-#        (gezeichnet in scripts/ui/torgasse_drawings.gd; Seiten mit „postkarte…“ sehen aus wie eine Postkarte)
+#        (gezeichnet in scripts/ui/torgasse_drawing.gd; Seiten mit „postkarte…“ sehen aus wie eine Postkarte)
+#        Kennungen mit „_“ am Anfang sind Einzelblätter und zählen nicht zum Buch.
 #   Text …   eine Zeile = ein Absatz
 #   {tage}, {buecher}, {gaeste}   werden durch die eigenen Zahlen ersetzt (für die letzte Seite)
 
@@ -74,3 +75,9 @@ An Tag {tage} war der Garten voller Licht.
 Bis dahin gingen {buecher} Bücher über die Theke, und {gaeste} Gäste kamen durch die Tür. Manche wegen eines Buchs. Die meisten wegen mehr.
 Auf der Bank sitzt wieder jemand. Im Häuschen brennt Licht. Und die zweite Tasse steht bereit.
 Wie es weitergeht, steht noch nirgends.
+
+== _striche | Die Striche am Rahmen | Bleistift auf Nussbaum | spiegel
+Lauter kleine Striche, einer über dem anderen, und neben jedem ein Name.
+Bruno. Violetta. Amber. Manche stehen zweimal da, beim zweiten Mal ein ganzes Stück höher.
+Der vierte Strich von unten ist ein bisschen dicker als die anderen, als hätte jemand fest aufgedrückt: „Hilde, 7“.
+Ganz unten am Rahmen steht, kaum noch zu lesen: „Alle sind gewachsen. Ich auch. H. Q.“

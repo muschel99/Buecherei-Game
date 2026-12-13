@@ -25,6 +25,8 @@ var day: int = 1
 var _minute: float = 0.0
 var _last_minute: int = -1
 var _last_hour: int = -1
+## An diesem Tag wurde der Morgen schon gemeldet (jeden Tag nur einmal)
+var _last_morning := 0
 ## Uhr läuft (false z. B. in Werkzeug-Szenen, die eine feste Tageszeit brauchen)
 var running: bool = true
 
@@ -63,6 +65,9 @@ func day_length_minutes() -> float:
 func advance(minutes: float) -> void:
 	if minutes <= 0.0:
 		return
+	# Der Morgen zählt auch, wenn die Uhr über ihn hinwegspringt (z. B. Schlafen bis 10 Uhr)
+	var to_morning := fposmod(GameConfig.clock_morning_hour * 60.0 - _minute, MINUTES_PER_DAY)
+	var is_morning := to_morning <= minutes + 0.001
 	_minute += minutes
 	while _minute >= MINUTES_PER_DAY:
 		_minute -= MINUTES_PER_DAY
@@ -75,11 +80,11 @@ func advance(minutes: float) -> void:
 		minute_passed.emit(whole)
 	var h := hour()
 	if h != _last_hour:
-		var before := _last_hour
 		_last_hour = h
 		hour_changed.emit(h)
-		if h == GameConfig.clock_morning_hour and before != h:
-			morning.emit(day)
+	if is_morning and _last_morning != day:
+		_last_morning = day
+		morning.emit(day)
 
 
 ## Uhrzeit setzen (gleicher Tag oder, wenn die Zeit davor liegt, nächster Tag) – z. B. Aufwachen.
@@ -147,6 +152,7 @@ func get_save_data() -> Dictionary:
 func load_save_data(data: Dictionary) -> void:
 	day = maxi(1, int(data.get("day", 1)))
 	_minute = clampf(float(data.get("minute", GameConfig.clock_start_hour * 60.0)), 0.0, MINUTES_PER_DAY - 0.01)
+	_last_morning = 0
 	_last_minute = int(_minute)
 	_last_hour = hour()
 	minute_passed.emit(_last_minute)

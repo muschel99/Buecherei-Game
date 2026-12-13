@@ -89,9 +89,9 @@ Einzelheiten zu jedem System stehen als Kommentar oben in den Scripts – dort z
 scenes/  scripts/    gleiche Unterordner: player, rooms, furniture, objects, street_life, animals, world, ui (+ tablet_apps),
                      library (Besucher), story, talk, building (Gestaltungsmodus), tools (Prüf- und Bildwerkzeuge)
 scripts/autoload/    GameConfig, Settings, Catalog, SaveManager, MenuStack, Wallet, Inventory, BookStock, BookArt,
-                     CounterStyle, FacadeDesign, GameClock, Lending, Tutorial, Season, Audio, DebugKeys
+                     CounterStyle, FacadeDesign, GameClock, Lending, Tutorial, Expansions, Story, Season, Audio, DebugKeys
 data/                Datenblätter (.tres) und Texte: furniture, surfaces, styles, counters, genres, books (.txt),
-                     tablet_apps, return_slots, facade, tips, story, tutorial, talk, visitors, animals/spots.json
+                     tablet_apps, return_slots, facade, tips, story, expansions, tutorial, talk, visitors, animals/spots.json
 assets/models/       .glb (houses/, facade/, props/, vehicles/, characters/, title/, templates/), source/ = .blend-Quellen
 assets/materials/    gemeinsame Materialien, storybook/ (vom Blender-Export), furniture/<id>/, facade/, signs/
 assets/shaders/      storybook.gdshaderinc (gemeinsamer Bilderbuch-Shader), Boden, Himmel, Figuren, Bücher, Malfilter
@@ -137,6 +137,11 @@ screenshots/         Testbilder (nicht in Git)
   brauchen darum Kollision oder Sichtblocker; unsichtbare Grenzen mit Metadaten `see_through`. Was sich im Physik-Takt bewegt,
   wird weich zwischen zwei Physik-Lagen gezeigt (`MotionSmoother`, neue bewegte Dinge in `StreetLife._smoothed_nodes()`).
   Stau-Wächter `StreetUnblock` löst Steckenbleiben.
+- **Geschichte „Das Buch der Torgasse“** (GAME_DESIGN „Story“): `Story` (Stand, Bedingungen, Belohnungen; Texte `data/story/`),
+  `StoryVisits` (Besuche), `StoryFestival` (Lichterfest), `StoryPlaces` (Orte, Gesten). Erweiterungen: `Expansions` (Stand, App
+  „Lindemann & Co.“), `ExpansionSites` (Sperren in der Welt, Modelle `build_storybook_blockades.py`). Neues, das an einem gesperrten
+  Ort passiert, fragt vorher `Expansions.is_done(id)`. Kein Eintrag im Spielstand = alles offen. Testtasten F11 (alles frei), F1
+  (nächster Besuch).
 - **Skelett:** `get_bone_global_pose` zeigt außerhalb der Modifikatoren die Pose ohne sie – Lagen von Händen/Füßen im Signal
   `Skeleton3D.skeleton_updated` ablesen. Hand-Achsen: +Y Finger, +Z Handrücken.
 - **Shader:** Relief nie über Bildschirm-Ableitungen (dFdx/dFdy → Treppchen); feine Muster in der Ferne ausblenden.
@@ -160,7 +165,7 @@ screenshots/         Testbilder (nicht in Git)
   Figuren `build_chibi.py` (Kleidung und Frisuren `build_chibi_clothes.py`, Stücke mit Details `chibi_garments.py`,
   Frisuren aus Strähnen mit Ursprung am Scheitel/Haaransatz `chibi_hair.py`, zu einer Oberfläche verschmolzen
   `chibi_hair_merge.py`, Feder-Knochen und Kollision für die Haar-Physik `chibi_hair_rig.py` (in Godot `ChibiHairPhysics`),
-  Datenblätter `data/clothes/`, Hauptfiguren mit festem Aussehen `data/characters/`, Muster-Koordinaten der Stücke
+  Beiwerk wie Brille, Bart, Hüte, Maßband `chibi_accessories.py`, Datenblätter `data/clothes/`, Hauptfiguren mit festem Aussehen `data/characters/`, Muster-Koordinaten der Stücke
   `chibi_pattern_uv.py`, Muster-Vorlagen `data/patterns/`),
   Hauptmenü-Garten `build_title_garden.py`, Hauptmenü-Buch `build_title_book.py`, Möbel `tools/build_furniture.sh [ids]`,
   Briefkasten/Telefonzelle/Straßenuhr/Mülleimer `build_storybook_street_furniture.py`,
@@ -179,13 +184,13 @@ screenshots/         Testbilder (nicht in Git)
 ## Prüf- und Bildwerkzeuge
 - Straßenleben ohne Bilder: `godot --headless --path . res://scenes/tools/street_life_check.tscn -- --seconds=60 --seed=1`
   (Erscheinen/Verschwinden im Blickfeld 0, overlap/stall möglichst 0; Optionen u. a. `--visitors=<n>`, `--hour=<h>
-  --run_clock`, `--cats`, `--wishes`).
+  --run_clock`, `--cats`, `--wishes`, `--locked` = alle Erweiterungen gesperrt, `--works` = Baustellen).
 - Testbilder: `tools/screenshots.sh <gruppe>` (`--list`, `--only=`, `--cam=x,y,z:tx,ty,tz`, `--time=<h>`, `--tag=`,
   `--scene=res://…`, `--ui=…`, `--weather=`, `--season=`).
 - Probe-Szenen in `scenes/tools/` (Start und Optionen stehen oben im jeweiligen Script): `wardrobe_probe` (alle
   Kleidungsstücke an allen Figuren), `hair_probe` (Haar-Physik: Zahlen oder Bilder), `pose_probe` (Haltungen der Figuren,
   `-- hand|drink|eat|bag …`), `furniture_probe`,
-  `catalog_showroom`, `vehicle_showroom`, `desk_probe`, `serve_probe` (echte Gäste an der Theke bedienen, ohne Bilder), `talk_probe`, `title_probe`, `ui_probe`, `startup_probe`, `facade_probe`, `make_signs`, `make_chalk` (Kreidebilder).
+  `catalog_showroom`, `vehicle_showroom`, `desk_probe`, `serve_probe` (echte Gäste an der Theke bedienen, ohne Bilder), `talk_probe`, `story_probe` (spielt die ganze Geschichte durch, `--shots` mit Bildern), `title_probe`, `ui_probe`, `startup_probe`, `facade_probe`, `make_signs`, `make_chalk` (Kreidebilder).
 - Draufsicht und Sichtprüfung der Straßenenden: `python3 tools/plan_check.py plan|bound|gate|unseen`.
 
 ## Agent skills
