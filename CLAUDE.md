@@ -158,7 +158,8 @@ screenshots/         Testbilder (nicht in Git)
   `build_storybook_steps.py`, Pflanzen `build_storybook_plants.py`, Herbst-Deko `build_storybook_autumn.py`, Taschen/Körbe
   `build_storybook_bags.py`, Autos `build_vehicles.py`, Fahrräder `build_storybook_vehicles.py`, Tiere `build_animals.py`,
   Figuren `build_chibi.py` (Kleidung und Frisuren `build_chibi_clothes.py`, Stücke mit Details `chibi_garments.py`,
-  Frisuren aus Strähnen mit Ursprung am Scheitel/Haaransatz `chibi_hair.py`,
+  Frisuren aus Strähnen mit Ursprung am Scheitel/Haaransatz `chibi_hair.py`, zu einer Oberfläche verschmolzen
+  `chibi_hair_merge.py`, Feder-Knochen und Kollision für die Haar-Physik `chibi_hair_rig.py` (in Godot `ChibiHairPhysics`),
   Datenblätter `data/clothes/`, Hauptfiguren mit festem Aussehen `data/characters/`, Muster-Koordinaten der Stücke
   `chibi_pattern_uv.py`, Muster-Vorlagen `data/patterns/`),
   Hauptmenü-Garten `build_title_garden.py`, Hauptmenü-Buch `build_title_book.py`, Möbel `tools/build_furniture.sh [ids]`,
@@ -182,7 +183,8 @@ screenshots/         Testbilder (nicht in Git)
 - Testbilder: `tools/screenshots.sh <gruppe>` (`--list`, `--only=`, `--cam=x,y,z:tx,ty,tz`, `--time=<h>`, `--tag=`,
   `--scene=res://…`, `--ui=…`, `--weather=`, `--season=`).
 - Probe-Szenen in `scenes/tools/` (Start und Optionen stehen oben im jeweiligen Script): `wardrobe_probe` (alle
-  Kleidungsstücke an allen Figuren), `pose_probe` (Haltungen der Figuren, `-- hand|drink|eat|bag …`), `furniture_probe`,
+  Kleidungsstücke an allen Figuren), `hair_probe` (Haar-Physik: Zahlen oder Bilder), `pose_probe` (Haltungen der Figuren,
+  `-- hand|drink|eat|bag …`), `furniture_probe`,
   `catalog_showroom`, `vehicle_showroom`, `desk_probe`, `serve_probe` (echte Gäste an der Theke bedienen, ohne Bilder), `talk_probe`, `title_probe`, `ui_probe`, `startup_probe`, `facade_probe`, `make_signs`, `make_chalk` (Kreidebilder).
 - Draufsicht und Sichtprüfung der Straßenenden: `python3 tools/plan_check.py plan|bound|gate|unseen`.
 

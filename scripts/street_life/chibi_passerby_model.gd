@@ -443,6 +443,9 @@ func _rebuild() -> void:
 		_head_modifier.name = "HeadModifier"
 		_head_modifier.head_scale = GameConfig.chibi_head_scale
 		_skeleton.add_child(_head_modifier)
+		# die Haar-Physik rechnet nach allen anderen (sieht die fertige Haltung samt Kopfdrehung und -größe)
+		if _hair_physics:
+			_hair_physics.refresh()
 	_prev_state = &""
 	_transition = &""
 	_seated = 0.0

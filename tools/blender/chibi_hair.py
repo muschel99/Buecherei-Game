@@ -133,6 +133,7 @@ class Strand:
         self.root, self.tip, self.tip_width, self.shade = root, tip, tip_width, shade
         self.root_width = root_width   # Breite an der Wurzel (Anteil): schmal, wo viele aus einem Wirbel wachsen
         self.round_tip = round_tip
+        self.chain = None   # frei hängend: Name der Kette aus Feder-Knochen, an der sie schwingt (chibi_hair_rig)
 
 
 def turn_flat(path, out, face, free):
@@ -293,9 +294,10 @@ def profile():
     return PROFILE
 
 
-def sweep(st, lean=False):
+def sweep(st, lean=False, tangents=False):
     """Geschlossener Körper einer Strähne aus Vierecken (lean: nur so viele Querschnitte wie nötig, siehe lean_rings).
-    Liefert (Ecken, Flächen, Schatten je Ecke, Anteil entlang)."""
+    Liefert (Ecken, Flächen, Schatten je Ecke, Anteil entlang) – mit tangents dazu die Richtung der Strähne je Ecke
+    (für chibi_hair_merge: Rillen nur entlang der Strähnen)."""
     path, out = st.path, st.out
     n = len(path)
     t = np.gradient(path, axis=0)
@@ -327,9 +329,10 @@ def sweep(st, lean=False):
     # Schatten: Ränder und Unterseite dunkler (Rillen zwischen den Strähnen) – am Scheitel kaum, nach unten mehr
     edge = 1.0 - (0.26 * smoothstep(0.50, 1.0, np.abs(ca)) + 0.14 * (sa < 0))[None, :] * (0.3 + 0.7 * split)
     shade = edge * st.shade
+    tan = t
     if lean:
         keep = lean_rings(verts)
-        verts, shade, s = verts[keep], shade[keep], s[keep]
+        verts, shade, s, tan = verts[keep], shade[keep], s[keep], tan[keep]
     end = path[-1] + t[-1] * 0.002
     if st.round_tip:
         # Halbkreis am Ende: noch drei Querschnitte, jeder schmaler
@@ -340,6 +343,7 @@ def sweep(st, lean=False):
             verts = np.concatenate([verts, ring[None]])
             shade = np.concatenate([shade, shade[-1:]])
             s = np.concatenate([s, [1.0]])
+            tan = np.concatenate([tan, tan[-1:]])
         end = path[-1] + t[-1] * (1.03 * r)
     n = len(verts)
     verts = verts.reshape(-1, 3)
@@ -358,6 +362,9 @@ def sweep(st, lean=False):
         faces.append([tip_c, last + j, last + (j + 1) % RING, last + (j + 2) % RING])
     shade = np.concatenate([shade.ravel(), [0.6 * st.shade, 0.9 * st.shade]])
     along = np.concatenate([np.repeat(s, RING), [0.0, 1.0]])
+    if tangents:
+        tan = np.concatenate([np.repeat(tan, RING, axis=0), [t[0], t[-1]]])
+        return verts, np.array(faces, np.int64), shade, along, tan
     return verts, np.array(faces, np.int64), shade, along
 
 
@@ -440,8 +447,10 @@ def join_strands(a, b, blend=0.3):
         out[1:-1] = 0.25 * out[:-2] + 0.5 * out[1:-1] + 0.25 * out[2:]
     out -= t * np.einsum("ij,ij->i", out, t)[:, None]
     out /= np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-12)
-    return Strand(path, width, thick, out, root=a.root * len_a / total, tip=b.tip * (total - len_a) / total,
-                  tip_width=b.tip_width, shade=a.shade)
+    joined = Strand(path, width, thick, out, root=a.root * len_a / total, tip=b.tip * (total - len_a) / total,
+                    tip_width=b.tip_width, shade=a.shade)
+    joined.chain = b.chain
+    return joined
 
 
 def ellipsoid(center, axes, radii, rings=10, segs=16):
@@ -496,12 +505,13 @@ def bvh_ao(verts, faces, normals, extra=(), rays=14, dist=0.06):
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
     all_v = [verts] + [e[0] for e in extra]
-    all_f, off = [], 0
+    polys, off = [], 0
     for v, f in [(verts, faces)] + list(extra):
-        all_f.append(np.asarray(f) + off)
+        # Dreiecke (verschmolzene Frisur) und Vierecke (Körper) gemischt
+        polys += [tuple(int(i) + off for i in q) for q in np.asarray(f)]
         off += len(v)
     V = np.concatenate(all_v)
-    tree = BVHTree.FromPolygons([tuple(p) for p in V], [tuple(int(i) for i in f) for f in np.concatenate(all_f)])
+    tree = BVHTree.FromPolygons([tuple(p) for p in V], polys)
     rng = np.random.default_rng(3)
     dirs = rng.normal(size=(rays, 3))
     dirs /= np.linalg.norm(dirs, axis=1, keepdims=True)
@@ -522,7 +532,8 @@ def bvh_ao(verts, faces, normals, extra=(), rays=14, dist=0.06):
 
 def vertex_normals(verts, faces):
     nrm = np.zeros_like(verts)
-    for tri in (faces[:, [0, 1, 2]], faces[:, [0, 2, 3]]):
+    tris = (faces[:, [0, 1, 2]], faces[:, [0, 2, 3]]) if faces.shape[1] == 4 else (faces,)
+    for tri in tris:
         fn = np.cross(verts[tri[:, 1]] - verts[tri[:, 0]], verts[tri[:, 2]] - verts[tri[:, 0]])
         for c in range(3):
             np.add.at(nrm, tri[:, c], fn)
@@ -530,22 +541,34 @@ def vertex_normals(verts, faces):
 
 
 def assemble(strands, solids=(), lean=False):
-    """Alle Strähnen (und feste Teile: (Ecken, Flächen, Farbe oder None, Schatten)) zu einem Netz; lean wie bei sweep."""
-    V, F, sh, col, off = [], [], [], [], 0
-    for st in strands:
-        v, f, s, _ = sweep(st, lean)
+    """Alle Strähnen (und feste Teile: (Ecken, Flächen, Farbe oder None, Schatten)) zu einem Netz; lean wie bei sweep.
+    Liefert (Ecken, Flächen, Schatten je Ecke, Eckenfarbe, info) – info["base"] = Grundton je Ecke (shade der Strähne bzw.
+    des Teils, ohne dunkle Ränder), info["part"] = Nummer der Strähne bzw. des Teils je Ecke, info["flow"] = Richtung der
+    Strähne je Ecke (0 bei festen Teilen): alles gilt nach dem Verschmelzen (chibi_hair_merge) weiter; info["strands"] und
+    info["solids"] (Anzahl) für die Feder-Knochen (chibi_hair_rig)."""
+    V, F, sh, col, base, part, flow, off = [], [], [], [], [], [], [], 0
+    for k, st in enumerate(strands):
+        v, f, s, _, tan = sweep(st, lean, tangents=True)
+        flow.append(tan)
         V.append(v)
         F.append(f + off)
         sh.append(s)
         col.append(np.ones((len(v), 4)))
+        base.append(np.full(len(v), st.shade))
+        part.append(np.full(len(v), k))
         off += len(v)
-    for v, f, c, s in solids:
+    for k, (v, f, c, s) in enumerate(solids):
         V.append(v)
         F.append(f + off)
         sh.append(np.full(len(v), s))
         col.append(np.tile(np.ones(4) if c is None else c, (len(v), 1)))
+        base.append(np.full(len(v), s))
+        part.append(np.full(len(v), len(strands) + k))
+        flow.append(np.zeros((len(v), 3)))
         off += len(v)
-    return np.concatenate(V), np.concatenate(F), np.concatenate(sh), np.concatenate(col)
+    info = {"base": np.concatenate(base), "part": np.concatenate(part), "flow": np.concatenate(flow),
+            "strands": list(strands), "solids": len(solids)}
+    return np.concatenate(V), np.concatenate(F), np.concatenate(sh), np.concatenate(col), info
 
 
 # ---------------------------------------------------------------------------------------------
@@ -603,6 +626,7 @@ BRAID_THICK = 0.040     # Dicke eines Zopfstrangs oben (m)
 BRAID_TAPER = 0.55      # so viel ist am Gummi davon übrig (Haare werden nach unten dünner)
 BRAID_PERIOD = 0.150    # Länge einer ganzen Runde eines Strangs oben (m), unten entsprechend kürzer
 BRAID_VARY = (1.0, 0.86, 1.14, 0.93, 1.2, 0.9, 1.06, 0.84, 1.16, 0.96, 0.9, 1.1, 0.95, 1.08, 0.88, 1.02)  # Breiten
+BRAID_ROOT = -0.010     # Feder-Knochen (chibi_hair_rig): der Zopf schwingt ab dieser Höhe über dem Kinn (m, unter dem Ohr)
 
 
 def scalp_dir(theta, phi):
@@ -647,9 +671,10 @@ def braids(ctx, cap):
     b = ctx["body"]
     head = Head(b, ctx["bodies"]["fat"])
     k_body = b.T / 0.452
-    strands, solids, ties = [], [], []
+    strands, solids, ties, chains = [], [], [], {}
     for s in (1, -1):
         mirror = np.array((s, 1.0, 1.0))
+        side = "L" if s > 0 else "R"
         start = head.m(np.array(BRAID_START) * mirror)
         # Zopf: Ansatz hinter dem Ohr, unter dem Ohr nach vorn, über die Schulter auf die Brust; Abstand zu Kopf und
         # Körper = halbe Dicke des Zopfs (oben dick, unten dünner – er liegt auf, schwebt nicht)
@@ -669,6 +694,8 @@ def braids(ctx, cap):
         braid_path = center[arc <= tie_a]
         braid = braid_strands(head, braid_path, BRAID_WIDTH, BRAID_THICK, BRAID_PERIOD, taper=BRAID_TAPER,
                               face=(0.3 * s, -1.0, 0.0))
+        for st in braid:
+            st.chain = side
         # Anfänge der drei Stränge von vorn nach hinten: die Strähnen vom Kopf laufen in drei Bündeln hinein (vorn die
         # von der Stirn, in der Mitte die vom Scheitel, hinten die aus dem Nacken) – wie beim Flechten. Die mittlere
         # Strähne jedes Bündels läuft ohne Absatz als Zopfstrang weiter, die anderen laufen spitz in ihn hinein.
@@ -735,10 +762,14 @@ def braids(ctx, cap):
             path = resample(catmull(pts, STEP * 0.4), STEP * 0.6)
             o = np.tile(d, (len(path), 1))
             strands.append(Strand(path, 0.036, 0.022, o, root=0.05, tip=0.55))
+            strands[-1].chain = side
+        # Feder-Knochen: entlang der Mitte des Zopfs vom Ohr bis ans Ende des Büschels
+        import chibi_hair_rig as RG
+        chains[side] = {"line": np.concatenate([RG.below(braid_path, b.chin + BRAID_ROOT), [tc + tt * 0.070]])}
     v_cap, f_cap = cap
     solids.append((v_cap, f_cap, None, 0.85))
-    V, F, shade, color = assemble(strands, solids, lean=True)
-    return finish(ctx, V, F, shade, color, ties)
+    V, F, shade, color, info = assemble(strands, solids, lean=True)
+    return finish(ctx, V, F, shade, color, ties, info=info, chains=chains)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -924,8 +955,8 @@ def bob(ctx, cap):
                                         curl_len=BOB_ROUND[2])
             finish_strand(path, out, 0.080 * K, 0.034 * K, root=0.25, root_width=0.5)
     v_cap, f_cap = cap
-    V, F, shade, color = assemble(strands, [(v_cap, f_cap, None, 0.85)], lean=True)
-    return finish(ctx, V, F, shade, color)
+    V, F, shade, color, info = assemble(strands, [(v_cap, f_cap, None, 0.85)], lean=True)
+    return finish(ctx, V, F, shade, color, info=info)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -941,9 +972,34 @@ WAVY_FRONT_END = 0.52   # vorn bis zu diesem Anteil des Rumpfs unter dem Kinn
 WAVY_BACK_END = 0.66    # hinten
 WAVY_AMP = 0.032        # Wellen: Ausschlag an den Spitzen (m)
 WAVY_WAVE_FROM = 0.16   # Wellen ab dieser Höhe über dem Kinn (Kopf-Einheiten, etwa Wangenhöhe)
+WAVY_ROOT = (0.0, -0.02)    # Feder-Knochen (chibi_hair_rig): Ketten vorn bzw. hinten beginnen so hoch über dem Kinn (m)
 ARM_FRONT = -0.085      # neben den Armen hängen offene Haare vorn vor dieser Linie (y, m) …
 ARM_BACK = 0.115        # … bzw. hinten dahinter
 WAVY_LENGTH = 0.15      # Wellen: Länge einer Welle (m)
+WAVY_PHASE = 0.18       # Wellen: so weit (Bogenmaß) ist die Welle der nächsten Strähne verschoben – benachbarte Strähnen
+                        # wellen fast gemeinsam (seit dem Verschmelzen, 11.12.2026: mit 0,55 wirkte das Haar wie Perlenketten)
+WAVY_JITTER = 0.12      # dazu je Strähne etwas verschoben (nicht wie mit dem Lineal)
+WAVY_SWING = (0.75, 0.55)  # Wellen: Ausschlag zur Seite und nach außen (Anteil von WAVY_AMP) – mehr S-Kurve als Schraube
+
+
+def lane_chain(lane, s):
+    """Kette der Feder-Knochen für eine offen hängende Strähne: vorn je Seite eine ("L" = linke Seite der Figur, +x),
+    hinten erst "back" (split_back verteilt sie danach)."""
+    return ("L" if s > 0 else "R") if lane == "front" else "back"
+
+
+def split_back(strands):
+    """Die hinteren Strähnen (Kette "back") nach der Lage ihrer Spitze auf drei Ketten verteilen: "BL" (linke Seite der
+    Figur, +x), "B" in der Mitte, "BR" – je etwa gleich viele."""
+    back = sorted([st for st in strands if st.chain == "back"], key=lambda st: -st.path[-1][0])
+    for i, st in enumerate(back):
+        st.chain = ("BL", "B", "BR")[min(3 * i // max(len(back), 1), 2)]
+
+
+def wavy_chains(b):
+    """Ketten offener langer Haare (lang gewellt, halboffen): vorn links/rechts, hinten links/Mitte/rechts."""
+    front, back = ({"z": b.chin + WAVY_ROOT[0]}, {"z": b.chin + WAVY_ROOT[1]})
+    return {"L": front, "R": front, "BL": back, "B": back, "BR": back}
 
 
 def part_point(u, table=None):
@@ -1054,7 +1110,7 @@ def add_waves(head, path, start, amp, length, phase, clear_trunk):
     ph = 2.0 * math.pi * a_free / length + phase
     # wie echtes welliges Haar: eine flache Schraube – vor und zurück (helle und dunkle Bänder quer über das Haar) und
     # etwas zur Seite (welliger Umriss)
-    p = path + lat * (0.55 * a * np.sin(ph))[:, None] + out * (0.9 * a * np.sin(ph + 0.6))[:, None]
+    p = path + lat * (WAVY_SWING[0] * a * np.sin(ph))[:, None] + out * (WAVY_SWING[1] * a * np.sin(ph + 0.6))[:, None]
     p = head.keep_out(p, 0.012, clear_trunk, fixed=start)
     return p, outward(head, p)
 
@@ -1074,7 +1130,8 @@ def wavy_strand(head, b, keys, d_e, lane, i, width, clear_head=0.012, face=None,
                                 clear_trunk=layer, face=face)
     # Wellen ab Wangenhöhe (wie bei echtem welligem Haar schon neben dem Gesicht)
     start = int(np.argmax(path[:, 2] < head.m(np.array((0.0, 0.0, WAVY_WAVE_FROM)))[2]))
-    path, out = add_waves(head, path, start, WAVY_AMP, WAVY_LENGTH, 0.55 * i + (0.4 if lane == "back" else 0.0),
+    phase = WAVY_PHASE * i + WAVY_JITTER * math.sin(2.3 * i) + (0.4 if lane == "back" else 0.0)
+    path, out = add_waves(head, path, start, WAVY_AMP, WAVY_LENGTH, phase,
                           layer)
     if face is not None:
         out = turn_flat(path, out, face, below_face(head, path))
@@ -1120,7 +1177,9 @@ def long_wavy(ctx, cap):
         mirror = np.array((s, 1.0, 1.0))
 
         def hang(keys, d_e, lane, i, width, clear_head=0.012, face=None, tip=0.16):
-            strands.append(wavy_strand(head, b, keys, d_e, lane, i, width, clear_head, face, tip))
+            st = wavy_strand(head, b, keys, d_e, lane, i, width, clear_head, face, tip)
+            st.chain = lane_chain(lane, s)
+            strands.append(st)
 
         # vom Scheitel: über die Seite bis zur breitesten Stelle (vorn an der Schläfe, hinten hinter dem Ohr); vorn
         # liegen die vorderen innen auf der Brust, die hinteren außen an der Schulter, hinten umgekehrt
@@ -1145,10 +1204,13 @@ def long_wavy(ctx, cap):
             keys = [(toward(slerp(d_c, d_e, 0.06)), 0.011), (toward(d_m), 0.050), (toward(d_e), 0.042)]
             hang(keys, d_e, "back", WAVY_ROWS + j, 0.082 * K)
         # Vorhang vorn: drei Strähnen vom Scheitel über die Stirnecken, vor dem Ohr vorbei, innen auf die Brust
-        strands.extend(curtain_strands(head, b, s))
+        for st in curtain_strands(head, b, s):
+            st.chain = lane_chain("front", s)
+            strands.append(st)
+    split_back(strands)
     v_cap, f_cap = cap
-    V, F, shade, color = assemble(strands, [(v_cap, f_cap, None, 0.85)], lean=True)
-    return finish(ctx, V, F, shade, color)
+    V, F, shade, color, info = assemble(strands, [(v_cap, f_cap, None, 0.85)], lean=True)
+    return finish(ctx, V, F, shade, color, info=info, chains=wavy_chains(b))
 
 
 # ---------------------------------------------------------------------------------------------
@@ -1225,6 +1287,7 @@ def half_up(ctx, cap):
         w = 0.088 * K * rng.uniform(0.92, 1.08) * (1.0 - 0.55 * pinch) * (1.0 - 0.25 * smoothstep(arc[tie], arc[-1], arc))
         strands.append(Strand(path, w, 0.042 * K * (1.0 - 0.35 * pinch), out, root=0.06, tip=0.12, tip_width=0.35,
                               root_width=0.75, shade=rng.uniform(0.9, 1.0)))
+        strands[-1].chain = "back"    # schwingt mit dem offenen Haar darunter (sonst stießen beide ineinander)
 
     for s in (1, -1):
         mirror = np.array((s, 1.0, 1.0))
@@ -1236,8 +1299,11 @@ def half_up(ctx, cap):
             keys = [(toward(d_r), 0.011), (toward(slerp(d_r, d_e, 0.5)), 0.016), (toward(d_e), 0.030)]
             lane = "front" if th < 92.0 or (th < 112.0 and i % 2 == 0) else "back"
             strands.append(wavy_strand(head, b, keys, d_e, lane, i + (0 if s > 0 else 7), 0.084 * K))
+            strands[-1].chain = lane_chain(lane, s)
         # Vorhang vorn (rahmt das Gesicht)
-        strands.extend(curtain_strands(head, b, s))
+        for st in curtain_strands(head, b, s):
+            st.chain = lane_chain("front", s)
+            strands.append(st)
         # Deckhaar vom Scheitel über den Wegpunkt zum Sammelpunkt: die vorderen von der Seite (enden unter der
         # Schlaufe), die hinteren von oben (laufen weiter ins Büschel, außen die seitlicheren – so kreuzt sich nichts)
         for k, u in enumerate(spread(rng, 0.04, HALF_TOP_TO, HALF_TOP_N, 0.25)):
@@ -1306,10 +1372,11 @@ def half_up(ctx, cap):
     # Knoten: kleines Kissen quer über der Mitte, zuoberst
     ribbon([(-0.014, 0.0), (0.0, 0.001), (0.014, 0.0)], lambda t: BOW_LIFT + 0.008 + 0.0 * t, 0.030, 0.020,
            root=0.35, root_width=0.55, tip=0.35, tip_width=0.55)
+    split_back(strands)
     v_cap, f_cap = cap
     solids.append((v_cap, f_cap, None, 0.85))
-    V, F, shade, color = assemble(strands, solids, lean=True)
-    return finish(ctx, V, F, shade, color)
+    V, F, shade, color, info = assemble(strands, solids, lean=True)
+    return finish(ctx, V, F, shade, color, info=info, chains=wavy_chains(b))
 
 
 # ---------------------------------------------------------------------------------------------
@@ -1543,8 +1610,8 @@ def messy_bun(ctx, cap):
     solids.append(scrunchie(knot, base + axis * (0.62 * BUN_NECK * K), 0.062 * K, 0.018 * K, SCRUNCHIE_COLOR))
     v_cap, f_cap = cap
     solids.append((v_cap, f_cap, None, 0.85))
-    V, F, shade, color = assemble(strands, solids, lean=True)
-    return finish(ctx, V, F, shade, color, on_chest=False)
+    V, F, shade, color, info = assemble(strands, solids, lean=True)
+    return finish(ctx, V, F, shade, color, on_chest=False, info=info)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -1583,9 +1650,16 @@ def hairline(table, th):
     return float(np.interp(th, [x[0] for x in table], [x[1] for x in table]))
 
 
-def cap_edge(head, v_cap):
+CAP_HIDDEN = 0.004   # so tief im Kopf (m) zählt die Haube nicht mehr zu ihrem Rand (wie chibi_outfit.HAIR_HIDDEN)
+
+
+def cap_edge(head, cap, head_field):
     """Rand der Haube rundum als Tabelle (Winkel, Höhe in Grad) für hairline: dort wachsen die Strähnen genau aus der Kante
-    (glatter Haaransatz). v_cap = Ecken der Haube (m)."""
+    (glatter Haaransatz). cap = (Ecken, Vierecke) der Haube (m), head_field = Kopf ohne Haar. Die Haube ist ein geschlossener
+    Körper (für chibi_hair_merge): Ihr Boden liegt tief im Kopf und zählt nicht – sonst begännen die Strähnen unter dem Kinn."""
+    v, q = cap
+    deep = head_field.eval_points(v[q].mean(axis=1)) <= -CAP_HIDDEN
+    v_cap = v[np.unique(q[~deep])]
     d = v_cap - head.center
     d /= np.linalg.norm(d, axis=1, keepdims=True)
     th = np.abs(np.degrees(np.arctan2(d[:, 0], -d[:, 1])))
@@ -1668,8 +1742,8 @@ def low_bun(ctx, cap):
     solids.extend(core)
     v_cap, f_cap = cap
     solids.append((v_cap, f_cap, None, 0.85))
-    V, F, shade, color = assemble(strands, solids, lean=True)
-    return finish(ctx, V, F, shade, color)
+    V, F, shade, color, info = assemble(strands, solids, lean=True)
+    return finish(ctx, V, F, shade, color, info=info)
 
 
 def man_bun(ctx, cap):
@@ -1684,7 +1758,7 @@ def man_bun(ctx, cap):
     knot = Knot(head, pole, MAN_BASE * K)
     ring_ctr = knot.base + knot.axis * ((MAN_NECK + MAN_TUBE + 0.004) * K)
     # Haaransatz als Kurve um den Knoten: so verteilen sich die Strähnen gleichmäßig, auch an der breiten Stirn
-    edge = cap_edge(head, cap[0])
+    edge = cap_edge(head, cap, b.parts["head"])
     th_fine = np.linspace(0.0, 180.0, 361)
     pts = np.array([scalp_dir(th, hairline(edge, th)) for th in th_fine])
     arc = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])
@@ -1713,8 +1787,8 @@ def man_bun(ctx, cap):
     solids.append(scrunchie(knot, knot.base + knot.axis * (0.6 * MAN_NECK * K), 0.046 * K, 0.010 * K, MAN_TIE, folds=0.0))
     v_cap, f_cap = cap
     solids.append((v_cap, f_cap, None, 0.85))
-    V, F, shade, color = assemble(strands, solids, lean=True)
-    return finish(ctx, V, F, shade, color)
+    V, F, shade, color, info = assemble(strands, solids, lean=True)
+    return finish(ctx, V, F, shade, color, info=info)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -1772,9 +1846,10 @@ def pigtails(ctx, cap):
     b = ctx["body"]
     head = Head(b, ctx["bodies"]["fat"])
     rng = np.random.default_rng(PIG_SEED)
-    strands, solids = [], []
+    strands, solids, chains = [], [], {}
     for s in (1, -1):
         mirror = np.array((s, 1.0, 1.0))
+        side = "L" if s > 0 else "R"
         pole = scalp_dir(s * PIG_DIR[0], PIG_DIR[1])
         at, azimuth = polar(pole)
         knot = Knot(head, pole, PIG_BASE * K)
@@ -1857,6 +1932,9 @@ def pigtails(ctx, cap):
             w = 0.088 * K * rng.uniform(0.92, 1.08) * (0.36 + 0.64 * smoothstep(0.02, 0.30, u)) * (1.0 - 0.25 * smoothstep(0.5, 1.0, u))
             strands.append(Strand(path, w, 0.052 * K, o, root=0.05, tip=0.20, tip_width=0.22,
                                   shade=rng.uniform(0.9, 1.0), round_tip=True))
+            strands[-1].chain = side
+        # Feder-Knochen: der Zopf schwingt ab dem Haargummi
+        chains[side] = {"point": tie + knot.axis * (0.010 * K)}
         # Haargummi und Schleife: sitzt außen vorn auf dem Zopfansatz, von vorn zu sehen
         solids.append(scrunchie(knot, knot.base + knot.axis * (0.75 * PIG_NECK * K), 0.046 * K, 0.016 * K, PIG_BOW, segs=40, sides=8, folds=9.0))
         n_bow = np.array((0.55 * s, -0.80, 0.30))
@@ -1865,8 +1943,8 @@ def pigtails(ctx, cap):
                           np.array((0.20 * s, 0.0, 1.0)), 0.066, PIG_BOW))
     v_cap, f_cap = cap
     solids.append((v_cap, f_cap, None, 0.85))
-    V, F, shade, color = assemble(strands, solids, lean=True)
-    return finish(ctx, V, F, shade, color, on_chest=False)
+    V, F, shade, color, info = assemble(strands, solids, lean=True)
+    return finish(ctx, V, F, shade, color, on_chest=False, info=info, chains=chains)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -1947,22 +2025,37 @@ def short(ctx, cap):
         az = (i + rng.uniform(-0.25, 0.25)) * 360.0 / SHORT_TOP_N - 180.0
         from_whorl(az, 3.0, 0.0, 1.0 + 0.14 * (i % 2), 0.124)
     v_cap, f_cap = cap
-    V, F, shade, color = assemble(strands, [(v_cap, f_cap, None, 0.85)], lean=True)
-    return finish(ctx, V, F, shade, color)
+    V, F, shade, color, info = assemble(strands, [(v_cap, f_cap, None, 0.85)], lean=True)
+    return finish(ctx, V, F, shade, color, info=info)
 
 
-def finish(ctx, V, F, shade, color, ties=(), on_chest=True):
-    """Verschattung (Strahlen gegen Frisur und Körper), Gewichte (oben Kopf, unten die Brust – lange Haare liegen auf; mit
-    on_chest=False hängt alles am Kopf: Zöpfchen und lose Strähnen schwingen frei mit) und die Angaben für
-    build_chibi.piece_object."""
+def finish(ctx, V, F, shade, color, ties=(), on_chest=True, info=None, chains=None):
+    """Strähnen zu einer Oberfläche verschmelzen (chibi_hair_merge, mit info aus assemble), Verschattung
+    (Strahlen gegen Frisur und Körper), Gewichte und die Angaben für build_chibi.piece_object.
+    Gewichte ohne chains: oben Kopf, unten die Brust (lange Haare liegen auf; mit on_chest=False hängt alles am Kopf).
+    Mit chains (Ketten aus Feder-Knochen, siehe chibi_hair_rig – seit dem 11.12.2026 für lange Haare, Zöpfe und
+    Pferdeschwänze): oben Kopf, die frei hängenden Strähnen an ihrer Kette; dazu die neuen Knochen ("rig") und alle Namen
+    ("names")."""
     b = ctx["body"]
     names = ctx["names"]
+    part = None
+    if info is not None:
+        import chibi_hair_merge as M
+        V, F, shade, color, _, part = M.merge(V, F, color, info, b.parts["head"])
     n = vertex_normals(V, F)
     body = (ctx["P"]["Basis"], ctx["faces"])
     ao = bvh_ao(V, F, n, extra=[body])
+    out = {"P": {"Basis": V}, "faces": F, "ao": np.clip(shade * (0.62 + 0.38 * ao), 0.45, 1.0), "height": V[:, 2],
+           "color": color}
+    if chains and part is not None:
+        import chibi_hair_rig as RG
+        W, all_names, bones, extras = RG.rig(ctx, V, F, part, info["strands"], info["solids"], chains, names, M.blur,
+                                             on_chest=on_chest)
+        out.update(W=W, names=all_names, rig={"bones": bones, "extras": extras})
+        return out
     W = np.zeros((len(V), len(names)))
     chest = smoothstep(b.chin - 0.02, b.chin - 0.13, V[:, 2]) * float(on_chest)
     W[:, names.index("Head")] = 1.0 - chest
     W[:, names.index("UpperChest")] = chest
-    return {"P": {"Basis": V}, "faces": F, "W": W, "ao": np.clip(shade * (0.62 + 0.38 * ao), 0.45, 1.0),
-            "height": V[:, 2], "color": color}
+    out["W"] = W
+    return out

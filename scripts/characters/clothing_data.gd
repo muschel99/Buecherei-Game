@@ -51,6 +51,9 @@ enum Legs { NONE, SHORTS, LONG }
 @export var rain_proof := false
 ## Nur bei trockenem Wetter (Sonnenhut): Bei Regen bleibt es zu Hause.
 @export var fair_weather := false
+## Frisuren mit Haar-Physik (seit dem 11.12.2026: lange Haare, Zöpfe, Pferdeschwänze – ChibiHairPhysics): so straff schwingt
+## diese Frisur (1 = wie GameConfig.chibi_hair_spring_hz; mehr = steifer und schneller zurück, weniger = lockerer).
+@export var hair_stiffness := 1.0
 
 
 ## Name des Netzes in der .glb für eine Figur ("female_small" …).

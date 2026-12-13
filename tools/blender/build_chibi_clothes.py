@@ -18,6 +18,7 @@ Aufruf:
 Neu gebaute .glb: die .glb.import ohne die bisherige uid= – alte Zeile aus Git zurückholen, dann importieren.
 """
 
+import json
 import os
 import sys
 
@@ -25,11 +26,13 @@ sys.path.insert(0, os.path.dirname(__file__))
 
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
+from mathutils import Vector  # noqa: E402
 
 import build_chibi as B  # noqa: E402
 import character_lib as C  # noqa: E402
 import chibi_garments as G  # noqa: E402
 import chibi_hair as H  # noqa: E402
+import chibi_outfit as O  # noqa: E402
 
 OUT_DIR = os.path.join(B.OUT_DIR, "clothes")
 FIGURES = [(g, h) for g in ("female", "male") for h in ("small", "medium", "tall")]
@@ -57,12 +60,18 @@ HAT_HAIRS = ("hair_bob", "hair_short", "hair_braids", "hair_long_wavy")
 
 
 def strand_hair(octx, arm, pid, build, grid=0.0085, **cap_shape):
-    """Frisur aus Strähnen (chibi_hair) über ihrer dünnen Haube (Rasterweite grid in m) als Blender-Objekt."""
-    names = octx["names"]
-    cap = B.hair_data("cap", octx["body"], names, grid=grid, field=H.cap_field(octx["body"].chin, **cap_shape))
-    data = build(octx, (cap["P"]["Basis"], cap["faces"]))
-    return B.piece_object("Hair_" + pid[len("hair_"):], data, arm, names,
-                          B.principled(pid, G.PREVIEW["hair_braids"], rough=0.45))
+    """Frisur aus Strähnen (chibi_hair) über ihrer dünnen Haube (Rasterweite grid in m) als Blender-Objekt. Die Haube ist
+    ein geschlossener Körper: chibi_hair_merge verschmilzt sie mit den Strähnen und schneidet erst danach weg, was tief im
+    Kopf liegt. Frisuren mit Feder-Knochen (chibi_hair_rig) merken sich die Knochen am Objekt ("chibi_hair_rig"), bis
+    export_piece sie in eine Kopie des Skeletts setzt."""
+    field = H.cap_field(octx["body"].chin, **cap_shape)
+    cap = O.surface_nets(field, field.lo, field.hi, grid)
+    data = build(octx, cap)
+    obj = B.piece_object("Hair_" + pid[len("hair_"):], data, arm, data.get("names", octx["names"]),
+                         B.principled(pid, G.PREVIEW["hair_braids"], rough=0.45))
+    if "rig" in data:
+        obj["chibi_hair_rig"] = json.dumps(data["rig"])
+    return obj
 
 
 # Frisuren (seit Schritt 4d von .scratch/outfits alle aus Strähnen, chibi_hair): je Geschlecht id → (Bau-Funktion, Maße
@@ -180,16 +189,59 @@ def crossed_legs(o, limit=0.008):
     return count
 
 
+def rig_skeleton(arm, o):
+    """Frisur mit Feder-Knochen (chibi_hair_rig): eine Kopie des Skeletts der Figur mit den Knochen der Ketten (nur in
+    dieser Datei – die übrigen Stücke kennen sie nicht, Godot legt sie beim Anziehen an) und den Maßen für Godot als
+    Zusatzangabe "chibi_hair" (Kollision, Halbmesser der Glieder). Die Kopie trägt für die Ausgabe den Namen der Figur;
+    liefert, was restore_skeleton zum Aufräumen braucht."""
+    rig = json.loads(o["chibi_hair_rig"])
+    del o["chibi_hair_rig"]
+    dup = arm.copy()
+    dup.data = arm.data.copy()
+    bpy.context.scene.collection.objects.link(dup)
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = dup
+    dup.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bones = dup.data.edit_bones
+    for name, head, tail, parent in rig["bones"]:
+        eb = bones.new(name)
+        eb.head, eb.tail = head, tail
+        eb.parent = bones[parent]
+        eb.use_connect = False
+        eb.align_roll(Vector((0.0, -1.0, 0.0)))
+    bpy.ops.object.mode_set(mode="OBJECT")
+    dup["chibi_hair"] = rig["extras"]
+    names = (arm.name, arm.data.name)
+    arm.name, arm.data.name = names[0] + "_ohne_Haar", names[1] + "_ohne_Haar"
+    dup.name, dup.data.name = names
+    o.parent = dup
+    o.modifiers["Armature"].object = dup
+    return arm, dup, o, names
+
+
+def restore_skeleton(arm, dup, o, names):
+    o.parent = arm
+    o.modifiers["Armature"].object = arm
+    data = dup.data
+    bpy.data.objects.remove(dup)
+    bpy.data.armatures.remove(data)
+    arm.name, arm.data.name = names
+
+
 def export_piece(pid, figures):
     """Ein Stück für alle gebauten Figuren in eine Datei schreiben."""
+    swaps = [rig_skeleton(arm, pieces[pid]) for arm, pieces in figures
+             if pid in pieces and "chibi_hair_rig" in pieces[pid]]
     bpy.ops.object.select_all(action="DESELECT")
     count = 0
     for arm, pieces in figures:
         if pid not in pieces:
             continue
-        arm.select_set(True)
+        skeleton = pieces[pid].parent    # das Skelett der Figur bzw. seine Kopie mit den Feder-Knochen
+        skeleton.select_set(True)
         pieces[pid].select_set(True)
-        bpy.context.view_layer.objects.active = arm
+        bpy.context.view_layer.objects.active = skeleton
         count += 1
     if count == 0:
         return
@@ -198,9 +250,12 @@ def export_piece(pid, figures):
     tangents = any("Pattern" in pieces[pid].data.uv_layers for _, pieces in figures if pid in pieces)
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_skins=True,
                               export_morph=True, export_morph_normal=True, export_colors=True, export_tangents=tangents,
-                              export_animations=False, export_extras=False, export_apply=False, export_yup=True,
+                              export_animations=False, export_extras=bool(swaps), export_apply=False, export_yup=True,
                               export_image_format="AUTO")
-    print(f"geschrieben: {pid} ({count} Figuren, {os.path.getsize(path) // 1024} KB)")
+    for swap in swaps:
+        restore_skeleton(*swap)
+    print(f"geschrieben: {pid} ({count} Figuren, {os.path.getsize(path) // 1024} KB"
+          f"{', mit Feder-Knochen' if swaps else ''})")
 
 
 def main():

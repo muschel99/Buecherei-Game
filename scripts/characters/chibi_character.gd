@@ -12,6 +12,8 @@ extends Node3D
 ## Kleidung und Frisur (seit Schritt 1 „Kleiderschrank“ von .scratch/outfits): jedes Stück ist eine eigene Datei
 ## (Datenblätter in data/clothes/, Klasse Wardrobe). top, bottom, shoes und hair wählen aus; die Figur lädt nur, was sie
 ## trägt, und hängt es als Knoten "Cloth_…" bzw. "Hair_…" an ihr Skelett. Die Farben sind Instanz-Werte.
+## Haar-Physik (seit dem 11.12.2026): Hat die Frisur Feder-Knochen (lange Haare, Zöpfe, Pferdeschwänze), kommen deren Knochen
+## zum Skelett dazu, und ein ChibiHairPhysics-Knoten lässt sie schwingen (nicht im Editor).
 
 enum Figure { FEMALE_SMALL, FEMALE_MEDIUM, FEMALE_TALL, MALE_SMALL, MALE_MEDIUM, MALE_TALL }
 const FIGURE_FILES: Array[String] = [
@@ -228,6 +230,17 @@ var hair_color: Color:
 		_apply_pose()
 @export var auto_blink: bool = true
 @export var talking: bool = false
+## Haar-Physik: drinnen weht kein Wind (Passerby setzt das in der Bücherei), im Auto auch kein Fahrtwind (VehicleModel).
+var hair_indoors := false:
+	set(value):
+		hair_indoors = value
+		if _hair_physics:
+			_hair_physics.indoors = value
+var hair_in_vehicle := false:
+	set(value):
+		hair_in_vehicle = value
+		if _hair_physics:
+			_hair_physics.in_vehicle = value
 
 var _model: Node3D
 var _body: MeshInstance3D
@@ -244,6 +257,8 @@ var _slot_colors := {
 ## Getragene Kleidungsstücke und Frisur: Knotenname ("Cloth_tshirt", "Hair_bob" …) → MeshInstance3D
 var _pieces := {}
 var _shape_modifier: ChibiShapeModifier
+## Haar-Physik der getragenen Frisur (null = Frisur ohne Feder-Knochen)
+var _hair_physics: ChibiHairPhysics
 var _blink_wait := 2.0
 var _blink_t := -1.0
 var _talk_t := 0.0
@@ -268,6 +283,7 @@ func _rebuild() -> void:
 		_model = null
 	_body = null
 	_pieces.clear()
+	_hair_physics = null
 	var scene := load(FIGURE_FILES[figure]) as PackedScene
 	if scene == null:
 		return
@@ -310,6 +326,7 @@ func _apply_outfit() -> void:
 		return
 	_dress(outfit)
 	_apply_cloth_colors()
+	_update_hair_physics()
 
 
 ## Ein Stück anziehen (ersetzt, was auf demselben Platz am Körper getragen wird); pattern = Muster im Stoff (null =
@@ -454,6 +471,9 @@ func _attach_piece(data: ClothingData) -> MeshInstance3D:
 	var found := Wardrobe.mesh_for(data, FIGURE_NAMES[figure])
 	if found.is_empty():
 		return null
+	# Frisur mit Feder-Knochen: die Knochen ihrer Ketten erst ans Skelett (der Skin sucht sie beim Anhängen nach Namen)
+	if found.size() > 2:
+		_add_hair_bones((found[2] as Dictionary).get("bones", []))
 	var mi := MeshInstance3D.new()
 	mi.name = data.node_name()
 	mi.mesh = found[0]
@@ -475,6 +495,51 @@ func _attach_piece(data: ClothingData) -> MeshInstance3D:
 	_set_blend(mi, "thin", maxf(-body_shape, 0.0))
 	_set_blend(mi, "fat", maxf(body_shape, 0.0))
 	return mi
+
+
+## Knochen der Ketten einer Frisur ans Skelett (bones aus Wardrobe.mesh_for: [Name, Eltern, Ruhelage]). Knochen lassen sich
+## nicht wieder entfernen – eine andere Frisur nutzt vorhandene mit neuer Ruhelage, übrige bleiben ohne Gewichte stehen.
+func _add_hair_bones(bones: Array) -> void:
+	if _skeleton == null:
+		return
+	for entry: Array in bones:
+		if _skeleton.find_bone(entry[0]) < 0:
+			_skeleton.add_bone(entry[0])
+	for entry: Array in bones:
+		var bone := _skeleton.find_bone(entry[0])
+		_skeleton.set_bone_parent(bone, _skeleton.find_bone(entry[1]))
+		_skeleton.set_bone_rest(bone, entry[2])
+		_skeleton.reset_bone_pose(bone)
+
+
+## Haar-Physik zur getragenen Frisur anlegen, erneuern oder entfernen.
+func _update_hair_physics() -> void:
+	if _skeleton == null:
+		return
+	var data := Wardrobe.item(worn(ClothingData.Slot.HAIR))
+	var rig := {}
+	if data:
+		var found := Wardrobe.mesh_for(data, FIGURE_NAMES[figure])
+		if found.size() > 2:
+			rig = found[2]
+	if rig.is_empty() or Engine.is_editor_hint() or not GameConfig.chibi_hair_physics:
+		if _hair_physics:
+			_hair_physics.get_parent().remove_child(_hair_physics)
+			_hair_physics.queue_free()
+			_hair_physics = null
+		return
+	if _hair_physics and _hair_physics.rig == rig:
+		_hair_physics.stiffness_scale = data.hair_stiffness
+		return
+	if _hair_physics:
+		_hair_physics.get_parent().remove_child(_hair_physics)
+		_hair_physics.queue_free()
+	_hair_physics = ChibiHairPhysics.new()
+	_hair_physics.name = "HairPhysics"
+	_hair_physics.indoors = hair_indoors
+	_hair_physics.in_vehicle = hair_in_vehicle
+	_skeleton.add_child(_hair_physics)
+	_hair_physics.setup(rig, body_shape, data.hair_stiffness)
 
 
 ## Knochen drehen (ab der Ruhelage): turns = [[Knochen, Achse, Grad], …] – Achsen wie die Figur in
@@ -570,6 +635,8 @@ func _apply_shape() -> void:
 		_set_blend(mi, "fat", maxf(body_shape, 0.0))
 	if _shape_modifier:
 		_shape_modifier.body_shape = body_shape
+	if _hair_physics:
+		_hair_physics.set_body_shape(body_shape)
 
 
 func _set_blend(mi: MeshInstance3D, shape_name: String, value: float) -> void:

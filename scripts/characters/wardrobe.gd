@@ -8,7 +8,7 @@ const FOLDER := "res://data/clothes/"
 
 static var _items := {}
 static var _loaded := false
-## "id|figur" → [Mesh, Skin]
+## "id|figur" → [Mesh, Skin, Feder-Knochen (siehe mesh_for)]
 static var _meshes := {}
 ## Geladene Modell-Dateien (Pfad → PackedScene): jede Datei nur einmal laden, auch wenn sechs Figuren sie brauchen
 static var _scenes := {}
@@ -37,7 +37,9 @@ static func items(slot: int = -1) -> Array[ClothingData]:
 	return out
 
 
-## Netz und Skin eines Stücks für eine Figur ([Mesh, Skin], leer, wenn es fehlt).
+## Netz und Skin eines Stücks für eine Figur ([Mesh, Skin, Feder-Knochen], leer, wenn es fehlt). Feder-Knochen (seit dem
+## 11.12.2026, nur Frisuren mit Haar-Physik, sonst leer): "bones" = [[Name, Eltern, Ruhelage], …] – die Knochen der Ketten,
+## die die Figur zu ihrem Skelett hinzufügt –, dazu aus der Datei "colliders", "radius" und "full_size" (ChibiHairPhysics).
 static func mesh_for(data: ClothingData, figure_name: String) -> Array:
 	var key := "%s|%s" % [data.id, figure_name]
 	if _meshes.has(key):
@@ -48,12 +50,34 @@ static func mesh_for(data: ClothingData, figure_name: String) -> Array:
 		var root := scene.instantiate()
 		var mi := root.find_child(data.mesh_name(figure_name), true, false) as MeshInstance3D
 		if mi:
-			found = [mi.mesh, mi.skin]
+			found = [mi.mesh, mi.skin, _hair_rig(mi)]
 		else:
 			push_warning("Kleiderschrank: In %s fehlt das Netz %s." % [data.model_path, data.mesh_name(figure_name)])
 		root.free()
 	_meshes[key] = found
 	return found
+
+
+## Feder-Knochen einer Frisur: die Knochen "Hair…" aus dem Skelett ihrer Datei und die Zusatzangabe "chibi_hair" daran.
+static func _hair_rig(mi: MeshInstance3D) -> Dictionary:
+	var skeleton := mi.get_node_or_null(mi.skeleton) as Skeleton3D
+	if skeleton == null:
+		return {}
+	var bones := []
+	for i in skeleton.get_bone_count():
+		var bone_name := skeleton.get_bone_name(i)
+		if bone_name.begins_with("Hair"):
+			var parent := skeleton.get_bone_parent(i)
+			bones.append([bone_name, skeleton.get_bone_name(parent) if parent >= 0 else "", skeleton.get_bone_rest(i)])
+	if bones.is_empty():
+		return {}
+	var rig := {"bones": bones}
+	for node in [skeleton, skeleton.get_parent()]:
+		if node and node.has_meta("extras"):
+			var extras: Dictionary = node.get_meta("extras")
+			if extras.has("chibi_hair"):
+				rig.merge(extras["chibi_hair"])
+	return rig
 
 
 ## Alle Stücke im Hintergrund laden (seit den Looks der Passanten, Design-Runde „22 Verbesserungen“: Passanten tragen alle

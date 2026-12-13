@@ -1225,6 +1225,36 @@ var chibi_wave_chance: float = 0.35
 var chibi_wave_chance_player: float = 0.6
 ## Größe der Köpfe der Passanten (1 = wie gebaut; seit der Nachbesserung von 6h etwas kleiner, Wunsch der Entwicklerin)
 var chibi_head_scale: float = 0.92
+## Haar-Physik (seit dem 11.12.2026, ChibiHairPhysics): lange Haare, Zöpfe und Pferdeschwänze schwingen an Feder-Knochen.
+## false = alle Haare starr wie früher.
+var chibi_hair_physics: bool = true
+## Nur bis zu dieser Entfernung von der Kamera (m); weiter weg ruht das Haar in seiner gebauten Form (spart Rechenzeit).
+var chibi_hair_physics_distance: float = 16.0
+## Federn, die das Haar in seine Frisur-Form zurückziehen: so oft (je Sekunde) schwänge es am Ansatz bzw. an der Spitze einer
+## Strähne hin und her – höher = straffer, schneller zurück in Form. Je Frisur mal ClothingData.hair_stiffness.
+var chibi_hair_spring_hz: Vector2 = Vector2(3.0, 1.3)
+## Dämpfung gegenüber dem Kopf (je Sekunde, wie Reibung im Haar): höher = weniger Nachschwingen, schneller in Ruhe.
+var chibi_hair_damping: float = 6.0
+## Biege-Steifigkeit am Ansatz bzw. an der Spitze (je Sekunde): wie schnell jedes Glied wieder so zum vorigen steht wie in der
+## Frisur – höher = die Strähne biegt sich weniger, schwingt mehr als Ganzes und behält ihre Locken.
+var chibi_hair_bend: Vector2 = Vector2(80.0, 40.0)
+## Stärkster Knick eines Glieds gegenüber dem vorigen (Grad, verglichen mit der Frisur), auch bei schnellen Drehungen.
+var chibi_hair_max_bend: float = 40.0
+## So weit (Grad) steht ein Glied höchstens von seiner Richtung in der Frisur weg – lange Haare fliegen beim schnellen Umdrehen
+## nicht waagerecht auseinander.
+var chibi_hair_max_swing: float = 55.0
+## Reibung zwischen Nachbarpunkten einer Strähne (je Sekunde): höher = die Strähne schwingt mehr als Ganzes, ohne Zickzack.
+var chibi_hair_inner_damping: float = 20.0
+## Luftwiderstand (je Sekunde): beim Gehen und Radfahren weht das Haar dadurch leicht nach hinten (im Auto nicht).
+var chibi_hair_air: float = 1.0
+## Schwerkraft, wenn die Figur den Kopf neigt oder sich bückt (Anteil; aufrecht bleibt die Frisur, wie sie gebaut ist).
+var chibi_hair_gravity: float = 1.0
+## Dreht sich die ganze Figur, nimmt sie ihr Haar zu diesem Anteil mit (0 = Haar ganz träge, 1 = dreht sich starr mit).
+## Passanten wenden in Sekundenbruchteilen – ganz träge flöge langes Haar dabei auseinander.
+var chibi_hair_turn_carry: float = 0.6
+## Wind (draußen, bei Weather.wind = 1, also an windigen Tagen; dazu Böen): so schnell (m/s) und aus dieser Richtung (Welt).
+var chibi_hair_wind: float = 3.0
+var chibi_hair_wind_direction: Vector3 = Vector3(0.95, 0.0, 0.32)
 ## Grüßen der Spielfigur mit Winken: so lange stehen bleiben und zu ihr drehen (Sekunden), damit sich niemand beim
 ## Winken wegdreht (Nicken geht im Vorbeigehen)
 var chibi_greet_stop_time: float = 2.4

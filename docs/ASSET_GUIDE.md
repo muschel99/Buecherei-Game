@@ -1160,6 +1160,28 @@ Gesicht: `chibi_face.py`).
   Bahnen in einen Knoten, keine kreuzt), `scrunchie` (Haargummi), `bow` (Schleife). Spitzen enden rund (`round_tip`), gerade
   Stücke bekommen nur so viele Querschnitte wie nötig (`lean`: halb so viele Dreiecke bei gleicher Form). Was frei schwingt
   (Zöpfchen, lose Strähnen), hängt ganz am Kopf (`finish(on_chest=False)`), sonst zieht es sich beim Kopfdrehen lang.
+  **Eine Oberfläche statt vieler Strähnen (seit dem 11.12.2026, Wunsch der Entwicklerin: „man schaut durch die Strähnen
+  durch“):** `tools/blender/chibi_hair_merge.py` verschmilzt am Ende (`finish(info=…)`, `info` aus `assemble`) alle Strähnen,
+  Zöpfe und die Haube zu einem geschlossenen Körper (Raster-Vereinigung, Rasterweite `VOXEL`), wirft weg, was tief im Kopf
+  liegt, glättet (Taubin, schrumpft nicht) und schnitzt feine Rillen nur dort, wo zwei sichtbare Strähnen aneinandergrenzen,
+  und nur entlang der Strähnen; Rillen dunkler, Wölbungen heller (`GROOVE`, `RIDGE`, `BRIGHTNESS`), dann vereinfacht auf etwa
+  `TRIANGLES` Dreiecke. Teile mit fester Farbe (Schleifen, Gummis) bleiben, wie sie sind. Die Haube ist dafür ein geschlossener
+  Körper (`build_chibi_clothes.strand_hair`); wer ihren Rand braucht (Haaransatz des Männer-Dutts, `cap_edge`), zählt nur, was
+  nicht tief im Kopf liegt. Wellen offener Haare: `WAVY_PHASE` und `WAVY_JITTER` klein halten – verschmolzen sehen stark
+  versetzte Wellen wie Perlenketten aus.
+  **Haar-Physik (seit dem 11.12.2026):** Frisuren mit `finish(chains=…)` bekommen Feder-Knochen
+  (`tools/blender/chibi_hair_rig.py`): je Kette (`Strand.chain`, z. B. „L“, „R“, „BL“, „B“, „BR“) 2 bis 5 Glieder
+  `Hair<Kette>1 … Hair<Kette>Tip` unter `Head`; die Ecken hängen weich an ihrer Kette, Gummis und Schleifen an der nächsten.
+  In der .glb steht am Skelett die Zusatzangabe „chibi_hair“: Kugeln und Kapseln für Kopf, Hals, Schultern, Oberarme und Rumpf
+  (Halbmesser für dünn, mittel und dick, mit Strahlen gemessen), der Halbmesser jedes Glieds und `full_size` (lange Haare und
+  Zöpfe behalten ihre gebaute Größe, auch wenn der Kopf im Spiel kleiner ist). In Godot rechnet
+  `scripts/characters/chibi_hair_physics.gd` (`ChibiHairPhysics`; `ChibiCharacter` legt sie selbst an, wenn die Frisur
+  Feder-Knochen hat). Werte in `GameConfig` (`chibi_hair_…`: Federn, Dämpfung, Biegen, Knick- und Ausschlag-Grenze, Mitnahme
+  beim Drehen, Luft, Schwerkraft, Wind, Entfernung), je Frisur `hair_stiffness` im Datenblatt (größer = straffer);
+  `GameConfig.chibi_hair_physics = false` schaltet sie aus. Eigene Frisur aus Blender mit Physik: Knochen wie oben unter `Head`
+  (ohne die Zusatzangabe weicht das Haar dem Körper nicht aus). Prüfen: `godot --headless --path . --fixed-fps 60
+  res://scenes/tools/hair_probe.tscn -- --hair=hair_braids --numbers` (stärkster Knick, Ausschlag und Zickzack je Abschnitt)
+  oder mit Bildern (Start oben im Script).
   **Neue Frisur prüfen:** von allen Seiten und oben (`wardrobe_probe`), beim Winken und Kopfdrehen
   (`pose_probe -- wave <figur 0-5> <frisur>`) und am Steuer (`godot --headless --path . res://scenes/tools/vehicle_showroom.tscn
   -- fit`: jede Frisur in jedem Auto, mindestens 4 cm Luft zu Dach, Türen und Scheiben).

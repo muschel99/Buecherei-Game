@@ -134,8 +134,13 @@ var _yield := 0.0
 ## Sich aneinander vorbeidrücken (seit Etappe 6j): Zeit, in der zwei Passanten enger aneinander vorbei dürfen
 ## (StreetLife.SQUEEZE_GAP statt der vollen Kreise); _stand_off = wie lange schon jemand direkt davor steht
 var squeeze := 0.0
-## In der Bücherei unterwegs (seit Testrunde 7b, setzt LibraryVisits): Besucher drücken sich dort aneinander vorbei
-var in_library := false
+## In der Bücherei unterwegs (seit Testrunde 7b, setzt LibraryVisits): Besucher drücken sich dort aneinander vorbei; drinnen
+## weht kein Wind in den Haaren (ChibiCharacter.hair_indoors)
+var in_library := false:
+	set(value):
+		in_library = value
+		if _model is ChibiCharacter:
+			(_model as ChibiCharacter).hair_indoors = value
 ## Redet gerade mit der Spielfigur (seit Etappe 8: Conversation) – bleibt stehen und schaut sie an
 var talking := false
 ## Wann zuletzt mit der Spielfigur geredet (Time.get_ticks_msec, -1 = noch nie; talked_recently)

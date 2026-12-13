@@ -97,6 +97,7 @@ func build(rng: RandomNumberGenerator, color: Color) -> void:
 	if _driver == null and _sway:
 		_driver = ChibiPasserbyModel.new()
 		_driver.name = "Driver"
+		_driver.hair_in_vehicle = true   # im Auto: kein Wind, kein Fahrtwind in den Haaren
 		_sway.add_child(_driver)
 		_driver.position = Vector3(driver_seat.x, 0.0, driver_seat.z)
 	if _driver:

@@ -2314,6 +2314,26 @@ Platzieren von Möbeln – zusammen 22. Plan und Haken: `.scratch/design-runde/p
   Büchereitür (`street_life_check` mit `--seed=2`) – vormerken für den Verkehr der Gäste
 - [ ] Später: mehr Lichterketten (Girlanden, Lampions), Nebel über dem Bach am Abend, Libellen auch im Park
 
+## Frisuren und Haar-Physik (Auftrag der Entwicklerin vom 11.12.2026)
+„Schau dir nochmal die Frisuren an. Ich habe das Gefühl, man schaut durch die einzelnen Strähnen durch und sieht daher nur
+Kanten, die sich überschneiden. Bitte verbessere die Frisuren und auch die Physik der Haare/Strähnen.“ Plan und Haken:
+`.scratch/frisuren-physik/plan.md`.
+
+- [x] **Keine Kanten mehr:** Jede Frisur ist jetzt eine einzige geschlossene Oberfläche – alle Strähnen, Zöpfe und die Haube
+  darunter werden beim Bauen verschmolzen wie Ton, was im Kopf steckt, fällt weg. Zwischen den Strähnen bleiben weiche Rillen
+  in Strähnen-Richtung (etwas dunkler), die Wölbungen sind etwas heller. Alle acht Frisuren an allen Figuren neu gebaut
+- [x] **Ruhigere Wellen:** Benachbarte Strähnen wellen fast gemeinsam (vorher wirkten lange Haare wie Perlenketten)
+- [x] **Haar-Physik:** Lange Haare, halboffen, Violettas Zöpfe und die Zöpfchen schwingen – beim Losgehen und Anhalten nach,
+  beim Umdrehen mit (ohne auseinanderzufliegen), sie hängen beim Bücken nach unten, wehen draußen im Wind (in der Bücherei
+  und im Auto nicht) und weichen Schultern, Armen, Brust und Rücken aus (der Arm schiebt beim Winken den Zopf zur Seite).
+  Kurzhaar, Bob und die Dutts bleiben in Form
+- [x] Eigene Haar-Physik statt Godots SpringBoneSimulator3D (dort knickten die Spitzen schon im Stehen um); Werte in
+  `GameConfig` (`chibi_hair_…`), je Frisur `hair_stiffness` im Datenblatt; weiter als 16 m entfernt ruht sie
+- [x] Prüf-Szene `hair_probe`: stehen, losgehen, gehen, anhalten, umdrehen, Kopf neigen, bücken, Wind – als Zahlen oder Bilder
+- Beim Prüfen gefunden und behoben: Der Männer-Dutt verlor nach dem Umbau der Haube die Strähnen an den Seiten (der
+  Haaransatz lag unter dem Kinn)
+- [ ] Später: lose Strähnen (Messy Bun, Strähnen vor den Ohren) und der Bob könnten auch leicht mitschwingen
+
 ## Etappe 9 – Café
 - Café-Module an der Theke anbauen (die Theke ist seit Etappe 4a dafür vorbereitet)
 
