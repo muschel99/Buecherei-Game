@@ -203,13 +203,29 @@ func enter_actions(from: Vector2) -> Array:
 
 ## Im Laden zu einem Punkt (Welt) gehen – um alle Möbel herum.
 func go_to_actions(target: Vector3) -> Array:
-	return [_call(_go_to.bind(target))]
+	return [_call(_go_to_for_sure.bind(target, STORY_WALK_TRIES))]
+
+
+## So oft versucht eine Figur der Geschichte, ans Ziel zu kommen (jeder Versuch endet nach Passerby.PATIENCE, wenn jemand im Weg steht)
+const STORY_WALK_TRIES := 20
+
+
+## Wie _go_to, aber wenn jemand im Weg stand (z. B. die Spielfigur im schmalen Gang hinter der Theke) und die Figur unterwegs
+## aufgegeben hat, geht sie noch einmal los – sonst redete sie am falschen Platz oder ginge schräg durch die Wand zur Tür.
+func _go_to_for_sure(walker: Passerby, target: Vector3, tries: int) -> Array:
+	var goal := _to2(_nearest_free(target))
+	if tries <= 0 or walker.pos.distance_to(goal) < 0.45:
+		return []
+	var steps := _go_to(walker, target)
+	if not steps.is_empty():
+		steps.append(_call(_go_to_for_sure.bind(target, tries - 1)))
+	return steps
 
 
 ## Zur Tür, hinaus und die Treppe hinunter bis auf den Gehweg (dort geht es mit StreetLife.exit_actions weiter).
 func exit_house_actions() -> Array:
 	var p := _entrance_points()
-	return [_call(_go_to.bind(Vector3(p.inside.x, 0.0, p.inside.y))),
+	return [_call(_go_to_for_sure.bind(life.to_global(Vector3(p.inside.x, _floor, p.inside.y)), STORY_WALK_TRIES)),
 		{"type": "door", "door": door_link, "from_pos": p.inside, "to_pos": p.landing, "middle": p.middle, "push": false,
 			"floor": _floor, "fixed_path": true},
 		_line([p.landing, p.foot], _floor, 0.0)]

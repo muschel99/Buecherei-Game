@@ -32,13 +32,18 @@ static func focus(room: Room, look: String) -> Variant:
 			# der Bogen zum Glasanbau in der Rückwand
 			return room.conservatory.passage_center() if room.conservatory else null
 		"rueckgabe":
-			# der Einwurf draußen an der Hauswand neben der Tür
+			# der Rückgabekasten neben der Tür: drinnen die Klappe, draußen der Einwurf – je nachdem, wo man steht
 			var box := ReturnBox.find(tree)
-			var out := (room.global_basis * StreetLayout.door_outward()).normalized()
-			return box.global_position + out * 0.25 + Vector3.UP * 0.95 if box else null
+			if box == null:
+				return null
+			var player := tree.get_first_node_in_group(&"player") as Node3D
+			var inside := player == null or box.to_local(player.global_position).z > 0.0
+			return box.to_global(Vector3(0.0, 0.95, 0.13 if inside else -0.25))
 		"schild":
-			var signs := room.find_children("*", "OpenSign", true, false)
-			return (signs[0] as OpenSign).focus_point() if not signs.is_empty() else null
+			# das Schild auf der Seite der Tür, auf der man steht (drinnen hängt ein zweites)
+			var viewer := tree.get_first_node_in_group(&"player") as Node3D
+			var door_sign := OpenSign.seen_from(tree, viewer.global_position if viewer else room.global_position)
+			return door_sign.focus_point() if door_sign else null
 	return null
 
 
@@ -58,7 +63,7 @@ static func furniture(room: Room, id: String) -> Node3D:
 static func talk_steps(room: Room, lines: Array) -> Array:
 	var steps: Array = []
 	for line: Dictionary in lines:
-		var step := {"text": String(line.text)}
+		var step := {"text": String(line.text), "look": String(line.get("look", ""))}
 		var point: Variant = focus(room, String(line.get("look", "")))
 		if point != null:
 			step.focus = point

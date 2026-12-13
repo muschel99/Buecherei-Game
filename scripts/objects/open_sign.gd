@@ -1,10 +1,11 @@
 class_name OpenSign
 extends Node3D
-## Schild „Geöffnet / Geschlossen“ AUSSEN an der Ladentür (seit Etappe 7; seit dem Wunsch nach Etappe 8b außen: „man soll von
-## außen sehen, ob geöffnet oder geschlossen ist“): Es hängt an einer Kordel an einem Haken oben am Türblatt und schwingt mit
-## der Tür. Die Seite zur Straße zeigt den Stand, durch das Glas sieht man von innen die Rückseite – also das andere Wort.
-## E dreht es um (draußen vor der Tür; Lending.set_open). Besucher kommen nur, wenn zur Straße „Geöffnet“ zeigt.
-## Es baut sich selbst (Brett, Rand, Kordel, Haken, zwei Schriftzüge) und setzt sich vor die Innenseite des Türblatts
+## Schild „Geöffnet / Geschlossen“ an der Ladentür (seit Etappe 7): Es hängt an einer Kordel an einem Haken oben am Türblatt und
+## schwingt mit der Tür. Es gibt zwei, die immer dasselbe zeigen: eins AUSSEN zur Straße (Wunsch nach Etappe 8b: „man soll von
+## außen sehen, ob geöffnet oder geschlossen ist“) und eins INNEN (Testrunde „Story“, 13.12.2026: das Schild von innen zeigen –
+## die meisten Ladentüren sind aus vollem Holz, von drinnen sah man das äußere gar nicht).
+## E dreht beide um, egal vor welchem man steht (Lending.set_open). Besucher kommen nur, wenn „Geöffnet“ daraufsteht.
+## Sie bauen sich selbst (Brett, Rand, Kordel, Haken, zwei Schriftzüge) und setzen sich vor das Türblatt
 ## (auch, wenn die Fassade ein anderes Türblatt einsetzt).
 
 ## Maße des Bretts (m) und Höhe der Mitte über dem Boden; der Haken sitzt so viel darüber.
@@ -20,6 +21,7 @@ const CLOSED_COLOR := Color(0.72, 0.32, 0.29)
 const TEXT_COLOR := Color(0.99, 0.95, 0.85)
 const BOARD_COLOR := Color(0.93, 0.87, 0.74)
 const FRAME_COLOR := Color(0.38, 0.24, 0.15)
+const GROUP := &"open_signs"
 
 var door: Door
 ## 1 = innen (zum Raum), -1 = außen (zur Straße)
@@ -40,16 +42,33 @@ func focus_point() -> Vector3:
 	return _board.global_position if _board else global_position + Vector3.UP * CENTER_Y
 
 
-## Hängt das Schild außen an die Ladentür.
+## Hängt die beiden Schilder an die Ladentür: außen und innen.
 static func attach(the_door: Door) -> void:
-	var sign_node := OpenSign.new()
-	sign_node.name = "OpenSign"
-	sign_node.door = the_door
-	sign_node.side = -1.0
-	the_door.get_hinge().add_child(sign_node)
+	for which: float in [-1.0, 1.0]:
+		var sign_node := OpenSign.new()
+		sign_node.name = "OpenSign" if which < 0.0 else "OpenSignInside"
+		sign_node.door = the_door
+		sign_node.side = which
+		the_door.get_hinge().add_child(sign_node)
+
+
+## Das Schild, das man von point aus sieht (drinnen das innere, draußen das äußere).
+static func seen_from(tree: SceneTree, point: Vector3) -> OpenSign:
+	var best: OpenSign = null
+	for node in tree.get_nodes_in_group(GROUP):
+		var sign_node := node as OpenSign
+		if sign_node and (best == null or sign_node.is_facing(point)):
+			best = sign_node
+	return best
+
+
+## Zeigt die Vorderseite zu diesem Punkt?
+func is_facing(point: Vector3) -> bool:
+	return to_local(point).z > 0.0
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	_build()
 	_fit_to_leaf()
 	_show(Lending.is_open)
@@ -87,7 +106,7 @@ func _build() -> void:
 	knob.material_override = _material(Color(0.62, 0.5, 0.28), 0.35, 0.8)
 	knob.position = hook
 	_board.add_child(knob)
-	# Schrift: vorn (zu der Seite, an der das Schild hängt) der Stand bzw. die Rückseite, hinten (zum Türglas) das andere Wort
+	# Schrift: vorn (dort steht man davor) der Stand, hinten (zum Türblatt) das andere Wort
 	_front = _label(font, false)
 	_back = _label(font, true)
 	_board.add_child(_front)
@@ -192,10 +211,11 @@ func _process(delta: float) -> void:
 
 
 func _on_open_changed(open: bool) -> void:
-	# Umdrehen: halb herum, Schrift tauschen, zurück
+	# Umdrehen: halb herum, Schrift tauschen, zurück (beide Schilder zugleich, das Geräusch macht nur eins)
 	if _flip:
 		_flip.kill()
-	Audio.play_at("books/take", _board.global_position, -10.0, Audio.vary(0.1))
+	if side > 0.0:
+		Audio.play_at("books/take", _board.global_position, -10.0, Audio.vary(0.1))
 	_flip = create_tween().set_trans(Tween.TRANS_SINE)
 	_flip.tween_property(_board, "rotation:y", PI / 2.0, 0.16).set_ease(Tween.EASE_IN)
 	_flip.tween_callback(func() -> void:
@@ -205,16 +225,11 @@ func _on_open_changed(open: bool) -> void:
 
 
 func _show(open: bool) -> void:
-	# zur Straße der Stand, zur anderen Seite die Rückseite (das andere Wort). Hängt es außen (side < 0), ist die Vorderseite
-	# die Straßenseite; hängt es innen, die Rückseite.
-	var street := _front if side < 0.0 else _back
-	var other := _back if side < 0.0 else _front
-	street.text = "Geöffnet" if open else "Geschlossen"
-	other.text = "Geschlossen" if open else "Geöffnet"
-	street.modulate = TEXT_COLOR
-	other.modulate = TEXT_COLOR
-	var street_plate := _front_plate if side < 0.0 else _back_plate
-	var other_plate := _back_plate if side < 0.0 else _front_plate
-	(street_plate.material_override as StandardMaterial3D).albedo_color = OPEN_COLOR if open else CLOSED_COLOR
-	(other_plate.material_override as StandardMaterial3D).albedo_color = CLOSED_COLOR if open else OPEN_COLOR
+	# vorn der Stand, auf der Rückseite das andere Wort
+	_front.text = "Geöffnet" if open else "Geschlossen"
+	_back.text = "Geschlossen" if open else "Geöffnet"
+	_front.modulate = TEXT_COLOR
+	_back.modulate = TEXT_COLOR
+	(_front_plate.material_override as StandardMaterial3D).albedo_color = OPEN_COLOR if open else CLOSED_COLOR
+	(_back_plate.material_override as StandardMaterial3D).albedo_color = CLOSED_COLOR if open else OPEN_COLOR
 	_interactable.prompt_text = "Umdrehen"

@@ -383,6 +383,7 @@ _subresources={
 },
 "Nagel": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/storybook/nagel.tres",
 "use_external/path": "res://assets/materials/storybook/nagel.tres"
 },
 "Ocker-Gold matt": {
@@ -419,10 +420,12 @@ _subresources={
 },
 "Schild Papier": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/storybook/schild_papier.tres",
 "use_external/path": "res://assets/materials/storybook/schild_papier.tres"
 },
 "Schild Tinte": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/storybook/schild_tinte.tres",
 "use_external/path": "res://assets/materials/storybook/schild_tinte.tres"
 },
 "Schmiedeeisen": {

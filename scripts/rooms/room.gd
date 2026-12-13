@@ -125,7 +125,7 @@ func _ready() -> void:
 		RenderingServer.global_shader_parameter_set(&"season_inside_min", inner_a.min(inner_b))
 		RenderingServer.global_shader_parameter_set(&"season_inside_max", inner_a.max(inner_b))
 		RenderingServer.global_shader_parameter_set(&"season_ground_y", StreetLayout.ground_y())
-		# Schild „Geöffnet/Geschlossen“ innen an der Ladentür
+		# Schilder „Geöffnet/Geschlossen“ außen und innen an der Ladentür
 		for door: Node in find_children("*", "Door", true, false):
 			OpenSign.attach(door as Door)
 			break

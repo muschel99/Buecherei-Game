@@ -5,6 +5,7 @@ extends Node
 ##   (app:<id> = Theken-Tablet mit dieser App, note = Notizzettel am Morgen; seit dem Nachtest von Etappe 8)
 ##   | todo[:<n>]  (To-do-Zettel am Rand – n = welcher Zettel, ab 0: todo.png, dann eine Aufgabe abgehakt: todo_tick.png)
 ##   | book[:<n>[:<seiten>]]  (Buch der Torgasse, Seite n (0 = Titel), so viele Seiten schon gesammelt) | sheet:<kennung>  (Einzelblatt)
+##   | key  (der große Schlüssel im Story-Anfang: key.png)
 ##   | story:<n>  (Merkzettel vor dem n-ten Besuch der Geschichte, ab 0) – bei app:plans stehen die Erweiterungen gemischt
 ## Bilder: screenshots/ui_probe/<name>.png
 
@@ -76,6 +77,19 @@ func _run() -> void:
 			StoryBookView.current.close_from_escape()
 			await get_tree().create_timer(0.4).timeout
 			player.queue_free()
+		elif arg == "key":
+			KeyMoment.show_key(self)
+			var since := Time.get_ticks_msec()
+			for i in 12:
+				await get_tree().process_frame
+			while Time.get_ticks_msec() - since < 4500:
+				await get_tree().process_frame
+			for i in 3:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path(OUT + "key.png"))
+			print("Bild: key")
+			KeyMoment.dismiss()
 		elif arg.begins_with("story:"):
 			SaveManager.saving_enabled = false
 			Expansions.start_new_game()

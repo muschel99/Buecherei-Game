@@ -22,6 +22,8 @@ import random
 from mathutils import Matrix, Vector, noise
 
 FONT_DIR = "/usr/share/fonts/truetype/dejavu"
+# Handschrift für Zettel und Schilder (Caveat, frei/OFL – wie assets/ui/fonts/Caveat-Bold.woff2, hier als .ttf für Blender)
+HAND_FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts", "Caveat-Bold.ttf")
 # Alle weichen Kanten (Bevel) um diesen Faktor breiter als im Bau-Script angegeben
 BEVEL_SCALE = 1.6
 # Rundungsstufen der weichen Kanten: (große Teile ab 1 cm, kleine Teile). Die Wohnhäuser setzen
@@ -610,10 +612,11 @@ class Body:
         return faces
 
     def text(self, string, size, depth, matrix, font="DejaVuSerif-Bold.ttf", jitter=0.0, tint=None, spacing=1.0,
-             resolution=None):
+             resolution=None, bold=0.0):
         """Schrift als Körper (jeder Buchstabe einzeln, leicht gehüpft/gekippt: handgemalt).
         Mittig um den Ursprung von matrix, Grundlinie bei y = 0, Vorderseite +z. resolution =
-        Zwischenpunkte je Kurvenstück (leer = Blenders 12; kleine Schrift reicht 4)."""
+        Zwischenpunkte je Kurvenstück (leer = Blenders 12; kleine Schrift reicht 4). bold = Striche
+        um diesen Anteil der Schriftgröße dicker (jeder Buchstabe dreimal, etwas versetzt: dicker Pinsel)."""
         glyphs = []
         x = 0.0
         for ch in string:
@@ -639,6 +642,10 @@ class Body:
             bpy.data.objects.remove(obj)
             bpy.data.curves.remove(curve)
         total = x - size * 0.06 * spacing
+        if bold > 0.0:
+            shifts = [(0.0, 0.0, 0.0), (-bold * size, bold * size * 0.6, 0.0002), (bold * size, -bold * size * 0.6, 0.0001)]
+            glyphs = [(gx, [c + Vector(s) for s in shifts for c in cos],
+                       [[i + k * len(cos) for i in p] for k in range(3) for p in polys]) for gx, cos, polys in glyphs]
         for gx, cos, polys in glyphs:
             dy = self.rnd.uniform(-jitter, jitter) * size
             ang = math.radians(self.rnd.uniform(-jitter, jitter) * 40)

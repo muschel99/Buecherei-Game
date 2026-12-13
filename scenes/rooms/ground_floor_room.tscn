@@ -38,6 +38,9 @@
 [ext_resource type="Resource" path="res://data/furniture/mirror_covered.tres" id="45_mirror"]
 [ext_resource type="Resource" path="res://data/furniture/book_stack.tres" id="46_book_stack"]
 [ext_resource type="Resource" path="res://data/furniture/torgasse_book.tres" id="47_torgasse_book"]
+[ext_resource type="Resource" path="res://data/furniture/lamp_old_globe.tres" id="48_old_globe"]
+[ext_resource type="Resource" path="res://data/furniture/lamp_old_enamel.tres" id="49_old_enamel"]
+[ext_resource type="Resource" path="res://data/furniture/light_switch_old.tres" id="50_old_switch"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_skirting_z8"]
 size = Vector3(0.02, 0.1, 8)
@@ -299,6 +302,36 @@ script = ExtResource("16_placed")
 data = ExtResource("22_tablet")
 uid = 7
 support_uid = 5
+
+[node name="OldLampFront" type="Node3D" parent="Furniture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 3.2, -1.2)
+script = ExtResource("16_placed")
+data = ExtResource("48_old_globe")
+uid = 16
+
+[node name="OldLampCounter" type="Node3D" parent="Furniture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 3.2, 1.5)
+script = ExtResource("16_placed")
+data = ExtResource("48_old_globe")
+uid = 17
+
+[node name="OldSwitchDoor" type="Node3D" parent="Furniture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.55, 1.2, -3.998)
+script = ExtResource("16_placed")
+data = ExtResource("50_old_switch")
+uid = 18
+
+[node name="OldLampWorkshop" type="Node3D" parent="Furniture"]
+transform = Transform3D(0.965926, 0, 0.258819, 0, 1, 0, -0.258819, 0, 0.965926, 4.9, 3.2, 2.7)
+script = ExtResource("16_placed")
+data = ExtResource("49_old_enamel")
+uid = 19
+
+[node name="OldSwitchWorkshop" type="Node3D" parent="Furniture"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3.207, 1.2, 4.15)
+script = ExtResource("16_placed")
+data = ExtResource("50_old_switch")
+uid = 20
 
 [node name="EntranceKeepClear" type="Area3D" parent="."]
 transform = Transform3D(0.7071068, 0, 0.7071068, 0, 1, 0, -0.7071068, 0, 0.7071068, -1.576, 1, -2.576)

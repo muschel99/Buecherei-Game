@@ -1,5 +1,6 @@
 extends Node3D
-## Lichtschalter: schaltet mit E alle Lampen im selben Raum.
+## Lichtschalter: schaltet mit E alle Lampen im selben Raum (Laden und Hinterzimmer sind zwei Räume, obwohl beide zum selben
+## Room gehören: BackRoom.is_inside).
 ##
 ## Ist mindestens eine Lampe an, gehen alle aus – sonst gehen alle an.
 ## Geschaltet werden elektrische Lichtquellen (LightSource). Kerzen und Laternen nur,
@@ -33,11 +34,14 @@ func _any_on(lamps: Array[LightSource]) -> bool:
 	return false
 
 
-## Sucht den Raum, in dem der Schalter hängt, und fragt ihn nach seinen Lampen.
+## Sucht den Raum, in dem der Schalter hängt, und fragt ihn nach seinen Lampen (nur die auf derselben Seite der Zwischenwand).
 func _find_lamps() -> Array[LightSource]:
 	var node: Node = get_parent()
 	while node and not node is Room:
 		node = node.get_parent()
 	if node == null:
 		return []
-	return (node as Room).get_switchable_lights()
+	var room := node as Room
+	var in_back := BackRoom.is_inside(room, global_position)
+	return room.get_switchable_lights().filter(func(lamp: LightSource) -> bool:
+		return BackRoom.is_inside(room, lamp.global_position) == in_back)

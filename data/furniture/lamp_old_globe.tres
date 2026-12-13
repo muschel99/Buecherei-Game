@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="FurnitureData" load_steps=6 format=3]
+
+; Erzeugt von tools/blender/build_storybook_furniture.py – Werte gern im Inspektor ändern: Speichert Godot das
+; Datenblatt, überschreibt das Bau-Script es nicht mehr.
+
+[ext_resource type="Script" path="res://scripts/data/furniture_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/data/color_variant.gd" id="2_variant"]
+
+[sub_resource type="Resource" id="Variant_0"]
+script = ExtResource("2_variant")
+id = "brass"
+display_name = "Altes Messing"
+colors = Dictionary[String, Color]({"old_brass": Color(0.500, 0.380, 0.210, 1)})
+
+[sub_resource type="Resource" id="Variant_1"]
+script = ExtResource("2_variant")
+id = "iron"
+display_name = "Eisen"
+colors = Dictionary[String, Color]({"old_brass": Color(0.200, 0.190, 0.190, 1)})
+
+[sub_resource type="Resource" id="Variant_2"]
+script = ExtResource("2_variant")
+id = "copper"
+display_name = "Kupfer"
+colors = Dictionary[String, Color]({"old_brass": Color(0.560, 0.310, 0.200, 1)})
+
+[resource]
+script = ExtResource("1_data")
+id = "lamp_old_globe"
+display_name = "Alte Kugellampe"
+description = "Eine Opalglaskugel an einem Messingstab – solche Lampen hingen früher in jedem Schulhaus."
+category = 4
+subcategory = "ceiling_lamp"
+price = 55
+style_ids = Array[String]([])
+scene_path = "res://scenes/furniture/lamp_old_globe.tscn"
+footprint = Vector2i(3, 3)
+is_unlocked = true
+is_essential = false
+is_fixed = false
+placement = 16
+books_can_lean = false
+books_can_lie = false
+color_variants = Array[ExtResource("2_variant")]([SubResource("Variant_0"), SubResource("Variant_1"), SubResource("Variant_2")])

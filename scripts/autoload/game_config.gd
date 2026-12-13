@@ -1990,6 +1990,13 @@ var story_walk_speed: float = 1.1
 var story_talk_distance: float = 3.2
 var story_player_start_distance: float = 2.6
 var story_goodbye_wait: float = 1.0
+## Letzte Station drinnen vor der Ladentür (Rückgabekasten, Türschild, Schlüssel): wo die Maklerin steht und wohin die Spielfigur
+## von selbst geht – x = an der Wand entlang ab der Türmitte (positiv zum Rückgabekasten), y = Abstand von der Wand (m)
+var story_door_agent_spot: Vector2 = Vector2(-0.85, 1.35)
+var story_door_player_spot: Vector2 = Vector2(0.7, 2.15)
+## Der große Schlüssel (KeyMoment): so viel vom Bild ist er hoch, so weit pendelt er beim Hängen (Grad)
+var key_moment_height: float = 0.70
+var key_moment_swing: float = 7.0
 ## Besuche der Geschichte (Story, StoryVisits): so lange nach der letzten erfüllten Bedingung geht die Figur los (s), so lange
 ## wartet sie in der Bücherei auf die Spielfigur (s, danach geht sie und kommt nach story_visit_retry noch einmal), und ab diesem
 ## Abstand geht sie der Spielfigur im Laden nach (m). Texte und Bedingungen: data/story/chapters.txt

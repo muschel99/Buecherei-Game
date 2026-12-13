@@ -4,6 +4,7 @@
   assets/audio/furniture/pick_1..3.wav  – Möbel aufheben: kleines, weiches „Plopp“ nach oben
   assets/audio/furniture/paint_1..3.wav – Wand streichen / Boden legen: Pinsel- bzw. Rollenstrich (gefiltertes Rauschen)
   assets/audio/ui/coins_1..3.wav        – Geld bekommen: zwei, drei kleine Münzen klimpern
+  assets/audio/ui/key_get.wav           – Schlüssel bekommen (Story-Anfang): Schlüssel klimpert, dazu eine kleine Spieluhr-Melodie
 Eigene Aufnahme? Einfach die Datei ersetzen (auch .ogg mit gleichem Namen; Varianten _1, _2 …). Das Script schreibt nur,
 wenn die Datei fehlt (--force: neu). Braucht Python 3 mit numpy.
 
@@ -105,7 +106,42 @@ def coin(start, pitch):
     return shifted
 
 
+def bell(freq, length, decay):
+    """Ton einer Spieluhr: Grundton, zarter Oberton (Oktave + Quinte) und ein kurzes, helles „Pling“ am Anfang."""
+    t = t_axis(length)
+    out = np.exp(-t / decay) * np.sin(2 * np.pi * freq * t)
+    out += 0.28 * np.exp(-t / (decay * 0.55)) * np.sin(2 * np.pi * freq * 2.0 * t)
+    out += 0.14 * np.exp(-t / (decay * 0.3)) * np.sin(2 * np.pi * freq * 3.0 * t)
+    out += 0.10 * np.exp(-t / 0.035) * np.sin(2 * np.pi * freq * 5.4 * t)
+    return out * (1 - np.exp(-t / 0.0015))
+
+
+def add(mix, part, start, gain=1.0):
+    i = int(RATE * start)
+    part = part[:len(mix) - i]
+    mix[i:i + len(part)] += part * gain
+
+
+def key_get():
+    """Schlüssel bekommen: zwei, drei Messing-Klimperer, dann steigt eine kleine Spieluhr-Melodie auf und klingt warm aus."""
+    mix = np.zeros(int(RATE * 3.6))
+    for start, pitch, gain in ((0.0, 2350, 0.20), (0.075, 2790, 0.15), (0.17, 2510, 0.12), (0.31, 3050, 0.06)):
+        add(mix, coin(0.0, pitch), start, gain)
+    # G-Dur, aufsteigend: g' h' d'' g'' – der letzte Ton liegt zusammen mit h'' und einem leisen tiefen g
+    for k, (freq, start, gain) in enumerate(((392.0, 0.28, 0.42), (493.88, 0.43, 0.42), (587.33, 0.58, 0.45), (783.99, 0.76, 0.6),
+                                             (987.77, 0.79, 0.30), (196.0, 0.76, 0.34), (1174.66, 1.12, 0.22))):
+        add(mix, bell(freq, 2.7, 0.75 if freq > 300 else 1.1), start, gain)
+    # weicher Nachhall: ein paar leise, dumpfere Wiederholungen
+    wet = lowpass(mix, 2600)
+    out = mix.copy()
+    for delay, gain in ((0.031, 0.22), (0.057, 0.19), (0.089, 0.16), (0.127, 0.13), (0.173, 0.10), (0.229, 0.07)):
+        add(out, wet, delay, gain)
+    t = np.arange(len(out)) / RATE
+    return out * np.clip((3.6 - t) / 1.0, 0.0, 1.0)
+
+
 def main():
+    write("ui", "key_get.wav", key_get(), peak=0.55)
     for k, base in enumerate((185.0, 205.0, 170.0, 225.0)):
         write("furniture", "place_%d.wav" % (k + 1), wood_knock(base), peak=0.7)
     for k in range(3):

@@ -50,6 +50,14 @@ static func back_area() -> Rect2:
 	return Rect2(SHOP_WALL_X + WALL / 2.0, GameConfig.back_room_front_z, size.x, size.y)
 
 
+## Liegt dieser Punkt (Welt) im Hinterzimmer? (nur im Raum mit Hinterzimmer; die Wände zählen mit)
+static func is_inside(in_room: Room, world: Vector3) -> bool:
+	if in_room == null or not in_room.with_back_room:
+		return false
+	var local := in_room.to_local(world)
+	return back_area().grow(0.12).has_point(Vector2(local.x, local.z))
+
+
 ## Lage der Tür: Ursprung in der Mitte der Öffnung auf dem Boden, in der Mitte der Wand; +X entlang der Wand, +Z ins
 ## Hinterzimmer (Raumkoordinaten des Ladens).
 static func door_frame() -> Transform3D:

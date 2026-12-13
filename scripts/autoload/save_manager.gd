@@ -21,6 +21,8 @@ const SAVE_VERSION := 2
 
 ## Aus = es wird nichts gespeichert (z. B. bei Testbildern und Prüfwerkzeugen).
 var saving_enabled := true
+## Aus = ein vorhandener Spielstand wird nicht geladen (Prüfwerkzeuge, die ein neues Spiel brauchen).
+var loading_enabled := true
 
 var _autosave_timer: Timer
 var _is_loading := false
@@ -86,7 +88,7 @@ func save_game() -> void:
 ## Wird von der Hauptszene aufgerufen, sobald alles bereit ist.
 func load_game() -> void:
 	_remember_start_state()
-	if not has_save():
+	if not loading_enabled or not has_save():
 		return
 	var text := FileAccess.get_file_as_string(GameConfig.save_file_path)
 	var save_data = JSON.parse_string(text)

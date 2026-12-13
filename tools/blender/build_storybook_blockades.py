@@ -8,14 +8,16 @@ Fünf Modelle (assets/models/world/blockades/):
                   des Durchgangs auf dem Ladenboden an der Innenseite der Ladenwand, +z in den Anbau, -z in den Laden.
 - glass_door.glb  Gartentür des Glasanbaus von außen: drei Bretter über dem Türrahmen. Ursprung: Mitte der Öffnung auf der Schwelle
                   in der Wandmitte, +z in den Garten.
-- cottage.glb     Holzhäuschen: Bretter vor Tür und den beiden vorderen Fenstern. Ursprung wie garden_cottage.glb.
-- terrace.glb     Platz vor der Tür: alte Kisten, ein Fass und ein zusammengerollter Teppich an der Hauswand. Ursprung: Mitte an der
-                  Hauswand auf dem Gehweg, +z zur Straße.
+- cottage.glb     Holzhäuschen: Bretter vor Tür und den beiden vorderen Fenstern, an der Tür ein Zettel. Ursprung wie
+                  garden_cottage.glb.
+- terrace.glb     Platz vor der Tür: alte Kisten (an einer ein Zettel), ein Fass und ein zusammengerollter Teppich an der Hauswand.
+                  Ursprung: Mitte an der Hauswand auf dem Gehweg, +z zur Straße.
 - works.glb       Baustelle (solange die Handwerker arbeiten): zwei Böcke mit Brett, Werkzeugkiste, Eimer, Kalksack.
                   Ursprung: Mitte auf dem Boden.
 
 Würde es in echt funktionieren? Die Bretterwand steckt mit ihren Riegeln in beiden Pfeilern, jedes Brett ist auf die Riegel genagelt;
 die Steine liegen auf einem Haufen aus Erde und Mörtel (keiner schwebt); die Bretter an Tür und Fenstern liegen auf den Rahmen auf.
+Alle Zettel und Schilder sind von Hand beschriftet (Testrunde „Story“: Schrift Caveat, tools/blender/fonts, Funktion sign).
 
 Koordinaten: Godot (x rechts, y oben, z nach vorn) → Blender (x, -z, y).
 
@@ -157,7 +159,7 @@ def alley():
     for f in fence:
         f.build()
     # Zettel an den Brettern
-    sign(M, deco, Vector((0.36, 2.28)), 0.1745, 0.6, 0.2, ("Vorsicht, Steine!",), rnd, tilt=-3.0, size=0.066)
+    sign(M, deco, Vector((0.27, 2.2)), 0.1745, 0.86, 0.4, ("Vorsicht, Steine!", "Hier ist erst mal Schluss."), rnd, tilt=-3.0, size=0.145, underline=0.58)
     nails.build()
     rubble(M, C, rnd)
     weeds(M, deco)
@@ -165,23 +167,54 @@ def alley():
     return M, C, []
 
 
-def sign(M, coll, at, z, w, h, lines, rnd, tilt=0.0, size=0.052):
-    """Kleines handgeschriebenes Schild (Brettchen), Rückseite bei z, Vorderseite nach -z; at = Mitte (x, y)."""
-    # Ebene zum Betrachter (Godot -z = Blender +y), Schrift von dort lesbar: lokal x nach links, y nach oben
-    m = Matrix.Translation(G(at.x, at.y, z)) @ Matrix(((-1, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 0, 0, 1))) \
-        @ Matrix.Rotation(math.radians(tilt), 4, "Z")
+def sign(M, coll, at, z, w, h, lines, rnd, tilt=0.0, size=0.12, out=-1.0, underline=0.0, turn=0.0):
+    """Handgeschriebener Zettel (Wunsch der Entwicklerin: „Schilder an Erweiterungen mit Handschrift“), an den oberen Ecken angenagelt:
+    Rückseite bei z, Vorderseite nach -z (out = 1: nach +z); at = Mitte (x, y). Schrift Caveat wie mit dem Pinsel geschrieben; die
+    erste Zeile groß (size), alle weiteren kleiner. underline = Breite eines schwungvollen Strichs unter der ersten Zeile (0 = keiner),
+    turn = Drehung um die Senkrechte (Grad, wie crate)."""
+    # Ebene zum Betrachter, Schrift von dort lesbar: lokal x nach rechts, y nach oben, z zum Betrachter
+    if out < 0:
+        basis = Matrix(((-1, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
+    else:
+        basis = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
+    m = Matrix.Translation(G(at.x, at.y, z)) @ Matrix.Rotation(math.radians(turn), 4, "Z") @ basis @ Matrix.Rotation(math.radians(tilt), 4, "Z")
     b = Body("Schild", M["note"], coll, seed=730, vary=0.02, bevel=0.003)
-    b.slab([(-w / 2, -h / 2), (w / 2, -h / 2 + 0.006), (w / 2 - 0.005, h / 2), (-w / 2 + 0.004, h / 2 - 0.005)], 0.012, m, dent=0.0)
+    # Rand von Hand zugeschnitten: ringsum leicht unregelmäßig
+    edge = []
+    for (x0, y0), (x1, y1) in (((-w / 2, -h / 2), (w / 2, -h / 2)), ((w / 2, -h / 2), (w / 2, h / 2)), ((w / 2, h / 2), (-w / 2, h / 2)),
+                               ((-w / 2, h / 2), (-w / 2, -h / 2))):
+        for k in range(4):
+            edge.append((x0 + (x1 - x0) * k / 4 + rnd.uniform(-0.004, 0.004), y0 + (y1 - y0) * k / 4 + rnd.uniform(-0.004, 0.004)))
+    b.slab(edge, 0.012, m, dent=0.0)
     b.build()
     t = Body("Schild Schrift", M["ink"], coll, seed=731, vary=0.02)
+    small = size * 0.66
+    heights = [size if k == 0 else small for k in range(len(lines))]
+    total = sum(heights) * 0.92
+    y = total / 2
     for k, line in enumerate(lines):
-        y = (len(lines) / 2 - k - 0.5) * size * 1.5 - size * 0.35
-        t.text(line, size, 0.004, m @ Matrix.Translation((0, y, 0.0115)), font="DejaVuSerif-Bold.ttf", jitter=0.04, resolution=3)
+        y -= heights[k] * 0.70
+        wide = t.text(line, heights[k], 0.003, m @ Matrix.Translation((0, y, 0.0115)) @ Matrix.Rotation(math.radians(rnd.uniform(-0.6, 1.4)), 4, "Z"),
+                      font=SB.HAND_FONT, jitter=0.025, resolution=4, spacing=0.4, bold=0.012)
+        print("   Schild „%s“: %.2f m breit (Zettel %.2f)" % (line, wide, w))
+        if k == 0 and underline > 0.0:
+            n = 14
+            line_y = y - heights[k] * 0.2
+            top, low = [], []
+            for i in range(n + 1):
+                u = i / n
+                x = (u - 0.5) * underline
+                yy = line_y + math.sin(u * 5.2) * size * 0.035 + u * size * 0.05
+                thick = size * 0.028 * math.sin(math.pi * min(1.0, 0.12 + u * 0.95)) + size * 0.008
+                top.append((x, yy + thick))
+                low.append((x, yy - thick))
+            t.slab(low + top[::-1], 0.003, m @ Matrix.Translation((0, 0, 0.0115)), dent=0.0)
+        y -= heights[k] * 0.22
     t.build()
     n = Body("Schild Nägel", M["nail"], coll, seed=732, vary=0.1)
     for sx in (-1, 1):
-        p = m @ Vector((sx * (w / 2 - 0.02), h / 2 - 0.025, 0.0))
-        n.tube([p - m.to_3x3() @ Vector((0, 0, 0.002)), p + m.to_3x3() @ Vector((0, 0, 0.016))], 0.006, segs=7)
+        p = m @ Vector((sx * (w / 2 - 0.028), h / 2 - 0.03, 0.0))
+        n.tube([p - m.to_3x3() @ Vector((0, 0, 0.002)), p + m.to_3x3() @ Vector((0, 0, 0.016))], 0.007, segs=8)
     n.build()
 
 
@@ -360,7 +393,7 @@ def passage():
     for p in planks:
         p.build()
     nails.build()
-    sign(M, coll, Vector((0.0, 1.88)), 0.0855, 0.72, 0.26, ("Vorsicht, Scherben!", "– H. Quast"), rnd, tilt=2.0, size=0.074)
+    sign(M, coll, Vector((0.0, 1.93)), 0.0855, 0.96, 0.4, ("Vorsicht, Scherben!", "– H. Quast"), rnd, tilt=2.0, size=0.145, underline=0.66)
     for name, lo, hi in (("Boden", (-3, -0.05, -3), (3, 0.0, 0.3)),):
         e = Body(name, M["wood"], C["env"], seed=1)
         e.box(G(*[(a + b) / 2 for a, b in zip(lo, hi)]), (hi[0] - lo[0], hi[2] - lo[2], hi[1] - lo[1]))
@@ -409,6 +442,9 @@ def cottage():
     for w in wood:
         w.build()
     nails.build()
+    # Zettel an der Tür, zwischen den Brettern über Eck angenagelt (liegt auf den beiden oberen Brettern auf)
+    sign(M, coll, Vector((-0.02, f + 1.3)), z + 0.0265, 0.66, 0.34, ("Baufällig!", "Bitte nicht wackeln."), rnd, tilt=3.0, size=0.15, out=1.0,
+         underline=0.4)
     e = Body("Wand", M["frame"], C["env"], seed=1)
     gbox(e, -2.9, 2.9, 0.0, 2.6, 2.0, 2.2)
     e.build()
@@ -450,6 +486,9 @@ def terrace():
     crate(b, (-0.56, 0.362, 0.29), (0.5, 0.3, 0.36), -11.0, rnd)
     crate(b, (0.02, 0.0, 0.34), (0.46, 0.3, 0.36), 18.0, rnd)
     b.build()
+    # Zettel an der Vorderseite der unteren Kiste (die Kiste steht 4 Grad gedreht)
+    sign(M, coll, Vector((-0.62 + 0.211 * math.sin(math.radians(4.0)), 0.262)), 0.3 + 0.211 * math.cos(math.radians(4.0)), 0.5, 0.17,
+         ("Kommt noch weg!",), rnd, tilt=-2.5, size=0.09, out=1.0, turn=4.0)
     # Fass mit Deckel, zwei Reifen
     cx, cz = 0.56, 0.31
     staves = Body("Fass", M["old_a"], coll, seed=833, vary=0.06, bevel=0.002)

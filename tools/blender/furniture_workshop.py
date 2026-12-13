@@ -479,6 +479,115 @@ def build_torgasse_book(k):
     k.interact = (Vector((0, 0, 0.03)), Vector((0.26, 0.33, 0.1)))
 
 
+# --- Alte Lampen und alter Drehschalter (Testrunde „Story“, Punkt 14: hängen von Anfang an in Bücherei und Werkstatt) ---
+
+OLD_BRASS = (0.5, 0.38, 0.21)
+CLOTH_CABLE = (0.36, 0.22, 0.16)
+ENAMEL = (0.16, 0.29, 0.23)
+
+
+def old_canopy(k):
+    """Baldachin an der Decke: angelaufene Messingschale, in der Mitte die Tülle für Kabel oder Stab."""
+    k.mat("old_brass", OLD_BRASS, grain="smooth", rough=0.5, metal=0.5, vary=0.12, bump=0.08)
+    top = k.part("Baldachin", "old_brass", bevel=0.0)
+    top.lathe([(0.0, 0.0), (0.062, 0.0), (0.064, -0.006), (0.056, -0.022), (0.032, -0.038), (0.014, -0.044), (0.012, -0.056), (0.0, -0.058)],
+              (0, 0, 0), segs=28)
+    return top
+
+
+def build_old_globe(k):
+    """Schulhaus-Leuchte: Opalglaskugel an einem Messingstab."""
+    brass = old_canopy(k)
+    k.mat("glass_shade", (0.95, 0.91, 0.82), grain="smooth", rough=0.28, vary=0.05, emit=1.5, emit_color=(1.0, 0.82, 0.56))
+    brass.tube([(0, 0, -0.05), (0, 0, -0.5)], 0.0075, segs=12)
+    F.sphere(brass, (0, 0, -0.27), 0.0135, segs=16, rings=8)
+    # Glashalter: Kappe mit Rand, sie umschließt den Hals der Kugel; drei Rändelschrauben halten ihn
+    brass.lathe([(0.0, -0.485), (0.02, -0.49), (0.052, -0.502), (0.064, -0.52), (0.066, -0.548), (0.062, -0.55), (0.058, -0.524), (0.03, -0.508),
+                 (0.0, -0.506)], (0, 0, 0), segs=28)
+    for i in range(3):
+        a = math.radians(120 * i + 40)
+        d = Vector((math.cos(a), math.sin(a), 0))
+        brass.tube([d * 0.056 + Vector((0, 0, -0.537)), d * 0.079 + Vector((0, 0, -0.537))], 0.0035, segs=8, round_ends=True)
+    glass = k.part("Opalglas", "glass_shade", bevel=0.0)
+    # Hals (steckt im Halter), dann die etwas flache Kugel
+    prof = [(0.0, -0.52), (0.048, -0.52), (0.05, -0.55), (0.056, -0.562)]
+    for i in range(1, 16):
+        t = math.radians(22 + (180 - 22) * i / 16)
+        prof.append((0.158 * math.sin(t), -0.69 + 0.137 * math.cos(t)))
+    prof.append((0.0, -0.827))
+    glass.lathe(prof, (0, 0, 0), segs=36)
+    k.light_kind = "electric"
+    k.shadow = "none"
+    k.light((0, 0, -0.69), energy=1.7, rng=6.5, shadow=False)
+    k.collider((0, 0, -0.69), (0.3, 0.3, 0.28))
+    k.interact = (Vector((0, 0, -0.69)), Vector((0.4, 0.4, 0.4)))
+
+
+def build_old_enamel(k):
+    """Werkstattlampe: Emailleschirm (außen dunkelgrün, innen hell) an einem Stoffkabel, am Rand ist Emaille abgeplatzt."""
+    old_canopy(k)
+    k.mat("enamel", ENAMEL, grain="smooth", rough=0.3, vary=0.07, bump=0.05)
+    k.mat("enamel_in", (0.93, 0.9, 0.82), grain="smooth", rough=0.35, vary=0.04)
+    k.mat("cable", CLOTH_CABLE, grain="fabric", rough=0.95, vary=0.08)
+    k.mat("chip", (0.17, 0.12, 0.1), grain="stone", rough=0.8, vary=0.15, bump=0.3)
+    k.mat("bulb", (1.0, 0.88, 0.64), grain="smooth", rough=0.3, vary=0.02, emit=4.0, emit_color=(1.0, 0.78, 0.5))
+    k.part("Stoffkabel", "cable", bevel=0.0).tube([(0, 0, -0.05), (0, 0, -0.2), (0, 0, -0.4), (0, 0, -0.565)], 0.0045, segs=10)
+    socket = k.part("Fassung", "old_brass", bevel=0.0)
+    socket.lathe([(0.0, -0.552), (0.012, -0.556), (0.02, -0.572), (0.023, -0.585), (0.023, -0.64), (0.019, -0.655), (0.0, -0.655)], (0, 0, 0), segs=20)
+    # Schirm: Hals um die Fassung, dann die flache Glocke; Außen- und Innenhaut sind eigene, geschlossene Schalen
+    outer = [(0.02, -0.594), (0.034, -0.596), (0.042, -0.612), (0.052, -0.634), (0.092, -0.655), (0.142, -0.69), (0.176, -0.735), (0.19, -0.765)]
+    inner = [(x - 0.0035, z - 0.0028) for x, z in outer]
+    inner[0] = (0.0195, -0.5975)
+    shade = k.part("Emailleschirm", "enamel", bevel=0.0)
+    rim = [(0.196, -0.767), (0.1965, -0.7735), (0.1905, -0.7755)]
+    shade.lathe(outer + rim + inner[::-1], (0, 0, 0), segs=40)
+    skin = [(x - 0.0005, z - 0.0008) for x, z in inner]
+    skin_in = [(x - 0.0022, z - 0.0018) for x, z in inner]
+    k.part("Emaille innen", "enamel_in", bevel=0.0).lathe(skin + skin_in[::-1], (0, 0, 0), segs=40)
+    # abgeplatzte Stellen: flache, dunkle Flecken auf dem Rand
+    chips = k.part("Abgeplatzt", "chip", bevel=0.0, vary=0.1)
+    for deg, size in ((18, 0.009), (27, 0.005), (131, 0.011), (204, 0.006), (290, 0.008), (297, 0.004)):
+        a = math.radians(deg)
+        chips.blob((math.cos(a) * 0.1905, math.sin(a) * 0.1905, -0.7695), size, subdiv=2, lump=0.35, scale=(0.75, 0.75, 0.62))
+    bulb = k.part("Glühbirne", "bulb", bevel=0.0)
+    bulb.lathe([(0.0, -0.645), (0.013, -0.648), (0.014, -0.665), (0.025, -0.69), (0.031, -0.712), (0.029, -0.731), (0.017, -0.747), (0.0, -0.752)],
+               (0, 0, 0), segs=20)
+    k.light_kind = "electric"
+    k.shadow = "none"
+    k.light((0, 0, -0.78), energy=1.5, rng=5.5, shadow=False)
+    k.collider((0, 0, -0.69), (0.36, 0.36, 0.18))
+    k.interact = (Vector((0, 0, -0.69)), Vector((0.42, 0.42, 0.3)))
+
+
+def build_old_switch(k):
+    """Drehschalter aus Porzellan auf einem Holzsockel, mit schwarzem Knebel zum Drehen (ganz aus dunklem Bakelit sah er von Weitem
+    aus wie ein Loch in der Wand)."""
+    wood(k, WALNUT)
+    k.mat("porcelain", (0.93, 0.89, 0.79), grain="smooth", rough=0.22, vary=0.05)
+    k.mat("bakelite", (0.13, 0.08, 0.06), grain="smooth", rough=0.28, vary=0.06)
+    k.mat("old_brass", OLD_BRASS, grain="smooth", rough=0.5, metal=0.5, vary=0.12, bump=0.08)
+    base = k.part("Holzsockel", "wood", bevel=0.0)
+    base.lathe([(0.0, 0.0), (0.054, 0.0), (0.055, 0.007), (0.049, 0.013), (0.0, 0.014)], (0, 0, 0), segs=36, turn=(90, 0))
+    body = k.part("Dose", "porcelain", bevel=0.0)
+    body.lathe([(0.0, 0.0), (0.040, 0.0), (0.0405, 0.011), (0.0365, 0.020), (0.024, 0.026), (0.013, 0.0275), (0.0, 0.028)], (0, -0.0125, 0), segs=32,
+               turn=(90, 0))
+    # Messingring in der Mitte, darin die Achse, darauf der Knebel: ein langer, flacher Flügel (steht schräg, wie gerade gedreht)
+    ring = k.part("Schrauben", "old_brass", bevel=0.0)
+    ring.lathe([(0.0, 0.0), (0.0145, 0.0), (0.0145, 0.0028), (0.0118, 0.0042), (0.0, 0.0042)], (0, -0.0388, 0), segs=24, turn=(90, 0))
+    handle = k.part("Knebel", "bakelite", bevel=0.0)
+    handle.lathe([(0.0, 0.0), (0.0085, 0.0), (0.0085, 0.013), (0.0, 0.014)], (0, -0.039, 0), segs=16, turn=(90, 0))
+    turn = Matrix.Translation((0, -0.0555, 0)) @ Matrix.Rotation(math.radians(-32), 4, "Y")
+    wing = [(math.copysign(abs(math.cos(2 * math.pi * i / 24)) ** 0.8, math.cos(2 * math.pi * i / 24)) * 0.028,
+             math.sin(2 * math.pi * i / 24) * 0.0105) for i in range(24)]
+    handle.slab(wing, 0.0085, turn @ Matrix(((1, 0, 0, 0), (0, 0, -1, 0.00425), (0, 1, 0, 0), (0, 0, 0, 1))), dent=0.0)
+    for x in (-0.0445, 0.0445):
+        F.button(ring, (x, -0.0135, 0), r=0.0034, normal=(0, -1, 0))
+    k.collider((0, -0.02, 0), (0.11, 0.05, 0.11))
+    k.root_script = "res://scripts/objects/light_switch.gd"
+    k.interact_prompt = "Licht"
+    k.interact = (Vector((0, -0.045, 0)), Vector((0.2, 0.09, 0.2)))
+
+
 ITEMS = [
     dict(id="workbench", name="Werkbank", category="table", sub="desk", price=140, top_height=0.62,
          desc="Schwere Werkbank mit Vorderzange – darauf hat Herr Quast vierzig Jahre lang Bücher repariert.",
@@ -502,4 +611,17 @@ ITEMS = [
     dict(id="torgasse_book", name="Das Buch der Torgasse", category="deco", sub="figure", price=0,
          desc="Herr Quast hat es selbst gebunden – und dann alle Seiten verschenkt. Mit E schlägst du es auf.",
          styles=STYLE, place=["surface", "floor"], essential=True, build=build_torgasse_book),
+    dict(id="lamp_old_globe", name="Alte Kugellampe", category="lighting", sub="ceiling_lamp", price=55,
+         desc="Eine Opalglaskugel an einem Messingstab – solche Lampen hingen früher in jedem Schulhaus.",
+         styles=STYLE, place="ceiling", build=build_old_globe,
+         variants=[("brass", "Altes Messing", {"old_brass": OLD_BRASS}), ("iron", "Eisen", {"old_brass": (0.2, 0.19, 0.19)}),
+                   ("copper", "Kupfer", {"old_brass": (0.56, 0.31, 0.2)})]),
+    dict(id="lamp_old_enamel", name="Alte Emaille-Lampe", category="lighting", sub="ceiling_lamp", price=45,
+         desc="Werkstattlampe mit Emailleschirm am Stoffkabel. Am Rand ist schon etwas abgeplatzt.",
+         styles=STYLE, place="ceiling", build=build_old_enamel,
+         variants=[("green", "Dunkelgrün", {"enamel": ENAMEL}), ("cream", "Creme", {"enamel": (0.88, 0.82, 0.68)}),
+                   ("blue", "Graublau", {"enamel": (0.28, 0.38, 0.46)}), ("red", "Weinrot", {"enamel": (0.45, 0.14, 0.13)})]),
+    dict(id="light_switch_old", name="Alter Drehschalter", category="lighting", sub="switch", price=10,
+         desc="Ein Drehschalter aus Porzellan auf einem Holzsockel – schaltet alle Lampen im Raum. Er klackt noch richtig.",
+         styles=STYLE, place="wall", build=build_old_switch, variants=wood_variants()),
 ]

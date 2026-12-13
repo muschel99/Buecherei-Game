@@ -1,8 +1,9 @@
 class_name StoryBookView
 extends CanvasLayer
 ## Das aufgeschlagene „Buch der Torgasse“ (E „Lesen“ am Buch auf der Werkbank, StoryBook): links ein kleines Tuschebild
-## (TorgasseDrawing), rechts die Geschichte in Handschrift. Ganz vorn die Titelseite; Seiten, die noch jemand aus der Straße hat,
-## sind leer bis auf einen Rest Papier im Falz. Blättern mit den Pfeilen neben dem Buch, Esc schließt. Texte: data/story/pages.txt.
+## (TorgasseDrawing), rechts die Geschichte in Handschrift. Ganz vorn die Titelseite. Wo eine Seite fehlt, ist kein Papier: Man
+## sieht den roten Einband dahinter und im Falz die ausgerissenen Reste, auf dem Rot steht „Hier fehlt Seite …“ (Wunsch der
+## Entwicklerin). Blättern mit den Pfeilen neben dem Buch, Esc schließt. Texte: data/story/pages.txt.
 ## Einzelblatt (z. B. die Striche am Spiegel, "_striche"): StoryBookView.open(spielfigur, kennung) – ohne Blättern.
 
 const BOOK := Vector2(1180.0, 700.0)
@@ -13,6 +14,9 @@ const PAPER_SHADE := Color(0.86, 0.79, 0.66)
 const INK := Color(0.3, 0.21, 0.17)
 const INK_SOFT := Color(0.52, 0.41, 0.33)
 const GOLD := Color(0.78, 0.6, 0.28)
+## Innenseite des Einbands (wo Seiten fehlen) und die helle Schrift darauf
+const LINING := Color(0.56, 0.17, 0.17)
+const CHALK := Color(0.97, 0.88, 0.74)
 const SCRIPT_FONT := preload("res://assets/ui/fonts/GreatVibes-Regular.woff2")
 const TITLE_FONT := preload("res://assets/ui/fonts/Caveat-Bold.woff2")
 const HAND_FONT := preload("res://assets/ui/fonts/PatrickHand-Regular.woff2")
@@ -249,8 +253,9 @@ func _story_page(page: Dictionary) -> void:
 
 func _missing_page() -> void:
 	_spread.missing = true
-	_add_text("Hier fehlt noch eine Seite.", TITLE_FONT, 36, Color(INK_SOFT, 0.75), HORIZONTAL_ALIGNMENT_CENTER, 210)
-	_add_text("Jemand aus der Straße bewahrt sie auf.", HAND_FONT, 24, Color(INK_SOFT, 0.7), HORIZONTAL_ALIGNMENT_CENTER)
+	_spread.tear_seed = _page
+	_add_text("Hier fehlt\nSeite %d" % _page, TITLE_FONT, 58, CHALK, HORIZONTAL_ALIGNMENT_CENTER, 178)
+	_add_text("Jemand aus der Straße bewahrt sie auf.", HAND_FONT, 25, Color(CHALK, 0.72), HORIZONTAL_ALIGNMENT_CENTER, 4)
 
 
 func _picture(kind: String, from: Vector2, to: Vector2) -> void:
@@ -286,6 +291,8 @@ class Spread extends Control:
 	var content: Control
 	var postcard := false
 	var missing := false
+	## Jede fehlende Seite ist anders ausgerissen
+	var tear_seed := 1
 
 	func _draw() -> void:
 		var cover := SoftShapes.rounded_all(Rect2(Vector2.ZERO, size), 18.0, 1.0, 5)
@@ -293,6 +300,9 @@ class Spread extends Control:
 		draw_colored_polygon(cover, LEATHER)
 		draw_polyline(SoftShapes.closed(SoftShapes.rounded_all(Rect2(Vector2(8, 8), size - Vector2(16, 16)), 12.0, 0.6, 9)), LEATHER_DARK, 2.5, true)
 		var mid := size.x / 2.0
+		if missing:
+			_draw_bare_cover(mid)
+			return
 		# ein paar Blätter darunter, dann die beiden Seiten
 		for i in 3:
 			var inset := 18.0 + i * 3.0
@@ -304,14 +314,6 @@ class Spread extends Control:
 			var w := 46.0 * (1.0 - i / 16.0)
 			draw_rect(Rect2(mid - w, 27, w * 2.0, size.y - 56), Color(0.45, 0.32, 0.18, 0.016))
 		draw_line(Vector2(mid, 26), Vector2(mid, size.y - 28), Color(0.45, 0.32, 0.2, 0.55), 1.6, true)
-		if missing:
-			# Rest der Seite im Falz
-			var stub := PackedVector2Array([Vector2(mid + 1, 34)])
-			for i in 30:
-				stub.append(Vector2(mid + 15.0 + sin(i * 2.3) * 3.5 + (i % 3) * 2.0, 34.0 + (size.y - 70.0) * i / 29.0))
-			stub.append(Vector2(mid + 1, size.y - 36))
-			draw_colored_polygon(stub, PAPER_SHADE.lerp(PAPER, 0.35))
-			draw_polyline(stub, Color(0.5, 0.38, 0.25, 0.4), 1.2, true)
 		if postcard:
 			# Postkarte: weißer Rand ums Bild, Briefmarke mit Stempel oben rechts
 			draw_set_transform(Vector2(mid * 0.5 + 12.0, size.y * 0.44), deg_to_rad(-1.6))
@@ -326,6 +328,64 @@ class Spread extends Control:
 			for i in 3:
 				draw_arc(Vector2(-26, 14), 15.0 + i * 5.0, 0.0, TAU, 30, Color(0.35, 0.24, 0.2, 0.35), 1.3, true)
 			draw_set_transform(Vector2.ZERO)
+
+
+	## Hier fehlt eine Seite: kein Papier, nur der rote Einband von innen – Bezug mit feinen Falten, goldene Zierlinie mit kleinen
+	## Ecken, die Fadenheftung im Falz und links und rechts davon die ausgerissenen Papierreste.
+	func _draw_bare_cover(mid: float) -> void:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 900 + tear_seed
+		for side: float in [-1.0, 1.0]:
+			var half := Rect2(24.0 if side < 0.0 else mid + 10.0, 24.0, mid - 34.0, size.y - 48.0)
+			draw_colored_polygon(SoftShapes.rounded_all(half, 10.0, 0.8, 61 + int(side)), LINING)
+			# feine Fasern im Bezugspapier
+			for i in 70:
+				var p := half.position + Vector2(rng.randf_range(8.0, half.size.x - 40.0), rng.randf_range(8.0, half.size.y - 8.0))
+				draw_line(p, p + Vector2(rng.randf_range(14.0, 34.0), rng.randf_range(-3.0, 3.0)),
+					Color(0.9, 0.5, 0.42, 0.10) if i % 2 == 0 else Color(0.2, 0.03, 0.04, 0.10), 1.4, true)
+			# die äußere untere Ecke ist schon oft geknickt worden: zwei weiche Falten schräg über die Ecke
+			var outer := Vector2(half.position.x if side < 0.0 else half.end.x, half.end.y)
+			for k in 2:
+				var reach := 78.0 + k * 34.0 + rng.randf_range(-8.0, 8.0)
+				var crease := PackedVector2Array()
+				for step in 13:
+					var t := step / 12.0
+					var bow := sin(t * PI) * (7.0 + k * 4.0)
+					crease.append(outer + Vector2(-side * (reach * t + bow), -(reach * (1.0 - t) + bow)))
+				draw_polyline(crease, Color(0.2, 0.03, 0.04, 0.20 - k * 0.07), 2.0, true)
+				var light := PackedVector2Array()
+				for p in crease:
+					light.append(p + Vector2(side * 1.6, 1.6))
+				draw_polyline(light, Color(0.95, 0.55, 0.48, 0.14 - k * 0.05), 1.4, true)
+			# Zierlinie in mattem Gold
+			var frame := half.grow(-20.0)
+			draw_polyline(SoftShapes.closed(SoftShapes.rounded_all(frame, 14.0, 0.6, 77)), Color(GOLD, 0.45), 1.8, true)
+			for corner: Vector2 in [frame.position, Vector2(frame.end.x, frame.position.y), frame.end, Vector2(frame.position.x, frame.end.y)]:
+				var to := (frame.get_center() - corner).sign()
+				for k in 3:
+					draw_arc(corner + to * 26.0, 8.0 + k * 6.0, 0.0, TAU, 28, Color(GOLD, 0.30 - k * 0.08), 1.4, true)
+		# Falz: dunkler Rücken mit Heftfäden
+		for i in 14:
+			var w := 34.0 * (1.0 - i / 14.0)
+			draw_rect(Rect2(mid - w, 24, w * 2.0, size.y - 48), Color(0.12, 0.02, 0.02, 0.055))
+		for i in 5:
+			var y := 90.0 + (size.y - 180.0) * i / 4.0
+			draw_line(Vector2(mid, y - 20.0), Vector2(mid + 1.0, y + 20.0), Color(0.93, 0.87, 0.74, 0.9), 2.4, true)
+		# ausgerissene Reste links und rechts vom Falz
+		for side: float in [-1.0, 1.0]:
+			for layer in 2:
+				var torn := PackedVector2Array([Vector2(mid + side * 3.0, 30.0)])
+				var reach := rng.randf_range(15.0, 22.0) if layer == 0 else rng.randf_range(8.0, 12.0)
+				for i in 44:
+					var bite := sin(i * 0.63 + rng.randf() * 1.2) * 4.5 + rng.randf_range(-3.0, 3.0)
+					torn.append(Vector2(mid + side * maxf(5.0, reach + bite), 30.0 + (size.y - 62.0) * i / 43.0))
+				torn.append(Vector2(mid + side * 3.0, size.y - 32.0))
+				var shadow := PackedVector2Array()
+				for p in torn:
+					shadow.append(p + Vector2(side * 3.0, 4.0))
+				draw_colored_polygon(shadow, Color(0.12, 0.02, 0.02, 0.28))
+				draw_colored_polygon(torn, PAPER_SHADE.lerp(PAPER, 0.35 + layer * 0.5))
+				draw_polyline(torn, Color(0.5, 0.38, 0.25, 0.45), 1.2, true)
 
 
 ## Pünktchen unter dem Buch: voll = Seite da, Ring = fehlt noch; die aufgeschlagene ist größer.

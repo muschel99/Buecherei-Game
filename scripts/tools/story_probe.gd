@@ -22,6 +22,7 @@ var _busy := false
 
 func _ready() -> void:
 	SaveManager.saving_enabled = false
+	SaveManager.loading_enabled = false
 	for arg in OS.get_cmdline_user_args():
 		var parts := arg.trim_prefix("--").split("=")
 		_options[parts[0]] = parts[1] if parts.size() > 1 else "1"

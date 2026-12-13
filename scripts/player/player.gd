@@ -66,6 +66,9 @@ var _stand_body_height: float = 1.6
 var _current_max_speed: float = 0.0
 ## Laufen, Springen und Hocken (z. B. aus, solange der Shop offen ist).
 var movement_enabled: bool = true
+## Von selbst ein paar Schritte zu diesem Punkt gehen, solange movement_enabled aus ist (Story-Anfang: guter Platz, um Einwurf
+## und Türschild zu sehen); Vector3.INF = nein. Wer ihn setzt, räumt ihn auch wieder weg.
+var guide_target := Vector3.INF
 ## Blick festgehalten (seit Etappe 8: im Gespräch schaut die Kamera auf die Figur, die Maus dreht sie nicht)
 var look_locked: bool = false
 ## Im Gestaltungsmodus wird das Interagieren mit E abgeschaltet.
@@ -415,6 +418,10 @@ func _move(delta: float) -> void:
 		input = Vector2.ZERO
 	# Eingabe in Blickrichtung der Figur umrechnen
 	var direction := transform.basis * Vector3(input.x, 0.0, input.y)
+	if not movement_enabled and guide_target != Vector3.INF:
+		var way := Vector3(guide_target.x - global_position.x, 0.0, guide_target.z - global_position.z)
+		# auf den letzten Schritten langsamer werden
+		direction = way.normalized() * clampf(way.length() / 0.6, 0.0, 1.0) if way.length() > 0.06 else Vector3.ZERO
 
 	# Schnell laufen, solange die Umschalttaste gedrückt ist – mit sanftem Übergang
 	var wanted_speed := GameConfig.walk_speed
@@ -425,7 +432,7 @@ func _move(delta: float) -> void:
 	_current_max_speed = move_toward(_current_max_speed, wanted_speed, GameConfig.sprint_blend_rate * delta)
 	var target_velocity := direction * _current_max_speed
 
-	var rate := GameConfig.acceleration if input != Vector2.ZERO else GameConfig.deceleration
+	var rate := GameConfig.acceleration if direction != Vector3.ZERO else GameConfig.deceleration
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
 	horizontal = horizontal.move_toward(target_velocity, rate * delta)
 	velocity.x = horizontal.x

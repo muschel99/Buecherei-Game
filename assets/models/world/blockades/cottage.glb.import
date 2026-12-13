@@ -418,10 +418,12 @@ _subresources={
 },
 "Schild Papier": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/storybook/schild_papier.tres",
 "use_external/path": "res://assets/materials/storybook/schild_papier.tres"
 },
 "Schild Tinte": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/storybook/schild_tinte.tres",
 "use_external/path": "res://assets/materials/storybook/schild_tinte.tres"
 },
 "Schmiedeeisen": {
