@@ -1,0 +1,47 @@
+# Was die Gäste beim Lichterfest erzählen, wenn man sie anspricht (E „Reden“). Einfach hier ändern oder ergänzen.
+#   == figur      (Datenblatt data/characters/<figur>.tres)
+#   Text …        ein Satz (eine Sprechblase)
+
+== lindemann
+Elf Laternen. Ich habe sie gezählt. Und dann habe ich aufgehört zu zählen. Das ist mir noch nie passiert.
+Er hat mich sofort erkannt. Nach einunddreißig Jahren! Er hat gesagt, ich sei gewachsen. Einen ganzen Zentimeter.
+
+== violetta
+Schau nicht hin, ich weine. Ach, schau ruhig hin. Es ist ja die schöne Sorte.
+Albrecht hat ein Lichtlein im Geäst. Das steht ihm so gut.
+
+== ole
+Moin.
+… Is’ schön hier. Schaukelt sogar ein bisschen, wenn man lange genug ins Licht guckt.
+
+== pim
+Leuchteinander! Leuchteinander! Es hat funktioniert! Das Wort passt genau!
+Das kommt jetzt nicht ins Glas. Das lassen wir draußen, damit es alle benutzen können!
+
+== nebel
+Zweiundzwanzig Lichter. Oder elf. Das Wasser im Bach zählt doppelt, sage ich. Heinrich sagt, nein.
+Wir haben uns neun Jahre nicht gestritten. Es ist herrlich.
+
+== bruno
+„Ein Licht, ein Brot, ein guter Freund – wer das nicht mag, hat nie geträumt.“ Der war gut, oder? Der war richtig gut!
+Amber hat gesagt, ich darf nicht singen. Also summe ich. Ganz leise.
+
+== trude
+Sehen Sie, Herzchen, wie er die Hilde anschaut? Wie ein Großvater. Ich hab’s immer gewusst. Ich weiß ja alles.
+Und Ihr Schal ist übrigens fertig. Grün. Ich sag ja: Ihnen steht Grün.
+
+== mabel
+Ich habe heute Abend eine neue Sorte gemischt. Sie schmeckt nach Laterne, Gras und ein klein wenig Heimkommen.
+Ich habe sie nach Ihnen benannt.
+
+== amber
+Na, hab ich’s nicht gesagt? Ein Fest! Und der Käpt’n hat gelacht. Zweimal! Ich hab Zeugen!
+Auf dich. Und auf die nächste Geschichte.
+
+== zwirbel
+Zacharias Zwirbel, Modehaus. Wir kennen uns vom Schaufenster. Gestatten Sie die Bemerkung: Kerzenlicht steht ausnahmslos jedem.
+Darum sollte man es viel öfter tragen.
+
+== quast
+Hören Sie den Bach? Er kichert immer noch.
+Setzen Sie sich ruhig ein bisschen. Es hat heute niemand mehr etwas vor.

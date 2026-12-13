@@ -1,0 +1,301 @@
+# Die Geschichte „Das Buch der Torgasse“ – ein Besuch nach dem anderen, genau in dieser Reihenfolge.
+# Einfach hier ändern oder ergänzen.
+#
+# Aufbau:
+#   == kennung          beginnt einen Besuch (die Kennung steht im Spielstand – nicht umbenennen)
+#   figur: …            wer kommt (Datenblatt data/characters/<figur>.tres)
+#   titel: …            Überschrift auf dem Merkzettel am Rand
+#   Wann? (alles davon muss stimmen)
+#     tag: 2            frühestens an diesem Spieltag
+#     pause: 1          so viele Tage nach dem letzten Besuch
+#     uhr: 9-18         Uhrzeit, zu der die Figur losgeht
+#     verliehen: 5      so viele Bücher seit dem letzten Besuch verliehen
+#     fertig: garden    diese Erweiterung muss fertig sein (terrace, garden, conservatory, cottage)
+#     ereignis: spiegel | Text für den Zettel      das muss passiert sein (spiegel = Tuch vom Spiegel genommen)
+#   ort: garten         Treffen im Garten statt eines Besuchs in der Bücherei (nur das Lichterfest)
+#   gaeste: a, b        wer dort noch dabei ist
+#   angebot: garden     danach steht diese Erweiterung in der App „Lindemann & Co.“
+#   belohnung: …        mit Komma getrennt: seite <kennung aus pages.txt>, genre <id>, fassade <kategorie/muster>,
+#                       geschenk <möbel-id>, taler <anzahl>
+#   Text …              ein Satz (eine Sprechblase); @blick davor: die Kamera schaut dorthin (tuer, theke, regal, hintertuer, durchgang)
+#   > Antwort | Satz    Antwort zum Anklicken auf den Satz darüber und was die Figur darauf sagt (keine ist falsch)
+# Zeilen mit # sind Notizen.
+
+== violetta_1
+figur: violetta
+titel: Nachbarschaft
+tag: 2
+uhr: 9-18
+belohnung: seite platz, genre nature_garden, fassade plants/*, fassade fullness/*, geschenk vase_lavender
+Da bist du ja! Ich bin Violetta, von nebenan – na ja, schräg gegenüber. Der Blumenladen. Da, wo es so gut riecht.
+Ich wollte eigentlich gestern schon kommen. Aber dann hat Friedrich ein neues Blatt bekommen, und das musste ich feiern. Friedrich ist ein Gummibaum.
+Es ist so schön, dass hier wieder Licht brennt. Als Herr Quast ans Meer gezogen ist, war das Haus ganz … still. Wie eine Vase ohne Blumen.
+Hast du das Buch schon gefunden? Auf seiner Werkbank? Das ganz ohne Seiten?
+> Ja! Was ist damit? | Dann weißt du es noch gar nicht. Oh, wie schön, dann darf ich es erzählen!
+> Welches Buch? | „Das Buch der Torgasse“! Es liegt hinten in der Werkstatt. Schau es dir an, es hat einen ganz weichen Einband.
+Er hat es selbst gebunden. Und bevor er ging, hat er die Seiten verschenkt. Jede an jemanden aus der Straße.
+„Wer nach mir kommt“, hat er gesagt, „soll nicht nur ein Haus bekommen. Sondern Nachbarn.“ Und dann hab ich geweint. Ein bisschen. Friedrich auch.
+Hier. Das ist meine Seite. Er hat gesagt, ich soll sie hergeben, sobald jemand wieder Blumen ins Fenster stellt. Und weißt du was? Ich fang einfach damit an.
+Der Lavendel ist für dich. Er heißt Johanna. Sprich manchmal mit ihr, ja?
+
+== lindemann_terrasse
+figur: lindemann
+titel: Frau Lindemann misst nach
+pause: 1
+uhr: 9-18
+angebot: terrace
+belohnung: fassade awning/*
+Guten Tag! Lassen Sie sich nicht stören. Ich messe nur kurz die Tür nach. … Zwei Meter vier. Wie letzte Woche. Sehr verlässlich.
+Ich bin nicht ohne Grund hier. Ich habe die Papiere Ihres Hauses noch einmal gelesen. Dreimal. Und dabei etwas Erfreuliches entdeckt.
+@tuer Der Platz vor der Tür gehört dazu! Vom Türpfosten bis zur Bordsteinkante. Vier Meter zwanzig in der Breite. Das hat seit Jahren niemand genutzt.
+Da könnten Blumen stehen. Eine Bank. Menschen, die nur kurz schauen wollten und dann zwei Stunden bleiben.
+Früher stand da einmal eine Bank. Grün war sie. Ich habe … nun ja. Ich habe als Kind dort manchmal gesessen. Das gehört nicht hierher.
+Ich habe Ihnen etwas auf das Tablet gelegt: „Lindemann & Co.“ Da stehen alle Vorhaben für Ihr Haus. Sie geben den Auftrag, und über Nacht kommen meine Handwerker.
+> Und wer ist „Co.“? | Mein Zollstock. Er hat mich noch nie enttäuscht.
+> Das klingt wunderbar! | Nicht wahr? Häuser wollen, dass man sich um sie kümmert. Häuser lügen nicht.
+Und eines noch: Den alten Krempel an der Hauswand nehmen meine Leute mit. Bis auf den Teppich. Der hat Charakter.
+
+== bruno
+figur: bruno
+titel: Frisch aus dem Ofen
+fertig: terrace
+pause: 1
+uhr: 9-17
+belohnung: seite gasse, genre cooking, fassade deco_steps/*, fassade deco_walk/*, fassade deco_seat/*
+Guten Morgen, guten Tag, und falls es später wird: guten Hunger! Bruno Krume, von der Bäckerei. Ich hab Mehl an den Händen, also winke ich lieber.
+Das sieht ja fein aus da draußen! Da krieg ich gleich Lust, mich mit einem Brötchen hinzusetzen. Und das, obwohl ich den ganzen Tag Brötchen sehe.
+Weißt du, was der Quast jeden Morgen bestellt hat? Ein Rosinenbrötchen. Ohne Rosinen. Ich hab’s nie verstanden. Ich hab sie ihm einzeln herausgepickt.
+Dafür hat er mir gezeigt, wie man reimt. Seitdem schreib ich auf jede Brottüte einen kleinen Vers. Willst du einen hören?
+> Unbedingt! | „Das Brot ist warm, der Tag ist neu – ein Krümel bleibt dem Bäcker treu.“ … Ja, ja. Ich übe noch.
+> Lieber erst ein Brötchen. | Ha! Vernünftig. Kommt sofort, wenn das nächste Blech fertig ist. „Wer Brötchen liebt, der lebt nicht schlecht.“ Hast ihn trotzdem gekriegt, den Reim!
+Jedenfalls: Das hier ist von ihm. Meine Seite. Da ist ein Fettfleck drauf. Der ist von mir. Butter, gute Butter.
+Es geht um die Gasse neben deinem Haus. Da, wo jetzt der ganze Schutt liegt. Früher ging da der Weg lang. Wohin, das musst du selber lesen.
+
+== ole_1
+figur: ole
+titel: Post vom Meer
+pause: 1
+verliehen: 5
+uhr: 9-18
+belohnung: seite postkarte_1, genre travel, geschenk globe_small, fassade door/*
+Moin.
+…
+Du bist die Neue. Oder der Neue. Is’ mir gleich. Hauptsache, hier werden wieder Bücher gelesen.
+Käpt’n Ole. Einundvierzig Jahre zur See. Jetzt hab ich ’ne Wohnung. Die schaukelt nicht. Ich schlaf schlecht.
+Der Quast wohnt jetzt da, wo ich früher angelegt hab. Wir haben getauscht, sozusagen. Er hat mein Meer, ich hab seine Straße.
+Er schreibt. Jede Woche. Karten. Er kann den Hafen nicht leiden, aber die Möwen, die mag er. Eine hat er „Frau Direktor“ genannt.
+Die hier ist für dich. Hab sie nicht gelesen.
+> Wirklich nicht? | … Zweimal. Is’ ’ne Postkarte. Da steht’s nun mal drauf.
+> Danke, Käpt’n! | Hmpf. Schon gut. Is’ ja nur Papier. Schönes Papier, aber Papier.
+Und der Globus. Den brauch ich nicht mehr. Ich weiß, wo alles ist.
+
+== lindemann_garten
+figur: lindemann
+titel: Was hinter dem Schutt liegt
+pause: 1
+uhr: 9-18
+angebot: garden
+belohnung: fassade back_wall/*, fassade basket/*, fassade box/*
+Guten Tag! Ich war in der Gasse. Ich habe die Steine gezählt. Zweihundertvierzehn. Und drei Balken. Und ein Regenschirm.
+Beim großen Sturm ist der alte Torbogen eingestürzt. Das ist jetzt neun Jahre her. Alle haben gesagt: „Das räumt schon jemand weg.“ Sie wissen ja, wie das ist mit „jemand“.
+Dahinter ist kein Hinterhof. Dahinter ist ein Garten. Ein ganzer Garten, mit einem Bach! Er gehört Ihnen. Er steht auf Seite siebzehn, ganz unten, sehr klein gedruckt.
+Ich habe durch ein Loch in den Brettern geschaut. Es blüht da. Einfach so. Ohne dass jemand zuschaut.
+> Das müssen wir freilegen! | Ich hatte gehofft, dass Sie das sagen. Ich habe den Auftrag schon getippt. Vorsorglich.
+> Zweihundertvierzehn Steine … | Ein Haufen Steine ist auch nur eine Mauer, die sich ausruht. Meine Leute stellen sie wieder hin.
+Sie finden alles im Tablet. Und falls jemand den Regenschirm vermisst: Er ist rot und hat einen Griff aus Holz. Ich … kannte einmal so einen.
+
+== violetta_2
+figur: violetta
+titel: Der Garten atmet auf
+fertig: garden
+pause: 1
+uhr: 9-18
+belohnung: seite garten, genre mindfulness, geschenk out_garden_bench, fassade ground/*, fassade ground_color/*
+Ich war drin. Ich war drin! Im Garten! Entschuldige, ich bin einfach durch das Tor, es stand offen, und dann stand ich da und hab nichts mehr gesagt.
+Das passiert mir nicht oft, dass ich nichts mehr sage.
+Der große Baum heißt Albrecht. Das hab ich sofort gewusst. Und der Bach klingt, als würde er kichern.
+Weißt du, dass Herr Quast dort jeden Abend gesessen hat? Auf der runden Bank. Mit einem Buch und zwei Tassen. Immer zwei.
+> Warum zwei Tassen? | „Falls jemand vorbeikommt“, hat er gesagt. Und weißt du was? Es kam immer jemand vorbei.
+> Das klingt schön. | Das war es auch. Und jetzt wird es das wieder.
+Ich hab noch eine Seite. Ja, ich weiß! Ich hab zwei bekommen. Die hier sollte ich erst hergeben, wenn der Garten wieder jemanden hat.
+Und eine Bank steht in deinem Lager, für die Sonne. Albrecht mag Gesellschaft.
+
+== mabel
+figur: mabel
+titel: Eine Tasse Tee
+pause: 1
+verliehen: 5
+uhr: 10-18
+belohnung: geschenk tea_set, fassade fabric/*
+Guten Tag, meine Liebe, mein Lieber. Mabel Assam. Der Tea Room. Ich bringe Ihnen Tee, denn in einem Haus ohne Tee kann man keine Geschichte zu Ende lesen.
+Das ist keine Meinung. Das ist Physik.
+Ich mische für jeden Menschen in der Straße eine eigene Sorte. Bruno bekommt Zimt. Der Käpt’n bekommt Rauchtee und behauptet, er schmecke nichts. Er bestellt ihn seit neun Jahren.
+Und Sie? Was trinken Sie, wenn es draußen regnet?
+> Etwas Süßes. | Vanille, also. Mit einem Hauch Orange. Ich wusste es, als ich Sie gesehen habe.
+> Etwas Kräftiges. | Dunkel und ehrlich. Ich nenne ihn „Letztes Kapitel“.
+> Kakao! | … Ich werde so tun, als hätte ich das nicht gehört. Aber ich habe auch Kakao. Sagen Sie es keinem.
+Das Geschirr ist für Sie. Zwei Tassen, natürlich. Man weiß nie, wer kommt.
+
+== nebel
+figur: nebel
+titel: Licht im Glas
+pause: 1
+verliehen: 5
+uhr: 18-20
+belohnung: seite glashaus, genre scifi, genre philosophy, geschenk telescope, fassade window/*, fassade window_ground/*
+Guten Morgen! Oh. Es ist Abend. Dann: guten Abend! Nebel mein Name, Professor Balthasar Nebel. Ich beschäftige mich mit Sternen. Und Sie?
+… Mit Büchern. Wunderbar. Das ist im Grunde dasselbe. Beides ist viel älter, als es aussieht, und leuchtet trotzdem noch.
+Haben Sie vielleicht meine Brille gesehen? Ich suche sie seit heute Mittag. Ohne sie sehe ich nichts.
+> Sie haben sie auf der Nase. | Ah! Tatsächlich. Deshalb sehe ich so gut. Sie sind eine scharfe Beobachtung, wissen Sie das?
+> Ich helfe Ihnen suchen! | Wie freundlich. Sagen Sie mir Bescheid, wenn … Moment. Ich kann Sie ja sehen. Dann muss sie hier irgendwo sein. In meinem Gesicht, vermutlich.
+Warum ich hier bin. Ja. Warum bin ich hier? … Das Glashaus! Hinter Ihrem Laden steht ein Glashaus, und es ist blind.
+Der Quast und ich haben dort Sterne gezählt. Man sieht sie durch das Glas doppelt. Wir haben uns immer gestritten, ob man beide zählen darf.
+Er hat mir eine Seite gegeben. Ich hab sie als Lesezeichen benutzt. In einem Buch über … Verzeihung, ich schweife ab. Hier ist sie.
+Und das Fernrohr dürfen Sie auch haben. Ich habe vier. Oder fünf. Je nachdem, ob man beide zählt.
+
+== lindemann_glashaus
+figur: lindemann
+titel: Dreiundsechzig Scheiben
+pause: 1
+uhr: 9-18
+angebot: conservatory
+belohnung: fassade frame_color/*
+Guten Tag. Dreiundsechzig. So viele Scheiben hat Ihr Glasanbau. Neun haben einen Sprung. Und alle sind so staubig, dass ich meinen Namen hineingeschrieben habe. Aus Versehen.
+@durchgang Hinter diesen Brettern ist ein Raum, der nur aus Licht besteht. Herr Quast hat ihn zugenagelt, als die ersten Scheiben brachen. Er wollte nicht, dass sich jemand wehtut.
+Ich habe am Gerüst geklopft. Es ist kerzengerade. Gutes Holz vergisst nicht, wie es stehen soll.
+Stellen Sie sich vor: Regen auf dem Dach, Sie darunter mit einem Buch. Trocken. Das ist das Beste, was ein Haus können kann.
+> Wer hat es gebaut? | Herr Quast. Für seine Zitronenbäume. Der letzte hat eine einzige Zitrone getragen. Er hat sie der ganzen Straße gezeigt.
+> Und Ihr Name steht noch drauf? | Nur „Hilde“. Ich bitte Sie, das für sich zu behalten.
+Der Auftrag liegt im Tablet. Meine Leute putzen von oben nach unten. Das ist wichtig. Die meisten machen es falsch.
+
+== pim
+figur: pim
+titel: Ein Glas voller Wörter
+fertig: conservatory
+pause: 1
+uhr: 9-18
+belohnung: seite woerter, genre poetry, genre comics, geschenk writing_set, fassade door_lights/*
+Hallohallohallo! Ich bin Pim! Ist das hier die Bücherei wo man reindarf auch wenn man nur gucken will weil ich will nämlich nur gucken! Und vielleicht was sagen!
+Ich sammle Wörter! In einem Marmeladenglas! Da war vorher Erdbeere drin, deshalb riechen die ersten zwanzig nach Erdbeere!
+Aber nur Wörter, die es noch nicht gibt. Die anderen sind ja schon vergeben.
+Das da hinten, wo jetzt die Sonne reinfällt und der Staub so tanzt: Das heißt ab heute „Glimmern“! Nein. „Flimmerglück“! Ja!
+Hast du auch ein Wort für mich? Eins, das noch fehlt?
+> Das Gefühl nach dem letzten Satz: „Nachlesestille“. | Ooooh! Das kommt ganz nach unten ins Glas. Da, wo die guten liegen.
+> Wenn ein Buch genau richtig riecht: „Seitenduft“. | Den nehm ich! Den nehm ich sofort! Der riecht sogar durch den Deckel!
+> Kuchen am falschen Tag: „Dienstagstorte“. | Dienstagstorte! Dienstagstorte! Ich muss sofort zu Bruno!
+Der Herr Quast hat mir auch mal eins geschenkt. Und eine Seite! Ich hab sie ins Glas gerollt, deshalb ist sie so krumm. Da!
+Die Stifte sind für dich. Falls dir nachts ein Wort einfällt. Nachts sind die am frechsten!
+
+== trude
+figur: trude
+titel: Trude weiß alles
+pause: 1
+verliehen: 6
+uhr: 10-18
+belohnung: seite haeuschen, genre art, geschenk throw_waffle, fassade door_color/*
+Ach, da sind Sie ja, Herzchen. Nein, bleiben Sie ruhig stehen, ich nehme nur kurz Maß. Schulterbreite … aha. Grün. Ihnen steht Grün.
+Trude Masche, vom Wollladen. Ich stricke, und dabei hört man so einiges. Nicht, dass ich lausche. Ich sitze nur sehr, sehr still.
+Zum Beispiel weiß ich, dass Sie hinten in der Werkstatt schlafen. Auf dem alten Bett! Mit dieser Matratze! Mein Rücken tut schon beim Erzählen weh.
+Dabei hat der Quast doch das Holzhäuschen im Garten. Da brannte immer Licht. Bis zwei Uhr früh! Und wissen Sie, was er da gemacht hat?
+> Gelesen? | Vorgelesen! Laut! Für niemanden. Für den Kater vielleicht. Ich hab mir dafür extra den Sessel ans Fenster gerückt.
+> Geschlafen? | Na, das eben nicht! Er hat laut vorgelesen. Ganze Romane. Ich kenne das Ende von siebzehn Büchern und hab kein einziges aufgeschlagen.
+Hier, Herzchen, meine Seite. Und die Decke. Die ist für das Häuschen, wenn Sie es erst einmal haben. Denn Sie werden es haben. Das hab ich so im Gefühl.
+Und das Gefühl heißt Hildegard Lindemann und war gestern bei mir, Knöpfe kaufen.
+
+== lindemann_haeuschen
+figur: lindemann
+titel: Ein Zuhause
+pause: 1
+uhr: 9-18
+angebot: cottage
+belohnung: fassade fascia/*, fassade quoins/*
+Guten Tag! Trude hat es Ihnen schon erzählt. Natürlich hat sie das. Ich hatte eine kleine Rede vorbereitet.
+… Ich halte sie trotzdem.
+Ein Haus ist ein Haus. Das kann man kaufen. Ich verkaufe seit sechzehn Jahren welche. Aber ein Zuhause ist da, wo jemand Licht anlässt.
+Das Häuschen im Garten hat drei Fenster, eine Veranda und ein Dach, das ein kleines bisschen schief ist. Ich habe die Neigung notiert. Da steht: „gemütlich“.
+> Das war eine schöne Rede. | Finden Sie? Ich habe sie vor dem Spiegel geübt. Vor meinem eigenen. Nicht vor … dem in der Werkstatt.
+> Was kostet mich das? | Die vernünftigste Frage seit Wochen! Es steht im Tablet. Mit Nachlass. Ich habe mit mir selbst verhandelt und verloren.
+Wenn es fertig ist, lassen Sie bitte einmal abends das Licht an. Ich gehe da manchmal vorbei.
+
+== ole_2
+figur: ole
+titel: Das Tuch
+fertig: cottage
+pause: 1
+uhr: 9-18
+belohnung: seite postkarte_2, genre history, geschenk out_storm_lantern
+Moin.
+Post.
+Diesmal hab ich sie nicht gelesen. … Einmal.
+Da steht was vom Spiegel drauf. Dem mit dem Tuch. In deiner Werkstatt.
+Alle haben gedacht, da is’ was Schlimmes drunter. Die Trude hat gesagt, er hat Angst vor seinem Gesicht. Quatsch. Der Quast hat ein gutes Gesicht.
+> Was ist denn darunter? | Nichts, was beißt. Steht alles auf der Karte. Lies. Dann geh gucken. In der Reihenfolge.
+> Soll ich das Tuch abnehmen? | Er sagt: Es darf jetzt. Er sagt, es is’ soweit. Und wenn der Quast sagt, es is’ soweit, dann is’ es das.
+Die Laterne war auf meinem letzten Schiff. Die ging nie aus. Häng sie irgendwo hin, wo jemand nach Hause kommt.
+
+== lindemann_buch
+figur: lindemann
+titel: Einunddreißig Jahre überfällig
+ereignis: spiegel | Das Tuch vom alten Spiegel nehmen (in der Werkstatt)
+pause: 1
+uhr: 9-18
+belohnung: seite spiegel, genre classics, fassade wall/*
+Guten Tag. … Ich messe heute nichts.
+Sie haben das Tuch abgenommen. Man sieht es von der Tür aus, wenn man sich streckt. Ich habe mich gestreckt.
+Dann haben Sie es gelesen. „Hilde, sieben Jahre.“ Der vierte Strich von unten.
+Das bin ich.
+Ich war jeden Nachmittag hier. Meine Eltern hatten viel zu tun, und hier war es warm. Er hat mich nie gefragt, wann ich gehe. Er hat nur jeden Geburtstag den Bleistift geholt.
+Und dann habe ich ein Buch ausgeliehen und nicht zurückgebracht. „Der Garten hinter der Mauer.“ Ich wollte es unbedingt behalten. Und danach habe ich mich nicht mehr hergetraut.
+Einunddreißig Jahre. Ich habe die Gebühr ausgerechnet. Es sind viertausendsechshundertfünfzig Taler.
+> Die Gebühr ist erlassen. | … Das dürfen Sie doch nicht einfach. Das … Danke. Entschuldigen Sie. Da ist mir Staub ins Auge geraten. Ihrer.
+> Hat es Ihnen denn gefallen? | Ich habe es vierzehnmal gelesen. Deshalb verkaufe ich Häuser, wissen Sie? Damit jeder eine Tür findet, hinter der es schön ist.
+Hier ist es. Und hier ist meine Seite. Ich war die Erste, die er gefragt hat. Ich habe mich nur nie getraut, sie herzugeben.
+Sagen Sie doch Hilde zu mir. … Nein. Frau Lindemann ist besser. Aber Sie dürfen Hilde denken.
+
+== amber
+figur: amber
+titel: Amber hat eine Idee
+pause: 1
+verliehen: 6
+uhr: 10-18
+belohnung: geschenk fairy_lights_wall, geschenk out_lantern_candle
+Na, du! Amber, vom Ale & Amber. Ja, der Pub heißt nach mir. Nein, ich bin nicht eitel, das war das Schild vom Vorbesitzer. Reiner Zufall.
+Ich hör ja viel, hinterm Tresen. Und seit du da bist, reden die Leute über Bücher! Gestern haben sich zwei wegen eines Romans gestritten. In meinem Pub! Herrlich!
+Früher gab’s hier mal das Lichterfest. Wusstest du das? Jeder hat eine Laterne in den Garten getragen. Alle. Sogar der Käpt’n. Der am meisten.
+Seit der Sturm kam, gab’s keins mehr. Kein Garten, kein Fest.
+> Jetzt gibt es wieder einen Garten. | Siehste! Genau das hab ich auch gesagt! Und dann hat Violetta angefangen zu weinen, und seitdem plant sie.
+> Dann machen wir eins! | Das ist die richtige Antwort! Ich bring die Getränke. Und jemand muss Bruno sagen, dass er diesmal nicht singt.
+Die Lichter sind schon mal von mir. Häng sie auf, wo’s dir gefällt.
+
+== violetta_3
+figur: violetta
+titel: Das Lichterfest
+pause: 1
+uhr: 9-18
+belohnung: geschenk out_festoon, geschenk out_lantern_candle, geschenk out_storm_lantern
+Morgen. Morgen Abend! Das Lichterfest! Ich hab seit drei Tagen nicht geschlafen, und Friedrich hat vor Aufregung ein Blatt verloren!
+Alle kommen. Bruno backt. Trude hat für jede Laterne ein Mützchen gestrickt. Professor Nebel hat den Sternen Bescheid gesagt.
+Pim hat ein Wort dafür erfunden. „Leuchteinander“. Das ist, wenn alle dasselbe Licht anschauen.
+Und der Käpt’n hat eine Karte ans Meer geschrieben. Er sagt, es steht nichts Besonderes drin. Er hat dabei gelächelt. Ich hab es genau gesehen!
+> Wer hat ihm geantwortet? | Das … das hab ich nicht gesagt. Das hast du nicht gehört. Friedrich, sag doch auch mal was!
+> Ich freue mich so! | Ich mich auch! So sehr, dass ich gleich wieder gehe, sonst fang ich an zu weinen!
+Komm morgen nach Sonnenuntergang in den Garten, ja? Und bring nichts mit. Nur dich.
+
+== lichterfest
+figur: quast
+titel: Das Lichterfest
+pause: 1
+uhr: 19-22
+ort: garten
+gaeste: lindemann, violetta, ole, pim, nebel, bruno, trude, mabel, amber, zwirbel
+belohnung: seite lichterfest, seite deine, geschenk painting_da, taler 300
+Guten Abend. Entschuldigen Sie, dass ich nicht geklopft habe. Das Tor stand offen. So habe ich mir das immer gewünscht.
+Quast. Heinrich Quast. Ich glaube, Sie haben mein Haus. … Nein. Falsch. Sie haben Ihr Haus. Ich habe nur darauf aufgepasst, bis Sie kommen.
+Ich bin ans Meer gezogen, weil ich dachte: Ein alter Mann und ein leerer Laden, das ist wie ein Buch, das keiner mehr aufschlägt.
+Dann kamen Oles Karten. „Die Bank steht wieder.“ „Das Tor ist offen.“ „Im Häuschen brennt Licht.“ Ich habe sie den Möwen vorgelesen. Frau Direktor war sehr gerührt.
+> Warum haben Sie die Seiten verschenkt? | Weil man ein Haus in einer Stunde übergeben kann. Eine Nachbarschaft dauert länger. Da braucht man einen Grund, miteinander zu reden.
+> Möchten Sie zurückkommen? | Oh, nein. Das Meer und ich haben uns gerade aneinander gewöhnt. Aber ich komme zu Besuch. Stellen Sie mir eine zweite Tasse hin.
+Die kleine Hilde hat mir ein Buch zurückgegeben. Ich habe es ihr geschenkt. Es war ohnehin immer ihres.
+Und jetzt die letzte Seite. Sehen Sie? Sie ist leer. Das ist kein Versehen. Die anderen Seiten erzählen, was war.
+Diese hier gehört Ihnen.
+So. Und nun schauen Sie sich die Lichter an. Pim sagt, es gibt ein Wort dafür.

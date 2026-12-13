@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="CharacterLook" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/character_look.gd" id="1_look"]
+
+[resource]
+script = ExtResource("1_look")
+id = &"amber"
+display_name = "Amber Hopfen"
+figure = 1
+body_shape = 0.30
+skin_color = Color(0.96, 0.79, 0.68, 1)
+iris_color = Color(0.34, 0.50, 0.30, 1)
+eye_shape = 2
+brow_color = Color(0.52, 0.24, 0.10, 1)
+outfit = Dictionary[StringName, Color]({
+&"blouse_collar": Color(0.93, 0.89, 0.80, 1),
+&"boots_lace": Color(0.42, 0.26, 0.15, 1),
+&"hair_messy_bun": Color(0.72, 0.32, 0.12, 1),
+&"scarf": Color(0.30, 0.44, 0.30, 1),
+&"trousers_wide": Color(0.30, 0.24, 0.20, 1)
+})
+size = 1.00
+shop = "houses/pub"

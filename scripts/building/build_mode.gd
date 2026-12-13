@@ -99,6 +99,16 @@ func _ready() -> void:
 	for room in get_rooms():
 		_grids_by_room[room] = _create_grid(room)
 	_grid = _grids_by_room[_room]
+	Expansions.changed.connect(_on_expansion_changed)
+
+
+## Eine Erweiterung ist dazugekommen (Story): die Raster um die neue Fläche ergänzen.
+func _on_expansion_changed(_id: String) -> void:
+	for room: Room in _grids_by_room:
+		(_grids_by_room[room] as Node).queue_free()
+		_grids_by_room[room] = _create_grid(room)
+	_grid = _grids_by_room[_room]
+	_update_grid_visibility()
 
 
 ## Der Raum, der gerade gestaltet wird.
@@ -183,6 +193,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_build_mode"):
 		# Ist gerade etwas anderes offen (z. B. der Shop), bleibt der Gestaltungsmodus zu
 		if not is_active and MenuStack.has_open():
+			return
+		if not is_active and is_outside() and not Expansions.outdoor_open():
+			# Story: draußen gehört einem noch kein Platz zum Gestalten (Frau Lindemann bietet ihn später an)
+			Notice.post(self, "Draußen gibt es noch nichts zu gestalten")
+			get_viewport().set_input_as_handled()
 			return
 		set_active(not is_active)
 		get_viewport().set_input_as_handled()
@@ -1007,8 +1022,12 @@ func _create_grid(room: Room) -> MeshInstance3D:
 	grid.position = Vector3(area.get_center().x, room.floor_height + (0.03 if room.outdoor else 0.004), area.get_center().y)
 	grid.visible = false
 	room.add_child(grid)
+	if room.outdoor and not Expansions.is_done("terrace"):
+		plane.size = Vector2.ONE * 0.001   # Platz vor der Tür noch gesperrt (Story) – nur die Teile unten zeigen
 	# gedrehte Flächen (Veranda des Holzhäuschens): eigenes Raster in ihrer Lage und Höhe
 	for frame in room.extra_build_frames:
+		if not Expansions.is_done("cottage"):
+			break
 		var turned := MeshInstance3D.new()
 		var turned_plane := PlaneMesh.new()
 		turned_plane.size = (frame.rect as Rect2).size
@@ -1020,10 +1039,13 @@ func _create_grid(room: Room) -> MeshInstance3D:
 		grid.add_child(turned)
 	# weitere Flächen (Hinterzimmer, Streifen in der Gasse, Glasanbau auf seinem tieferen Boden, Garten) bekommen ihr eigenes Raster, es
 	# zeigt sich mit dem Hauptraster
-	var pieces: Array[Rect2] = room.extra_build_areas.duplicate()
-	if room.conservatory:
+	var pieces: Array[Rect2] = []
+	if not room.outdoor or Expansions.is_done("terrace"):
+		pieces.append_array(room.extra_build_areas)
+	if room.conservatory and Expansions.is_done("conservatory"):
 		pieces.append_array(room.conservatory.build_rects())
-	pieces.append_array(room.garden_grid_rects())   # Rasen im Garten (seit Zettel 04 der Oase)
+	if Expansions.is_done("garden"):
+		pieces.append_array(room.garden_grid_rects())   # Rasen im Garten (seit Zettel 04 der Oase)
 	for extra in pieces:
 		var piece := MeshInstance3D.new()
 		var extra_plane := PlaneMesh.new()

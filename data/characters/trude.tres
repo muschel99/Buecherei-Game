@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="CharacterLook" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/character_look.gd" id="1_look"]
+[ext_resource type="Resource" path="res://data/patterns/cable_knit.tres" id="p0"]
+[ext_resource type="Script" path="res://scripts/characters/cloth_pattern.gd" id="1_pattern"]
+
+[resource]
+script = ExtResource("1_look")
+id = &"trude"
+display_name = "Trude Masche"
+figure = 1
+body_shape = 0.50
+skin_color = Color(0.97, 0.82, 0.74, 1)
+iris_color = Color(0.42, 0.34, 0.50, 1)
+eye_shape = 0
+brow_color = Color(0.62, 0.58, 0.56, 1)
+outfit = Dictionary[StringName, Color]({
+&"blouse_collar": Color(0.95, 0.92, 0.86, 1),
+&"cardigan": Color(0.74, 0.42, 0.50, 1),
+&"glasses_round": Color(0.62, 0.22, 0.34, 1),
+&"hair_bun": Color(0.80, 0.78, 0.78, 1),
+&"shoes_loafer": Color(0.36, 0.22, 0.20, 1),
+&"skirt_midi": Color(0.40, 0.34, 0.46, 1)
+})
+patterns = Dictionary[StringName, ExtResource("1_pattern")]({
+&"cardigan": ExtResource("p0")
+})
+size = 0.98
+shop = "wool_shop"

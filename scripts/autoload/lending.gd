@@ -369,6 +369,7 @@ func _count(key: String, amount: int = 1) -> void:
 	if int(today.get("day", 0)) != GameClock.day:
 		today = _empty_day(GameClock.day)
 	today[key] = int(today.get(key, 0)) + amount
+	Story.count(key, amount)  # die Geschichte wartet manchmal auf verliehene Bücher
 	stats_changed.emit()
 
 

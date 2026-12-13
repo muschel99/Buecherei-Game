@@ -99,6 +99,12 @@ func _ready() -> void:
 			print("%s: %s" % [set_name, ", ".join(ScreenshotViews.get_set(set_name).keys())])
 		get_tree().quit()
 		return
+	# --locked: Erweiterungen gesperrt wie in einem neuen Spiel, --works: dazu überall die Handwerker
+	if _args.has("locked") or _args.has("works"):
+		Expansions.start_new_game()
+		if _args.has("works"):
+			for data in Expansions.all():
+				Expansions._states[data.id] = Expansions.State.BUILDING
 	var main: Node = (load(String(_args.get("scene", MAIN_SCENE))) as PackedScene).instantiate()
 	if _args.has("indoor"):
 		_strip_outside(main)

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ExpansionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/expansion_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "garden"
+display_name = "Gasse und Garten"
+description = "Seit dem großen Sturm liegt der Torbogen in Trümmern. Dahinter wartet ein ganzer Garten – mit Bach, Brücke und einer Bank um den alten Baum. Ein Haufen Steine ist auch nur eine Mauer, die sich ausruht."
+benefits = "Der Garten mit Bach und Brücke
+Platz für Gartenmöbel
+Besuch von Spaziergängern, Katzen und Vögeln"
+measured = "Schutt: 214 Steine, 3 Balken, 1 Regenschirm"
+price = 250
+order = 20
+requires = "terrace"

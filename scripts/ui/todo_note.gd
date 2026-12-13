@@ -3,7 +3,8 @@ extends Control
 ## To-do-Zettel am rechten Rand (Wunsch der Entwicklerin: nach der Übergabe durch die Maklerin kleine Listen für die kleinen
 ## Schritte): ein kleiner, leicht schräger Papierzettel mit Washi-Tape, Überschrift in Handschrift, Kästchen und – wo es
 ## hilft – dem Tastensymbol. Erledigtes hakt sich von selbst ab (Häkchen wird gezeichnet, Text durchgestrichen); ist der Zettel
-## fertig, gleitet er nach rechts hinaus und der nächste herein (Tutorial.todo_changed). Inhalt: data/tutorial/todo.txt.
+## fertig, gleitet er nach rechts hinaus und der nächste herein (Tutorial.todo_changed). Inhalt: data/tutorial/todo.txt; danach
+## hängt dort der Merkzettel zur Geschichte (Story.note_list: worauf der nächste Besuch wartet).
 ## Ausblenden: Einstellung „interface/todo“; in Menüs und Gesprächen tritt er zurück – aber nicht am Theken-Tablet und im
 ## Gestaltungsmodus (Wunsch der Entwicklerin nach dem Test von 8b: „damit man die Todos lesen kann“): Dort liegt er obenauf
 ## (eigene Ebene über dem Tablet, HUD.TodoLayer), das Tablet rückt für ihn nach links (room_needed, CounterTablet).
@@ -23,6 +24,8 @@ const SLIDE := 360.0
 const EDGE := 26.0
 const GAP := 16.0
 const GROUP := &"todo_note"
+## Nummern der Merkzettel zur Geschichte beginnen hier (davor: Tutorial.list_index)
+const STORY_INDEX := 100
 
 var _paper: Paper
 var _title: Label
@@ -30,6 +33,7 @@ var _rows: VBoxContainer
 var _shown_index := -2
 var _checks: Dictionary = {}  # Kennung → Check
 var _tween: Tween
+var _story_text := ""
 var _quiet := 0.0  # 0 = voll sichtbar, 1 = zurückgetreten (Menü, Gespräch)
 
 
@@ -70,6 +74,7 @@ func _ready() -> void:
 	_paper.rotation_degrees = 1.4
 	_paper.visible = false
 	Tutorial.todo_changed.connect(_on_todo_changed)
+	Story.changed.connect(_on_todo_changed)
 	Settings.setting_changed.connect(_on_setting_changed)
 	_on_todo_changed.call_deferred()
 
@@ -110,8 +115,22 @@ func _on_todo_changed() -> void:
 	visible = bool(Settings.get_value("interface/todo"))
 	var list := Tutorial.current_list()
 	var index := Tutorial.list_index if not list.is_empty() else -1
+	if list.is_empty():
+		# Nach den ersten Schritten: der Merkzettel zur Geschichte (Story). Jeder Besuch hat eine eigene Nummer, damit ein neuer
+		# Zettel hereingleitet; ändern sich nur die Zeilen, wird er an Ort und Stelle neu beschrieben.
+		list = Story.note_list()
+		index = STORY_INDEX + Story.done.size() if not list.is_empty() else -1
 	if index != _shown_index:
+		_story_text = str(list)
 		_swap_to(list, index)
+		return
+	if index >= STORY_INDEX:
+		if str(list) != _story_text:
+			_story_text = str(list)
+			if _tween == null or not _tween.is_running():
+				_fill(list)
+			else:
+				_swap_to(list, index)
 		return
 	# derselbe Zettel: neu Erledigtes abhaken
 	for id: String in _checks:

@@ -444,10 +444,13 @@ var chore_water_hold: Vector2 = Vector2(1.4, 4.0)
 var passerby_prop_models: Dictionary = {"can": "res://assets/models/characters/props/watering_can.glb",
 	"broom": "res://assets/models/characters/props/broom.glb", "mug": "res://assets/models/characters/props/mug.glb",
 	"cup": "res://assets/models/characters/props/tea_cup.glb", "cake": "res://assets/models/characters/props/cake_plate.glb",
-	"book": "res://scenes/street_life/props/held_book.tscn", "card": "res://scenes/street_life/props/library_card.tscn"}
+	"book": "res://scenes/street_life/props/held_book.tscn", "card": "res://scenes/street_life/props/library_card.tscn",
+	"lantern": "res://scenes/street_life/props/hand_lantern.tscn"}
 ## Hand-Achsen: +y Finger, +z Handrücken (Handfläche -z), Daumen rechts -x: Kanne hängt unter der Hand, Tülle in Fingerrichtung.
 var passerby_prop_hold: Dictionary = {
 	"can": {"pos": Vector3(0.0, 0.07, -0.02), "basis": Basis(Vector3(0, 0, -1), Vector3(-1, 0, 0), Vector3(0, 1, 0)), "scale": 0.8},
+	# Laterne am Drahtbügel (Lichterfest): hängt in den Fingern, HandLantern hält sie senkrecht
+	"lantern": {"pos": Vector3(0.0, 0.075, -0.02), "basis": Basis.IDENTITY, "scale": 1.0},
 	# Becher/Tasse am Henkel (seit dem zweiten Nachtest der Überarbeitung): Henkel (+z des Modells) in den gekrümmten Fingern, zum
 	# Handgelenk hin; der Becher steht aufrecht (oben = Daumen, -x) jenseits der Finger. Vorher hing er neben der Faust.
 	"mug": {"pos": Vector3(0.045, 0.12, -0.02), "basis": Basis(Vector3(0, 0, 1), Vector3(-1, 0, 0), Vector3(0, -1, 0)), "scale": 1.0},
@@ -1987,6 +1990,27 @@ var story_walk_speed: float = 1.1
 var story_talk_distance: float = 3.2
 var story_player_start_distance: float = 2.6
 var story_goodbye_wait: float = 1.0
+## Besuche der Geschichte (Story, StoryVisits): so lange nach der letzten erfüllten Bedingung geht die Figur los (s), so lange
+## wartet sie in der Bücherei auf die Spielfigur (s, danach geht sie und kommt nach story_visit_retry noch einmal), und ab diesem
+## Abstand geht sie der Spielfigur im Laden nach (m). Texte und Bedingungen: data/story/chapters.txt
+var story_visit_delay: float = 4.0
+## Wie weit vor der Bücherei die Figuren ungesehen losgehen (m entlang der Straße, das nächste freie zuerst)
+var story_start_distances: Array[float] = [20.0, 27.0, 35.0]
+var story_visit_wait: float = 300.0
+var story_visit_retry: float = 40.0
+var story_visit_follow: float = 3.6
+## Lichterfest (StoryFestival): so weit stehen die Gäste um die Mitte des Platzes im Garten (m), so viele Laternen leuchten
+## wirklich (die anderen nur durch ihr Glas), bis zu dieser Stunde bleiben alle
+var festival_radius: float = 2.3
+var festival_lights: int = 5
+var festival_until_hour: float = 23.5
+var festival_lantern_scale: float = 0.8
+## Erweiterungen (Expansions, App „Lindemann & Co.“): so viele Nächte arbeiten die Handwerker. Preise: data/expansions/*.tres
+var expansion_build_nights: int = 1
+## So oft schaut ExpansionSites nach, ob eine fertige Baustelle gerade niemand sieht (dann wird umgebaut, Sekunden)
+var expansion_swap_check: float = 0.4
+## Altes Gerümpel vor der Bücherei, solange der Platz vor der Tür gesperrt ist: Mitte entlang der Hauswand (x)
+var terrace_junk_x: float = 1.2
 ## To-do-Zettel (Tutorial, nach der Übergabe): so lange bleibt ein fertiger Zettel hängen, bevor der nächste kommt (s)
 var todo_next_delay: float = 2.5
 ## So viele Bedienungen lang zeigt die Theken-Ansicht die kleine Anleitung „So bedienst du“ (DeskSteps)

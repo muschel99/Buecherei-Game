@@ -82,11 +82,19 @@ func _ready() -> void:
 	($GroundFloorRoom as Room).ensure_essentials()
 	# Startgeschenke (z. B. ein Rückgabekasten) kommen einmal ins Inventar
 	BookStock.give_start_gifts()
+	# Erweiterungen (Story): Was noch gesperrt ist, steht verschüttet oder vernagelt da
+	var sites := ExpansionSites.new()
+	sites.name = "ExpansionSites"
+	add_child(sites)
 	# Story-Anfang: Die Maklerin übergibt das Haus (neues Spiel; mittendrin gespeichert = beginnt von vorn)
 	if not Tutorial.intro_done:
 		var story := StoryIntro.new()
 		story.name = "StoryIntro"
 		add_child(story)
+	# Die Besuche der Geschichte „Das Buch der Torgasse“ (Story)
+	var story_visits := StoryVisits.new()
+	story_visits.name = "StoryVisits"
+	add_child(story_visits)
 	# Hauptmenü (nur beim echten Start über den Ladebildschirm – Prüfwerkzeuge laden die Szene ohne)
 	if TitleScreen.show_on_start:
 		TitleScreen.show_on_start = false

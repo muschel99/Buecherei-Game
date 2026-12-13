@@ -53,6 +53,12 @@ func _ready() -> void:
 	GameConfig.smooth_motion = false
 	if _args.has("no_animals"):
 		GameConfig.animals_enabled = false
+	# --locked: Erweiterungen gesperrt wie in einem neuen Spiel, --works: dazu überall die Handwerker
+	if _args.has("locked") or _args.has("works"):
+		Expansions.start_new_game()
+		if _args.has("works"):
+			for data in Expansions.all():
+				Expansions._states[data.id] = Expansions.State.BUILDING
 	_main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child(_main)
 	_player = _main.get_node("Player")

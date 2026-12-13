@@ -290,9 +290,25 @@ func _points(list: Array, dz: float = 0.0) -> PackedVector2Array:
 	return result
 
 
+## Story: Bretter im Durchgang (ExpansionSites)
+var passage_boarded := false
+
+
+## Mitte des Durchgangs auf Brusthöhe (Welt; die Geschichte zeigt darauf).
+func passage_center() -> Vector3:
+	return to_global(Vector3(_pass_x, 1.2, LIBRARY_BACK_Z))
+
+
+func set_passage_boarded(on: bool) -> void:
+	passage_boarded = on
+	_shader_cuts()
+
+
 ## Fassaden-Haut im Bogen nicht zeichnen; Zimmerpflanzen im Wintergarten färben sich im Herbst nicht.
 func _shader_cuts() -> void:
-	var cut_a := to_global(Vector3(_pass_x - _pass_half, 0.002, -WALL - 0.05))
+	# (vernagelt: nur die Ziegelhaut ausschneiden, nicht die Bretter davor im Bogen)
+	var from := -0.06 if passage_boarded else -WALL - 0.05
+	var cut_a := to_global(Vector3(_pass_x - _pass_half, 0.002, from))
 	var cut_b := to_global(Vector3(_pass_x + _pass_half, _spring + _rise, float(info.skin) + 0.015))
 	RenderingServer.global_shader_parameter_set(&"library_cut2_min", cut_a.min(cut_b))
 	RenderingServer.global_shader_parameter_set(&"library_cut2_max", cut_a.max(cut_b))

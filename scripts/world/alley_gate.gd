@@ -119,6 +119,21 @@ func _build_walls() -> void:
 		body.add_child(shape)
 
 
+## Story: Der Torbogen liegt noch in Trümmern (ExpansionSites stellt die Sperre dorthin) – das Tor ist nicht da.
+var blocked := false
+
+
+func set_blocked(on: bool) -> void:
+	blocked = on
+	visible = not on
+	_interactable.is_enabled = not on
+	_interactable.prompt_text = "" if on else ("Schließen" if _open else "Öffnen")
+	for body: Node in [get_node_or_null("Walls"), _interactable] + _leaf_bodies:
+		if body:
+			for shape: CollisionShape3D in body.find_children("*", "CollisionShape3D", true, false):
+				shape.set_deferred("disabled", on)
+
+
 func is_open() -> bool:
 	return _open
 
@@ -142,6 +157,8 @@ func _physics_process(delta: float) -> void:
 
 ## Ein Schritt: Flügel weiterschwingen; ist das Tor zu, für alle aufgehen, die hindurchwollen, und danach wieder zu.
 func step(delta: float) -> void:
+	if blocked:
+		return
 	_time += delta
 	var target := 1.0 if _open else 0.0
 	if _amount != target:

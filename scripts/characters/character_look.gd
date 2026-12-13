@@ -28,6 +28,11 @@ const FOLDER := "res://data/characters/"
 ## Laden, in dem sie arbeitet (Teil des Modell-Pfads, z. B. "flower_shop"); leer = keiner
 @export var shop := ""
 
+## Ist die Figur eine Frau (Grundfiguren 0–2)?
+func is_female() -> bool:
+	return int(figure) < 3
+
+
 static var _looks: Array[CharacterLook] = []
 static var _loaded := false
 

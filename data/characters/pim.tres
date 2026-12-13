@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="CharacterLook" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/character_look.gd" id="1_look"]
+
+[resource]
+script = ExtResource("1_look")
+id = &"pim"
+display_name = "Pim"
+figure = 0
+body_shape = -0.20
+skin_color = Color(0.80, 0.58, 0.42, 1)
+iris_color = Color(0.40, 0.26, 0.14, 1)
+eye_shape = 2
+brow_color = Color(0.30, 0.14, 0.07, 1)
+outfit = Dictionary[StringName, Color]({
+&"hair_pigtails": Color(0.78, 0.36, 0.14, 1),
+&"scarf": Color(0.86, 0.42, 0.34, 1),
+&"shoes_mary_jane": Color(0.72, 0.22, 0.18, 1),
+&"skirt_pleated": Color(0.22, 0.46, 0.48, 1),
+&"sweater": Color(0.96, 0.76, 0.28, 1)
+})
+size = 0.96
+shop = ""

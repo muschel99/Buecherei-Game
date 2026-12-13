@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ClothingData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/clothing_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"glasses_round"
+display_name = "Runde Brille"
+slot = 6
+model_path = "res://assets/models/characters/chibi/clothes/glasses_round.glb"
+keep_detail = false

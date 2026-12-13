@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/street_life/hand_lantern.gd" id="1_root"]
+[ext_resource type="Script" path="res://scripts/objects/light_source.gd" id="2_light"]
+[ext_resource type="PackedScene" path="res://assets/models/furniture/out_storm_lantern.glb" id="3_model"]
+
+[node name="HandLantern" type="Node3D"]
+script = ExtResource("1_root")
+
+[node name="Lantern" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.347, 0)
+script = ExtResource("2_light")
+kind = 1
+shadow_importance = 0
+
+[node name="Model" parent="Lantern" instance=ExtResource("3_model")]
+
+[node name="Light" type="OmniLight3D" parent="Lantern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.16, 0)
+light_color = Color(1, 0.74, 0.46, 1)
+light_energy = 0.6
+light_size = 0.0
+omni_range = 3.2

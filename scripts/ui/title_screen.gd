@@ -439,6 +439,8 @@ class ScreenFade extends CanvasLayer:
 		SaveManager.saving_enabled = true
 		SaveManager.delete_save()
 		SaveManager.reset_to_start()
+		Expansions.start_new_game()  # alle Erweiterungen gesperrt (Story)
+		Story.start_new_game()  # „Das Buch der Torgasse“ beginnt
 		Tutorial.start_new_game()  # die Maklerin übergibt das Haus (StoryIntro)
 		GameClock.running = true
 		TitleScreen.show_on_start = false

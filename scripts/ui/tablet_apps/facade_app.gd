@@ -282,7 +282,7 @@ func _pages() -> Array:
 
 
 func _page_available(page: Dictionary) -> bool:
-	return page.id != "conservatory" or _has_conservatory
+	return page.id != "conservatory" or (_has_conservatory and Expansions.is_done("conservatory"))
 
 
 func _build_tabs() -> void:

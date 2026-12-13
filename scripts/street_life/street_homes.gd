@@ -825,6 +825,54 @@ func _leave_street(vendor: Passerby) -> void:
 	life._walkers.erase(vendor)
 
 
+## Ein Ladenbesitzer besucht die Bücherei (Story): Solange steht er nicht auch noch hinter seiner Theke. true = es kann losgehen
+## (er ist weg oder arbeitet dort nicht); false = man sieht ihn gerade im Laden oder auf der Straße – später noch einmal fragen.
+## Schaut man länger hin (LEND_PATIENCE Fragen), macht er sich ganz normal auf den Weg aus dem Laden und die Straße entlang.
+const LEND_PATIENCE := 6
+
+func lend_vendor(who: String) -> bool:
+	for shop in shops:
+		var vendor: Passerby = shop.get("vendor")
+		if vendor == null or vendor.custom_name != who:
+			continue
+		match String(vendor.resident.state):
+			"away", "visiting":
+				pass
+			"work":
+				if shop.at_counter != null:
+					return false
+				if life.player_pos().distance_to(vendor.pos) < 7.0 or life.is_visible_spot(vendor.pos):
+					shop.lend_asked = int(shop.get("lend_asked", 0)) + 1
+					if int(shop.lend_asked) > LEND_PATIENCE and not (shop.door as HouseDoor).is_in_use() \
+							and not life.door_blocked(shop.front):
+						shop.lend_asked = 0
+						_vendor_leave(shop, vendor)
+					return false
+				shop.lend_asked = 0
+				vendor.set_active(false)
+				indoor.erase(vendor)
+			_:
+				return false  # unterwegs: erst ankommen lassen
+		vendor.resident.state = "visiting"
+	return true
+
+
+## Der Besuch ist vorbei: ungesehen zurück hinter die Theke (nach Ladenschluss nach Hause). false = gerade sieht man hin.
+func return_vendor(who: String) -> bool:
+	for shop in shops:
+		var vendor: Passerby = shop.get("vendor")
+		if vendor == null or vendor.custom_name != who or String(vendor.resident.state) != "visiting":
+			continue
+		if not shops_open():
+			vendor.resident.state = "away"
+			continue
+		var spot: Vector2 = (shop.vendor_spot as Dictionary).pos
+		if life.is_visible_spot(spot) or life.player_pos().distance_to(spot) < 7.0:
+			return false
+		_vendor_at_work(shop, vendor)
+	return true
+
+
 func _figure_seen(walker: Passerby) -> bool:
 	var camera := life.get_viewport().get_camera_3d()
 	if camera == null:
@@ -956,6 +1004,9 @@ func pick_shop(s0: float, end_s: float, dir: int, start_side: int, cross_s: floa
 	for shop in shops:
 		var along := (float(shop.s) - s0) * dir
 		if along < 2.5 or along > (end_s - s0) * dir - 2.5:
+			continue
+		# Wer gerade die Bücherei besucht (Story), steht nicht hinter der Theke
+		if shop.get("vendor") and String((shop.vendor as Passerby).resident.get("state", "")) == "visiting":
 			continue
 		var side_there := start_side
 		if not is_nan(cross_s) and (float(shop.s) - cross_s) * dir > 0.0:

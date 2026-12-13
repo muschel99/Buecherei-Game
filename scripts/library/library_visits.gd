@@ -98,12 +98,18 @@ func setup(street_life: StreetLife, seed_value: int = -1) -> void:
 		add_child(garden_link)
 	garden = get_tree().get_first_node_in_group(GardenArea.GROUP) as GardenArea
 	room.layout_changed.connect(func() -> void: _grid_dirty = true)
+	Expansions.changed.connect(_on_expansion_changed)
 	add_to_group(GROUP)
 	_floor = life.to_local(room.global_position).y
 
 
 func is_ready() -> bool:
 	return room != null and door_link != null
+
+
+## Der Glasanbau ist fertig (Story): Gäste gehen jetzt auch dort.
+func _on_expansion_changed(_id: String) -> void:
+	_grid_dirty = true
 
 
 func step(delta: float) -> void:
@@ -835,6 +841,8 @@ func _garden_door_points() -> Dictionary:
 func _garden_read_actions(walker: Passerby) -> Array:
 	if garden_link == null or garden == null or not garden.nav_ready():
 		return []
+	if not (Expansions.is_done("garden") and Expansions.is_done("conservatory")):
+		return []
 	var p := _garden_door_points()
 	var outside_g := _garden2(p.outside)
 	var seats := garden.garden_seats()
@@ -980,6 +988,10 @@ func _clear_line(a: Vector2i, b: Vector2i) -> bool:
 
 
 ## Nächster freier Punkt (Welt) bei p im Laden.
+func free_spot(p: Vector3) -> Vector3:
+	return _nearest_free(p)
+
+
 func _nearest_free(p: Vector3) -> Vector3:
 	_ensure_grid()
 	var cell := _nearest_cell(_cell_of(_to2(p)))

@@ -7,7 +7,9 @@ extends Resource
 
 ## Wo am Körper (eine Figur trägt je Platz höchstens ein Stück). Neue Plätze immer hinten anhängen (die Zahlen stehen in
 ## den Datenblättern). JACKET (seit Schritt 4e): Strick und Jacken über dem Oberteil (Strickjacke).
-enum Slot { HAIR, TOP, BOTTOM, SHOES, HAT, JACKET }
+## FACE, BEARD, NECK (seit der Story): Brille, Bart, Schal oder Maßband – Erkennungszeichen der Hauptfiguren (data/characters),
+## Passanten tragen sie nicht.
+enum Slot { HAIR, TOP, BOTTOM, SHOES, HAT, JACKET, FACE, BEARD, NECK }
 ## Was unter dem Stück auf die Beine gemalt wird (Haut-Shader, "lower_cloth_color"):
 ## NONE = nichts Besonderes, SHORTS = Unterhose in der Farbe des Stücks (unter dem Rock wie ein Hosenrock),
 ## LONG = ganze Beine in der Farbe des Stücks (lange Hose: so drückt nirgends Haut durch den Stoff).

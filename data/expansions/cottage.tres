@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ExpansionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/expansion_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "cottage"
+display_name = "Das Holzhäuschen"
+description = "Drei Fenster, eine Veranda, ein Dach, das nur ein kleines bisschen schief ist. Hier hat Herr Quast vierzig Jahre lang geschlafen – und besser als in jedem Hotel, sagt er."
+benefits = "Ein eigenes Zuhause mit Bett und Veranda
+Möbel, Wände und Boden nach Wunsch"
+measured = "5,80 m × 4,40 m, Dachneigung: gemütlich"
+price = 350
+order = 40
+requires = "garden"

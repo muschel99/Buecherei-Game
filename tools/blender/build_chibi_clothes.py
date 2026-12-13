@@ -29,6 +29,7 @@ import numpy as np  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
 import build_chibi as B  # noqa: E402
+import chibi_accessories as X  # noqa: E402
 import character_lib as C  # noqa: E402
 import chibi_garments as G  # noqa: E402
 import chibi_hair as H  # noqa: E402
@@ -124,7 +125,7 @@ def build_garments(octx, arm, gender, wanted):
     # Frisuren aus Strähnen; die unter dem Hut werden auch für ihn gebaut (er passt sich an sie an)
     hairs = {}
     for pid, (build, cap_shape) in STRAND_HAIRS[gender].items():
-        if not (want(pid) or (pid in HAT_HAIRS and want("hat_sun"))):
+        if not (want(pid) or (pid in HAT_HAIRS and want("hat_sun")) or any(want(h) and pid in X.HATS[h][1] for h in X.HATS)):
             continue
         obj = strand_hair(octx, arm, pid, build, **cap_shape)
         hairs[pid] = obj
@@ -134,6 +135,19 @@ def build_garments(octx, arm, gender, wanted):
         points = [B.coords(hairs[h]) for h in HAT_HAIRS if h in hairs]
         data = G.hat(octx, points)
         out.append(B.piece_object("Hat_sun", data, arm, names, B.principled("cloth_hat_sun", G.PREVIEW["hat_sun"], rough=0.8)))
+    # Erkennungszeichen der Hauptfiguren (seit der Story, chibi_accessories)
+    for pid, (only, build) in X.PIECES.items():
+        if (only and only != gender) or not want(pid):
+            continue
+        out.append(B.piece_object("Cloth_" + pid, build(octx), arm, names, B.principled("cloth_" + pid, X.PREVIEW[pid], rough=0.8)))
+    for pid, (build, below) in X.HATS.items():
+        if not want(pid):
+            continue
+        points = [B.coords(hairs[h]) for h in below if h in hairs]
+        if not points:      # keine passende Frisur für diese Figuren (Schiffermütze: nur Männer)
+            continue
+        out.append(B.piece_object("Hat_" + pid[len("hat_"):], build(octx, points), arm, names,
+                                  B.principled("cloth_" + pid, X.PREVIEW[pid], rough=0.8)))
     return out
 
 

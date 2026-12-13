@@ -92,7 +92,18 @@ func in_swing(point: Vector3) -> bool:
 
 
 func _on_interacted(_who: Node) -> void:
-	set_open(not is_open)
+	if not locked:
+		set_open(not is_open)
+
+
+## Zugenagelt (Story: der Glasanbau, bevor er hergerichtet ist) – E tut nichts und steht auch nicht da.
+var locked := false
+
+
+func set_locked(on: bool) -> void:
+	locked = on
+	_interactable.is_enabled = not on
+	_update_prompt()
 
 
 func set_open(open: bool) -> void:
@@ -111,4 +122,4 @@ func set_open(open: bool) -> void:
 
 
 func _update_prompt() -> void:
-	_interactable.prompt_text = "Schließen" if is_open else "Öffnen"
+	_interactable.prompt_text = "" if locked else ("Schließen" if is_open else "Öffnen")

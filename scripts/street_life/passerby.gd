@@ -154,6 +154,8 @@ var reader_id := ""
 ## dann redet man nicht von selbst mit ihr (die Geschichte startet die Gespräche)
 var custom_name := ""
 var scripted := false
+## Sätze, die eine Figur aus der Geschichte auf Wunsch erzählt (E „Reden“, Gäste beim Lichterfest): [{"text"}]; leer = kein Reden
+var story_lines: Array = []
 ## Zufallszahl, aus der das Aussehen stammt (LibraryVisits merkt sie sich mit dem Ausweis)
 var look_seed := 0
 var _talk_interactable: Interactable
@@ -233,7 +235,7 @@ func _add_talk_interactable() -> void:
 			return
 		if who is Node3D:
 			# Gäste in der Bücherei mit Wunsch erzählen davon (LibraryVisits.wish_steps), sonst das übliche Gespräch
-			var steps: Array = life.library.wish_steps(self) if life and life.library else []
+			var steps: Array = life.library.wish_steps(self) if life and life.library and not scripted else story_lines.duplicate()
 			Conversation.begin(self, who as Node3D, steps))
 	# Linksklick mit einem Buch auf einen Gast mit angenommenem Wunsch: das Buch geben (seit Etappe 8)
 	_talk_interactable.place_requested.connect(func(_who: Node) -> void:
@@ -241,8 +243,10 @@ func _add_talk_interactable() -> void:
 			life.library.give_book(self))
 
 
-## Kann man gerade mit ihr reden? Nicht auf der Fahrbahn, nicht an Türen, nicht beim Plaudern mit anderen.
+## Kann man gerade mit ihr reden (story_lines: Gäste beim Lichterfest)? Nicht auf der Fahrbahn, nicht an Türen, nicht beim Plaudern mit anderen.
 func can_talk() -> bool:
+	if scripted and not story_lines.is_empty():
+		return active and not talking and get_action_type() == "wait" and Conversation.current == null
 	if not active or talking or chat != null or on_road or body_on_road() or ignore_agent != null or scripted:
 		return false
 	return get_action_type() in ["walk", "stand", "wait", "sit"]
@@ -1307,6 +1311,11 @@ func give_bag(on: bool, model_path: String = "") -> void:
 func set_prop(kind: StringName) -> void:
 	if _model and _model.has_method("set_prop"):
 		_model.call("set_prop", kind)
+
+
+## Das Modell in der Hand (null = nichts).
+func get_prop_node() -> Node3D:
+	return _model.call("get_prop_node") if _model and _model.has_method("get_prop_node") else null
 
 
 ## Trägt die Figur eine Einkaufstasche? (die Hand ist dann belegt)

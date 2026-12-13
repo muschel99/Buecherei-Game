@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ExpansionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/expansion_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "conservatory"
+display_name = "Der Glasanbau"
+description = "Dreiundsechzig Scheiben, neun davon haben einen Sprung, alle sind blind vor Staub. Aber das Gerüst ist kerzengerade. Gutes Holz vergisst nicht, wie es stehen soll."
+benefits = "Ein großer, heller Raum zum Einrichten
+Eine Tür direkt in den Garten
+Gäste lesen dort und im Garten"
+measured = "8,68 m × 5,00 m, 63 Scheiben"
+price = 450
+order = 30
+requires = "garden"

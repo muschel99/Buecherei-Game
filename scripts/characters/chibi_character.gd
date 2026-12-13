@@ -253,6 +253,9 @@ var _slot_colors := {
 	ClothingData.Slot.SHOES: Color(0.38, 0.25, 0.16),
 	ClothingData.Slot.HAT: Color(0.80, 0.45, 0.20),
 	ClothingData.Slot.JACKET: Color(0.66, 0.47, 0.32),
+	ClothingData.Slot.FACE: Color(0.35, 0.22, 0.12),
+	ClothingData.Slot.BEARD: Color(0.92, 0.90, 0.86),
+	ClothingData.Slot.NECK: Color(0.72, 0.30, 0.22),
 }
 ## Getragene Kleidungsstücke und Frisur: Knotenname ("Cloth_tshirt", "Hair_bob" …) → MeshInstance3D
 var _pieces := {}

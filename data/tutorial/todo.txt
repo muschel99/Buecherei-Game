@@ -45,4 +45,4 @@ guest_served | Ausweis, Bücher und Tüte nacheinander anklicken | book_place
 == Ankommen in der Straße
 talked | Mit jemandem plaudern | interact
 sat_down | Im Sessel ein Weilchen sitzen | interact
-slept | Abends im Holzhäuschen schlafen gehen
+slept | Abends ins Bett im Hinterzimmer gehen

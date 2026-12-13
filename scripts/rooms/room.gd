@@ -499,14 +499,14 @@ func add_hang_walls(walls: Array[Node]) -> void:
 
 ## Fläche, auf der Besucher im Laden gehen (Raster der Wege): der Laden und der Glasanbau (ohne Hinterzimmer).
 func visitor_area() -> Rect2:
-	return build_area.merge(conservatory.bounds()) if conservatory else build_area
+	return build_area.merge(conservatory.bounds()) if _conservatory_open() else build_area
 
 
 ## Dürfen Besucher hier gehen? Fläche zum Einrichten (ohne Hinterzimmer – das prüft LibraryVisits) oder ein Durchgang.
 func is_walkable(world_position: Vector3) -> bool:
 	if is_inside_build_area(world_position):
 		return true
-	if conservatory:
+	if _conservatory_open():
 		var local := to_local(world_position)
 		return conservatory.passage_rect().has_point(Vector2(local.x, local.z))
 	return false
@@ -519,8 +519,10 @@ func floor_offset(world_position: Vector3) -> float:
 
 func is_inside_build_area(world_position: Vector3) -> bool:
 	var local := to_local(world_position)
-	if conservatory and conservatory.has_build_point(Vector2(local.x, local.z)):
+	if _conservatory_open() and conservatory.has_build_point(Vector2(local.x, local.z)):
 		return true
+	if outdoor and not is_outdoor_place_open(world_position):
+		return false
 	for extra in extra_build_areas:
 		if extra.has_point(Vector2(local.x, local.z)):
 			return true
@@ -536,6 +538,20 @@ func is_inside_build_area(world_position: Vector3) -> bool:
 	return along_x + along_z >= _corner_cut
 
 
+## Ist der Glasanbau da und schon hergerichtet (Story, Expansions)?
+func _conservatory_open() -> bool:
+	return conservatory != null and Expansions.is_done("conservatory")
+
+
+## Draußen: Gehört diese Stelle schon zur Bücherei (Story, Expansions)? Garten, Veranda des Häuschens, Platz vor der Tür.
+func is_outdoor_place_open(world_position: Vector3) -> bool:
+	if in_build_frame(world_position):
+		return Expansions.is_done("cottage")
+	if garden and garden.on_lawn(world_position):
+		return Expansions.is_done("garden")
+	return Expansions.is_done("terrace")
+
+
 ## Liegt der Punkt auf einer der gedrehten Flächen (extra_build_frames, z. B. der Veranda des Holzhäuschens)?
 func in_build_frame(world_position: Vector3) -> bool:
 	var local := to_local(world_position)
@@ -548,6 +564,8 @@ func in_build_frame(world_position: Vector3) -> bool:
 
 ## Warum hier nichts stehen darf (der Punkt liegt außerhalb der Fläche): im Garten ein genauer Grund (Weg, Bach, Beet …).
 func build_refusal(world_position: Vector3) -> String:
+	if outdoor and not is_outdoor_place_open(world_position):
+		return "Dieser Platz gehört noch nicht zur Bücherei."
 	var reason := garden.refusal(world_position) if garden else ""
 	if not reason.is_empty():
 		return reason

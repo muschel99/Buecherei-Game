@@ -376,7 +376,7 @@ func _spawn() -> void:
 ## Eine Katze kommt hinten aus der Gasse (wo auch Passanten erscheinen: außer Sicht und weit weg von der Spielfigur), läuft
 ## durch die Gasse auf den Platz und macht dann ihren Besuch wie sonst. false = geht gerade nicht.
 func _spawn_from_alley() -> bool:
-	if _garden.is_empty():
+	if _garden.is_empty() or not Expansions.is_done("garden"):
 		return false
 	var alley := StreetPaths.library_alley_points()
 	if street.is_visible_spot(alley[0], 0.4, 0.3) or street.player_pos().distance_to(alley[0]) < GameConfig.passerby_spawn_player_distance:
@@ -839,7 +839,7 @@ func _visit(side: int, s0: float, exit: Dictionary, stops: bool = true) -> Array
 				var forward := (float(w.s_b) - float(w.s_a)) * dir > 0.0
 				plan.append({"kind": "wall", "s": w.s_a if forward else w.s_b, "s_end": w.s_b if forward else w.s_a,
 					"side": w.side, "wall": w, "from_a": forward})
-		if not _garden.is_empty():
+		if not _garden.is_empty() and Expansions.is_done("garden"):
 			# Abstecher in den Gartenhof der Baumgasse (öfter, wenn dort Vögel picken)
 			var birds_there := street.birds != null and street.birds.court_birds() > 0
 			var chance := GameConfig.cat_garden_birds_chance if birds_there else GameConfig.cat_garden_chance
@@ -1433,6 +1433,9 @@ func in_alley(point: Vector3) -> bool:
 ## (nicht in den Beeten), nie auf der Rundbank um den Baum.
 func _alley_walkable(p: Vector2) -> bool:
 	if p.distance_to(_garden.tree) < 1.15:
+		return false
+	# der Garten ist noch verschüttet (Story): nicht bis an die Trümmer heran
+	if p.y > StreetLayout.alley_gate_origin().z - 1.8 and not Expansions.is_done("garden"):
 		return false
 	# an der Bücherei-Wand steht vielleicht Deko (Streifen in der Gasse) – Katzen laufen daneben
 	var lane := p.x >= float(_garden.fx) + 0.25 and p.x <= float(_garden.lx) - 0.25 - GameConfig.outdoor_alley_strip.size.x \

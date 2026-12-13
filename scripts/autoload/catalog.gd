@@ -153,10 +153,16 @@ func get_all_surfaces() -> Array[SurfaceData]:
 func get_furniture_in_category(category: FurnitureData.Category) -> Array[FurnitureData]:
 	var result: Array[FurnitureData] = []
 	for data: FurnitureData in _furniture.values():
-		if data.is_unlocked and data.category == category:
+		if is_furniture_available(data) and data.category == category:
 			result.append(data)
 	result.sort_custom(_sort_by_price_then_name)
 	return result
+
+
+## Kann man dieses Möbel gerade kaufen? Freigeschaltet im Datenblatt – und Draußen-Sachen erst, wenn es draußen einen Platz dafür
+## gibt (Expansions, seit der Story).
+func is_furniture_available(data: FurnitureData) -> bool:
+	return data.is_unlocked and (not data.is_outdoor() or Expansions.outdoor_open())
 
 
 ## Alle freigeschalteten Wandfarben bzw. Böden.

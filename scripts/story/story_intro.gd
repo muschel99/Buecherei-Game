@@ -11,6 +11,8 @@ extends Node
 ## sobald man nah genug bei ihr ist (story_talk_distance, freie Sicht). main.gd legt den Knoten an, solange
 ## Tutorial.intro_done false ist; ist der Spielstand mittendrin gespeichert, beginnt die Geschichte beim nächsten Mal von vorn.
 
+## Die Maklerin (data/characters/)
+const AGENT := "lindemann"
 const TEXT_PATH := "res://data/story/intro.txt"
 const STATIONS := ["start", "theke", "einrichtung", "hinterzimmer", "eingang"]
 ## Erst so lange nach der Ankunft reden (umdrehen, ankommen); an der ersten Station länger (Bild blendet noch auf)
@@ -112,13 +114,17 @@ func _try_setup() -> void:
 		GameConfig.story_agent_name)
 	if _agent == null:
 		return  # gerade keine Figur frei – gleich noch einmal
+	# festes Aussehen der Maklerin (data/characters/lindemann.tres, seit der Story – sie kommt später wieder)
+	var look := Story.look_of(AGENT)
+	if look:
+		_agent.apply_look(look)
 	Lending.hold_visitors = true  # keine Gäste, solange die Maklerin da ist
 	# Spielfigur draußen vor die Treppe, Blick zur Maklerin und zum Haus
 	var spot := _life.to_global(Vector3(player_spot.x, 0.0, player_spot.y))
 	_player.global_position = spot + Vector3.UP * 0.02
 	_player.velocity = Vector3.ZERO
-	var look := _life.to_global(Vector3(agent_start.x, 0.0, agent_start.y)) - spot
-	_player.rotation.y = atan2(-look.x, -look.z)
+	var view := _life.to_global(Vector3(agent_start.x, 0.0, agent_start.y)) - spot
+	_player.rotation.y = atan2(-view.x, -view.z)
 	_player.head.rotation.x = deg_to_rad(4.0)
 
 
@@ -196,23 +202,11 @@ func _goodbye_pause(walker: Passerby) -> Array:
 # --- Gespräche ---
 
 func _player_near() -> bool:
-	var eye := _agent.talk_focus()
-	var head := _player.camera.global_position
-	if head.distance_to(eye) > GameConfig.story_talk_distance:
-		return false
-	# freie Sicht (nicht durch eine Wand oder die geschlossene Tür hindurch)
-	var query := PhysicsRayQueryParameters3D.create(head, eye, 1)
-	return _player.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+	return StoryPlaces.can_meet(_agent, _player, GameConfig.story_talk_distance)
 
 
 func _begin_talk(index: int) -> void:
-	var steps: Array = []
-	for line: Dictionary in _lines.get(STATIONS[index], []):
-		var step := {"text": line.text}
-		var focus: Variant = _focus_point(String(line.look))
-		if focus != null:
-			step.focus = focus
-		steps.append(step)
+	var steps := StoryPlaces.talk_steps(_room, _lines.get(STATIONS[index], []))
 	if steps.is_empty():
 		_done[index] = true
 		return
@@ -224,16 +218,9 @@ func _begin_talk(index: int) -> void:
 	talk.ended.connect(_on_talk_ended.bind(index))
 
 
-## Bei Sätzen mit Blickpunkt dreht sie sich dorthin und zeigt darauf, sonst schaut sie die Spielfigur an.
 func _on_line(_index: int, step: Dictionary) -> void:
-	if _agent == null:
-		return
-	var target: Vector3 = step.focus if step.get("focus") is Vector3 else _player.global_position
-	var d := _life.to_local2(target) - _agent.pos
-	if d.length() > 0.05:
-		_agent.get_action()["face"] = d.normalized()
-	if step.get("focus") is Vector3 and _agent._model and _agent._model.has_method("play_clip"):
-		_agent._model.call("play_clip", &"point", 2.2)
+	if _agent:
+		StoryPlaces.gesture(_agent, _life, _player, step)
 
 
 func _on_talk_ended(_speaker: Node, index: int) -> void:
@@ -255,13 +242,13 @@ func _on_talk_ended(_speaker: Node, index: int) -> void:
 func _station_point(station: String) -> Variant:
 	match station:
 		"theke":
-			var counter := _counter()
+			var counter := StoryPlaces.counter_of(get_tree())
 			if counter == null:
 				return null
 			return counter.global_position + counter.global_basis.z * 0.95 + counter.global_basis.x * 0.55
 		"einrichtung":
-			var chair := _furniture("armchair_velvet")
-			var shelf := _furniture("deco_shelf_light")
+			var chair := StoryPlaces.furniture(_room, "armchair_velvet")
+			var shelf := StoryPlaces.furniture(_room, "deco_shelf_light")
 			var spots: Array[Vector3] = []
 			for item: Node3D in [chair, shelf]:
 				if item:
@@ -275,51 +262,6 @@ func _station_point(station: String) -> Variant:
 			return _room.to_global(BackRoom.door_frame().origin + Vector3(-1.3, 0.0, 0.0))
 		"eingang":
 			return _life.to_global(Vector3(_outside_spot.x, 0.0, _outside_spot.y))
-	return null
-
-
-## Worauf die Kamera bei einem Satz schaut (null = auf die Maklerin).
-func _focus_point(look: String) -> Variant:
-	match look:
-		"haus":
-			return _room.to_global(StreetLayout.door_center() + Vector3(0.0, 2.4, 0.0))
-		"theke":
-			var counter := _counter()
-			return counter.global_position + Vector3.UP * 0.85 if counter else null
-		"tablet":
-			var tablet := get_tree().get_first_node_in_group(ShopTablet.GROUP) as Node3D
-			return tablet.global_position + Vector3.UP * 0.15 if tablet else null
-		"kisten":
-			var counter := _counter()
-			return counter.global_position - counter.global_basis.z * 0.2 + Vector3.UP * 0.35 if counter else null
-		"sessel":
-			var chair := _furniture("armchair_velvet")
-			return chair.global_position + Vector3.UP * 0.55 if chair else null
-		"regal":
-			var shelf := _furniture("deco_shelf_light")
-			return shelf.global_position + Vector3.UP * 0.9 if shelf else null
-		"hintertuer":
-			return _room.to_global(BackRoom.door_frame().origin + Vector3(-0.05, 1.1, 0.0))
-		"rueckgabe":
-			# der Einwurf draußen an der Hauswand neben der Tür
-			var box := ReturnBox.find(get_tree())
-			var out := (_room.global_basis * StreetLayout.door_outward()).normalized()
-			return box.global_position + out * 0.25 + Vector3.UP * 0.95 if box else null
-		"schild":
-			var signs := _room.find_children("*", "OpenSign", true, false)
-			return (signs[0] as OpenSign).focus_point() if not signs.is_empty() else null
-	return null
-
-
-func _counter() -> Node3D:
-	return get_tree().get_first_node_in_group(Counter.GROUP) as Node3D
-
-
-## Ein Möbelstück im Laden nach seinem Datenblatt (das erste, das dasteht).
-func _furniture(id: String) -> Node3D:
-	for item: PlacedFurniture in _room.find_children("*", "PlacedFurniture", true, false):
-		if item.data and item.data.id == id:
-			return item
 	return null
 
 

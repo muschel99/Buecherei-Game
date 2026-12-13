@@ -1,0 +1,76 @@
+# Die Seiten im „Buch der Torgasse“ – man liest sie auf der Werkbank (E am Buch). Einfach hier ändern oder ergänzen.
+#
+# Aufbau:
+#   == kennung | Überschrift | von wem die Seite ist | bild
+#        bild: bank, gasse, garten, glashaus, glas, haeuschen, spiegel, laternen, feder, postkarte_meer, postkarte_tuch
+#        (gezeichnet in scripts/ui/torgasse_drawings.gd; Seiten mit „postkarte…“ sehen aus wie eine Postkarte)
+#   Text …   eine Zeile = ein Absatz
+#   {tage}, {buecher}, {gaeste}   werden durch die eigenen Zahlen ersetzt (für die letzte Seite)
+
+== platz | Der Platz vor der Tür | Violettas Seite | bank
+Im ersten Sommer stand vor der Tür eine grüne Bank. Ich hatte sie gestrichen, aber nicht gewartet, bis sie trocken war.
+So kam es, dass eine Woche lang die halbe Straße mit grünen Streifen auf der Hose herumlief. Daran erkannte man sich.
+„Ach, Sie lesen auch?“, sagten die Leute zueinander. Und setzten sich wieder.
+Ich habe sie nie neu gestrichen.
+
+== gasse | Der Weg neben dem Haus | Brunos Seite | gasse
+Manche Wege sind nur dazu da, dass man sie geht. Der neben dem Haus ist so einer.
+Zweiundzwanzig Schritte. Dann kommt ein Bogen aus Stein. Und wer darunter stehen bleibt, riecht zuerst das Brot von Bruno und dann, ganz plötzlich, Gras.
+Ich habe Leute gesehen, die wegen eines Buchs kamen und mit einem Gänseblümchen gingen.
+Es ist kein Umweg, wenn es dort schöner ist.
+
+== postkarte_1 | Postkarte vom Meer | Käpt’n Ole hat sie gebracht | postkarte_meer
+Liebe Nachbarin, lieber Nachbar,
+das Meer ist sehr groß und sehr laut und hat keine Leihfrist. Man gewöhnt sich daran.
+Die Möwen sind wie Stammgäste. Sie kommen jeden Tag, fragen nichts und lassen überall Krümel.
+Brennt bei Ihnen abends Licht im Fenster? Ole sagt ja. Er sagt, er sei „zufällig“ vorbeigekommen. Er kommt seit neun Jahren zufällig vorbei.
+Ihr H. Quast
+
+== garten | Der Garten hinter dem Bogen | Violettas zweite Seite | garten
+Ich habe den Garten nie angelegt. Ich habe ihn nur nicht gestört.
+Der Baum war schon da. Der Bach hat sich selbst eingeladen. Und die Bank haben wir rundherum gebaut, weil niemand sagen konnte, welche Seite die schönste ist.
+Abends nehme ich zwei Tassen mit hinaus.
+Es ist erstaunlich, wie oft die zweite gebraucht wird.
+
+== glashaus | Das Haus aus Licht | Professor Nebels Seite | glashaus
+Für die Zitronen, habe ich gesagt. Dabei war es für den Regen.
+Es gibt keinen besseren Platz zum Lesen als unter einem Dach, auf das es regnet und durch das man dabei zusehen kann.
+Balthasar kam immer erst, wenn es dunkel war. Wir haben vierhundertzwölf Sterne gezählt. Oder zweihundertsechs. Wir sind uns bis heute nicht einig.
+Wenn du das hier liest und das Glas ist wieder klar: Zähl noch einmal nach. Bitte.
+
+== woerter | Ein Wort für Pim | Pims Seite | glas
+Ein kleines Mädchen hat mich heute gefragt, wie es heißt, wenn man ein Buch zuklappt und noch gar nicht wieder da ist.
+Ich habe in allen Wörterbüchern nachgesehen. Es gibt kein Wort dafür.
+„Dann fehlt es“, hat sie gesagt. Und ist losgegangen, um es zu suchen.
+Ich habe ihr ein leeres Marmeladenglas mitgegeben. Man braucht ja etwas, um es hineinzutun.
+
+== haeuschen | Das schiefe Häuschen | Trudes Seite | haeuschen
+Das Dach ist schief, weil ich beim Bauen ein Buch in der Hand hatte.
+Es ist das beste Haus, in dem ich je geschlafen habe. Drei Schritte zum Bett, vier zum Ofen und einer bis zum Garten.
+Abends lese ich laut vor. Für mich allein klingt das albern. Aber im Wollladen gegenüber rückt jemand jeden Abend den Sessel ans Fenster.
+Also lese ich deutlich.
+
+== postkarte_2 | Das Tuch darf ab | Käpt’n Ole hat sie gebracht | postkarte_tuch
+Liebe Nachbarin, lieber Nachbar,
+jetzt, wo überall wieder Licht brennt, dürfen Sie das Tuch vom Spiegel nehmen.
+Es ist nichts Geheimnisvolles darunter. Nur Striche. Ich habe es darüber gehängt, weil ich nicht jeden Tag daran vorbeigehen und merken wollte, wie groß sie alle geworden sind.
+Falls Sie einen Bleistift haben: Es ist noch Platz.
+Ihr H. Quast
+
+== spiegel | Alle, die hier gewachsen sind | Frau Lindemanns Seite | spiegel
+Es fing damit an, dass ein kleines Mädchen wissen wollte, ob man vom Lesen größer wird.
+Wir haben es gemessen. Vor dem Buch und nach dem Buch. Es war ein dickes Buch. Sie ist einen ganzen Zentimeter gewachsen.
+Seitdem wollten es alle wissen. Ich habe nie jemandem verraten, dass zwischen den beiden Strichen ein halbes Jahr lag.
+Liebe Hilde, falls du das liest: Behalte es. Manche Bücher sind genau da, wo sie hingehören.
+
+== lichterfest | Das Lichterfest | Herrn Quasts Seite | laternen
+Einmal im Jahr tragen alle eine Laterne in den Garten. Niemand weiß mehr, wer damit angefangen hat.
+Erst ist da ein Licht, und man sieht nur sich selbst. Dann zwei. Dann so viele, dass man alle Gesichter erkennt.
+Mehr passiert eigentlich nicht.
+Es ist das schönste Fest, das ich kenne.
+
+== deine | Deine Seite | Diese Seite gehört dir | feder
+An Tag {tage} war der Garten voller Licht.
+Bis dahin gingen {buecher} Bücher über die Theke, und {gaeste} Gäste kamen durch die Tür. Manche wegen eines Buchs. Die meisten wegen mehr.
+Auf der Bank sitzt wieder jemand. Im Häuschen brennt Licht. Und die zweite Tasse steht bereit.
+Wie es weitergeht, steht noch nirgends.

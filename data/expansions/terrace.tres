@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ExpansionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/expansion_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "terrace"
+display_name = "Der Platz vor der Tür"
+description = "Vom Türpfosten bis zur Bordsteinkante gehört alles Ihnen. Ich habe nachgemessen. Zweimal. Es fehlt nur noch die Genehmigung – und die besorge ich."
+benefits = "Blumen, Bänke und Laternen draußen aufstellen
+Die Abteilung „Draußen“ bei Nest & Nook"
+measured = "4,20 m breit, 1 Stempel vom Amt"
+price = 80
+order = 10
+requires = ""

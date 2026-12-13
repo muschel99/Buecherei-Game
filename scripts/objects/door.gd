@@ -46,7 +46,18 @@ func _ready() -> void:
 
 
 func _on_interacted(_interactor: Node) -> void:
-	set_open(not is_open)
+	if not locked:
+		set_open(not is_open)
+
+
+## Zugenagelt (Story: das Holzhäuschen, bevor es hergerichtet ist) – E tut nichts und steht auch nicht da.
+var locked := false
+
+
+func set_locked(on: bool) -> void:
+	locked = on
+	_interactable.is_enabled = not on
+	_update_prompt()
 
 
 ## Liegt ein Punkt (Welt) im Schwenkbereich der Tür (Viertelkreis um das Scharnier auf der Seite, zu der sie
@@ -194,7 +205,7 @@ static func make_leaf_model(path: String, color: Color, weather: float = 0.0) ->
 
 
 func _update_prompt() -> void:
-	_interactable.prompt_text = "Schließen" if is_open else "Öffnen"
+	_interactable.prompt_text = "" if locked else ("Schließen" if is_open else "Öffnen")
 
 
 ## Alle Möbel, die bei geschlossener Tür am Türblatt hängen.

@@ -56,7 +56,7 @@ var config: Dictionary = DEFAULTS.duplicate()
 var draft: Dictionary = {}
 ## Von der Geschichte freigeschaltet: "kategorie/id" -> true (gespeichert).
 var unlocked_ids: Dictionary = {}
-## Testtaste F11: alles frei (nicht gespeichert).
+## Testtaste F11: alles frei (wird gespeichert, seit der Story).
 var unlock_all := false
 
 
@@ -94,10 +94,23 @@ func unlock(category: String, id: String) -> void:
 	SaveManager.request_save()
 
 
+## Belohnung der Geschichte: eine Option („door/arched“), eine ganze Kategorie („door/*“) oder alle, deren id so anfängt
+## („door/round_*“). Gibt zurück, wie viele davon neu sind.
+func unlock_group(pattern: String) -> int:
+	var category := pattern.get_slice("/", 0)
+	var count := 0
+	for option in Catalog.get_facade_options(category):
+		if not is_unlocked(option) and (category + "/" + option.id).match(pattern):
+			unlock(category, option.id)
+			count += 1
+	return count
+
+
 ## Testtaste F11: alles freischalten.
 func unlock_everything() -> void:
 	unlock_all = true
 	unlocks_changed.emit()
+	SaveManager.request_save()
 
 
 ## Eine neue Wahl übernehmen (App „Fassade“: Bauen). Unbekannte Schlüssel bleiben weg.
@@ -215,11 +228,13 @@ func clear_draft() -> void:
 # --- Speichern und Laden ---
 
 func get_save_data() -> Dictionary:
-	return {"version": SAVE_VERSION, "config": config.duplicate(), "draft": draft.duplicate(), "unlocked": unlocked_ids.keys()}
+	return {"version": SAVE_VERSION, "config": config.duplicate(), "draft": draft.duplicate(), "unlocked": unlocked_ids.keys(),
+		"unlock_all": unlock_all}
 
 
 func load_save_data(data: Dictionary) -> void:
 	unlocked_ids.clear()
+	unlock_all = bool(data.get("unlock_all", false))
 	for key in data.get("unlocked", []):
 		unlocked_ids[str(key)] = true
 	if int(data.get("version", 1)) < SAVE_VERSION:

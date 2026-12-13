@@ -250,6 +250,12 @@ func _on_layout_changed() -> void:
 	_furniture_dirty = true
 
 
+## Feste Hindernisse haben sich geändert (Sperren der Story, ExpansionSites): alles neu ausmessen.
+func rescan() -> void:
+	_nav_scanned = 0
+	_nav_dirty = true
+
+
 ## Ist das Wegenetz fertig ausgemessen? (Bis dahin geht niemand zu Plätzen im Garten.)
 func nav_ready() -> bool:
 	return _nav_size != Vector2i.ZERO and _nav_scanned >= _nav_size.x * _nav_size.y

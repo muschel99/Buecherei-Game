@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CharacterLook" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/character_look.gd" id="1_look"]
+[ext_resource type="Resource" path="res://data/patterns/tartan_green.tres" id="p0"]
+[ext_resource type="Script" path="res://scripts/characters/cloth_pattern.gd" id="1_pattern"]
+
+[resource]
+script = ExtResource("1_look")
+id = &"mabel"
+display_name = "Mabel Assam"
+figure = 2
+body_shape = 0.00
+skin_color = Color(0.50, 0.33, 0.22, 1)
+iris_color = Color(0.26, 0.15, 0.08, 1)
+eye_shape = 1
+brow_color = Color(0.10, 0.07, 0.06, 1)
+outfit = Dictionary[StringName, Color]({
+&"blouse_puff": Color(0.95, 0.90, 0.80, 1),
+&"hair_half_up": Color(0.11, 0.07, 0.06, 1),
+&"shoes_mary_jane": Color(0.24, 0.14, 0.10, 1),
+&"skirt_midi": Color(0.20, 0.36, 0.26, 1)
+})
+patterns = Dictionary[StringName, ExtResource("1_pattern")]({
+&"skirt_midi": ExtResource("p0")
+})
+size = 1.00
+shop = "tea_shop"

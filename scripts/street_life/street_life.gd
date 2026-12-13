@@ -972,6 +972,11 @@ func get_places() -> Array[Dictionary]:
 	return _places
 
 
+## Ein Punkt mitten auf dem bequemen Streifen des Gehwegs einer Seite (s = Stelle entlang der Straße).
+func lane_point(side: int, s: float, pref: float = 0.5) -> Vector2:
+	return _lane_point(side, s, pref)
+
+
 ## Würde der Passant an dieser Stelle jemandem zu nahe kommen (Spielfigur, andere Passanten,
 ## Kartons, Treppe)? Wegbewegen ist immer erlaubt – so kann sich nie jemand festlaufen.
 ## Abstand (Mitte zu Mitte), bis zu dem sich Besucher in der Bücherei aneinander vorbeidrücken (seit Testrunde 7b).
@@ -1404,6 +1409,7 @@ func _launch(plan: Dictionary) -> Passerby:
 	walker.set_prop(&"")  # z. B. Bücher aus der Bücherei vom letzten Weg
 	walker.custom_name = ""
 	walker.scripted = false
+	walker.story_lines = []
 	# Weg an der Bücherei vorbei: vielleicht ein Stammgast (seit Etappe 8; Aussehen wechselt nur hier, noch ungesehen)
 	var passes_library: bool = (plan.actions as Array).any(func(a: Dictionary) -> bool: return a.get("passing", "") == "library")
 	if library and passes_library:
@@ -1447,6 +1453,7 @@ func launch_scripted(start: Vector2, face: Vector2, actions: Array, start_floor:
 	walker.look_seed = seed
 	walker.custom_name = who
 	walker.scripted = true
+	walker.story_lines = []
 	walker.speed_pref = GameConfig.story_walk_speed
 	walker.comfort_pref = 0.5
 	walker.side = 1
@@ -1583,7 +1590,7 @@ func _plan_walker(start: Dictionary) -> Dictionary:
 
 	# Garten am Ende der Gasse neben der Bücherei: manchmal hinein und auf die Bank setzen
 	var garden_seat: SeatPoint = null
-	if (_garden_s - s0) * dir > 3.0 and (end_s - _garden_s) * dir > 3.0 \
+	if Expansions.is_done("garden") and (_garden_s - s0) * dir > 3.0 and (end_s - _garden_s) * dir > 3.0 \
 			and _rng.randf() < GameConfig.passerby_garden_chance and not seats_wet():
 		garden_seat = _free_seat()
 
@@ -1778,6 +1785,23 @@ func _garden_entry_z() -> float:
 
 func _garden_area() -> GardenArea:
 	return get_tree().get_first_node_in_group(GardenArea.GROUP) as GardenArea
+
+
+## Weg vom Gehweg der Bücherei durch die Gasse bis zu einem Punkt im Garten (Geschichte: Lichterfest); leer = keiner.
+func garden_walk(target: Vector2) -> Array[Dictionary]:
+	var garden := _garden_area()
+	if garden == null or not garden.nav_ready():
+		return []
+	var alley := StreetPaths.library_alley_points()
+	var inside := garden.find_path(Vector2(alley[1].x, _garden_entry_z()), target)
+	if inside.is_empty():
+		return []
+	var join_s := centerline.project(alley[2]).x
+	var points := PackedVector2Array([_free_lane_point(1, join_s, 0.5), alley[2], alley[1]])
+	points.append_array(inside)
+	var way := StreetPaths.alley_route(points, GARDEN_FURNITURE_HALF_WIDTH)
+	return [{"type": "walk", "route": sidewalks[1], "to": join_s},
+		{"type": "walk", "route": way, "to": way.length(), "alley": "garden_in", "half": GARDEN_FURNITURE_HALF_WIDTH}]
 
 
 ## Sitzt (oder setzt sich gleich) jemand auf einem Platz direkt daneben?

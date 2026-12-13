@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CharacterLook" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/character_look.gd" id="1_look"]
+
+[resource]
+script = ExtResource("1_look")
+id = &"bruno"
+display_name = "Bruno Krume"
+figure = 4
+body_shape = 0.80
+skin_color = Color(0.95, 0.76, 0.64, 1)
+iris_color = Color(0.36, 0.24, 0.14, 1)
+eye_shape = 0
+brow_color = Color(0.26, 0.16, 0.09, 1)
+outfit = Dictionary[StringName, Color]({
+&"hair_short": Color(0.26, 0.16, 0.09, 1),
+&"hat_baker": Color(0.97, 0.95, 0.91, 1),
+&"moustache_curl": Color(0.26, 0.16, 0.09, 1),
+&"shoes_loafer": Color(0.32, 0.20, 0.13, 1),
+&"sweater": Color(0.95, 0.93, 0.88, 1),
+&"trousers": Color(0.50, 0.36, 0.24, 1)
+})
+size = 1.00
+shop = "bakery"

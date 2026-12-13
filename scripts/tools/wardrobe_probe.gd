@@ -7,6 +7,7 @@ extends Node3D
 ## --row_depth=6 (Abstand der Reihen in Metern – für Testbilder einer Reihe ohne andere Figuren davor),
 ## --outfit=blouse_puff,dungarees,… (statt der Reihen: eine Figur mit all diesen Stücken, von vorn, links, hinten, rechts;
 ## dazu --figure=0…5 wie ChibiCharacter.Figure),
+## --looks=violetta,captain (seit der Story: Hauptfiguren aus data/characters, je von vorn und schräg von der Seite; all = alle),
 ## --pattern=<id aus data/patterns> (Muster auf allen Ober- und Unterteilen; debug = Prüfmuster: Felder, Nähte, Relief;
 ## all = mit --outfit eine Figur je Muster-Vorlage nebeneinander, von vorn, mit Namen)
 
@@ -26,7 +27,8 @@ const OUTFIT_COLORS := {
 }
 ## Farben zum Anschauen je Platz am Körper (Frisur, Oberteil, Unterteil, Schuhe, Hut, Jacke)
 const COLORS: Array[Color] = [Color(0.36, 0.23, 0.14), Color(0.86, 0.80, 0.62), Color(0.30, 0.34, 0.46),
-	Color(0.38, 0.25, 0.16), Color(0.80, 0.45, 0.20), Color(0.66, 0.47, 0.32)]
+	Color(0.38, 0.25, 0.16), Color(0.80, 0.45, 0.20), Color(0.66, 0.47, 0.32), Color(0.35, 0.22, 0.12), Color(0.92, 0.90, 0.86),
+	Color(0.72, 0.30, 0.22)]
 
 
 func _ready() -> void:
@@ -35,6 +37,9 @@ func _ready() -> void:
 		if a.begins_with("--") and "=" in a:
 			args[a.substr(2, a.find("=") - 2)] = a.substr(a.find("=") + 1)
 	# "--pieces" statt "--only": --only gehört schon dem Testbild-Werkzeug (screenshot_tour)
+	if args.has("looks"):
+		_show_looks(String(args.looks).split(",", false))
+		return
 	if args.get("pattern", "") == "all":
 		_show_patterns(String(args.get("outfit", "sweater,skirt")).split(",", false), int(args.get("figure", "1")),
 			float(args.get("turn", "0")))
@@ -78,6 +83,36 @@ func _ready() -> void:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		add_child(label)
 		row += 1
+
+
+## Hauptfiguren nebeneinander, je zweimal: von vorn und halb von der Seite; darunter der Name.
+func _show_looks(ids: PackedStringArray) -> void:
+	var looks: Array[CharacterLook] = []
+	for look in CharacterLook.all():
+		if "all" in ids or String(look.id) in ids:
+			looks.append(look)
+	for i in looks.size():
+		var look := looks[i]
+		for k in 2:
+			var c: ChibiCharacter = CHARACTER.instantiate()
+			c.figure = look.figure
+			c.body_shape = look.body_shape
+			c.skin_color = look.skin_color
+			c.iris_color = look.iris_color
+			c.eye_shape = look.eye_shape
+			c.brow_color = look.brow_color
+			c.patterns = look.patterns.duplicate()
+			c.rotation.y = deg_to_rad(8.0 if k == 0 else -65.0)
+			c.position = Vector3((i - (looks.size() - 1) / 2.0) * SPACING, 0.0, -1.3 * k)
+			c.position.y = 0.55 * k
+			add_child(c)
+			c.outfit = look.outfit.duplicate()
+		var label := Label3D.new()
+		label.text = look.display_name
+		label.font_size = 32
+		label.pixel_size = 0.002
+		label.position = Vector3((i - (looks.size() - 1) / 2.0) * SPACING, 0.05, 0.4)
+		add_child(label)
 
 
 ## Genau dieses eine Stück anziehen (frei aus dem Kleiderschrank – so geht es auch mit neuen Stücken).
