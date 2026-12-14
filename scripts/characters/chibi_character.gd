@@ -86,10 +86,11 @@ const SHOULDER_SHARE := 6.0
 const ELBOW_RELAX := 12.0
 ## Dicke Figuren lassen die Arme so viel Grad weniger tief hängen (sonst liegen sie am Bauch).
 const FAT_RELAX_LESS := 8.0
-## So weit auf den Arm hinaus hat die Haut unter einem Oberteil dessen Farbe (Wert d im Haut-Shader, steigt am Arm bis 0,988):
-## unter langen Ärmeln bis gut 9 cm hinter das Schultergelenk, unter kurzen nur 5 bis 6 cm (das T-Shirt reicht 7,5 cm weit).
-const SLEEVE_LONG := 0.9875
-const SLEEVE_SHORT := 0.85
+## So weit auf den Arm hinaus hat die Haut unter einem Oberteil dessen Farbe (Wert d im Haut-Shader: 0,988 hinter der Schulter,
+## 1,988 am Handgelenk): unter langen Ärmeln bis hinter den Ellbogen, unter kurzen 4 bis 7 cm hinter das Schultergelenk (das
+## T-Shirt reicht 7,5 cm weit) – bei kräftigen Figuren sah man in der Achsel sonst Haut durch eine Falte. Nie genau 1.
+const SLEEVE_LONG := 1.5
+const SLEEVE_SHORT := 0.95
 
 const SKIN_SHADER := preload("res://assets/shaders/chibi_skin.gdshader")
 const FACE_SHADER := preload("res://assets/shaders/chibi_face.gdshader")
@@ -260,6 +261,8 @@ var _slot_colors := {
 ## Getragene Kleidungsstücke und Frisur: Knotenname ("Cloth_tshirt", "Hair_bob" …) → MeshInstance3D
 var _pieces := {}
 var _shape_modifier: ChibiShapeModifier
+## So weit rückt die Haut unter der Kleidung beim Zeichnen nach hinten (_apply_layers)
+var _skin_back := 0.0
 ## Haar-Physik der getragenen Frisur (null = Frisur ohne Feder-Knochen)
 var _hair_physics: ChibiHairPhysics
 var _blink_wait := 2.0
@@ -462,11 +465,50 @@ func _dress(wanted: Dictionary) -> void:
 		_pieces.erase(node_name)
 		old.get_parent().remove_child(old)
 		old.queue_free()
+	# unter Hut und Mütze liegt das Haar flacher am Kopf (Formregler „hat“ der Frisuren, chibi_hair.under_hat)
+	if by_slot.has(ClothingData.Slot.HAIR):
+		var hair_piece: MeshInstance3D = _pieces.get((by_slot[ClothingData.Slot.HAIR] as ClothingData).node_name())
+		if hair_piece:
+			_set_blend(hair_piece, "hat", 1.0 if by_slot.has(ClothingData.Slot.HAT) else 0.0)
+	_apply_layers(by_slot)
 	# unter einer Jacke mit langen Ärmeln die Ärmel des Oberteils ausblenden (seit Schritt 4e)
 	if by_slot.has(ClothingData.Slot.TOP):
 		var top_piece: MeshInstance3D = _pieces.get((by_slot[ClothingData.Slot.TOP] as ClothingData).node_name())
 		if top_piece:
 			top_piece.set_instance_shader_parameter("hide_sleeves", 1.0 if _jacket_hides_sleeves() else 0.0)
+
+
+## Wie weit jede Kleidungslage beim Zeichnen nach hinten rückt, damit in keiner Haltung die innere durch die äußere sticht
+## (chibi_layers.gdshaderinc): je Lage darüber GameConfig.chibi_layer_gap. by_slot: Platz am Körper → ClothingData.
+func _apply_layers(by_slot: Dictionary) -> void:
+	var gap := GameConfig.chibi_layer_gap
+	var order: Array[ClothingData] = []
+	for slot: ClothingData.Slot in [ClothingData.Slot.JACKET, ClothingData.Slot.TOP, ClothingData.Slot.BOTTOM]:
+		if by_slot.has(slot):
+			order.append(by_slot[slot])
+	order.sort_custom(_outer_first)
+	var back := {}   # Platz am Körper → so weit nach hinten (m)
+	for i in order.size():
+		back[order[i].slot] = gap * i
+	var bottom: ClothingData = by_slot.get(ClothingData.Slot.BOTTOM)
+	var torso := float(back.get(ClothingData.Slot.TOP, 0.0)) + gap
+	var legs := float(back.get(ClothingData.Slot.BOTTOM, 0.0)) + gap
+	# der Schaft der Schuhe steckt in langen Hosen; unter einem Rock berühren sich die beiden nicht
+	if bottom and bottom.legs == ClothingData.Legs.LONG:
+		back[ClothingData.Slot.SHOES] = legs
+		legs += gap
+	# Schal und Maßband liegen auf allem
+	back[ClothingData.Slot.NECK] = -0.75 * gap
+	for slot: int in by_slot:
+		var mi: MeshInstance3D = _pieces.get((by_slot[slot] as ClothingData).node_name())
+		if mi and mi.name.begins_with("Cloth_"):
+			mi.set_instance_shader_parameter("layer_back", float(back.get(slot, 0.0)))
+	# die Haut darunter noch weiter (gepackt in cloth_color.a, siehe chibi_skin.gdshader: ganze mm am Rumpf, Rest = Beine)
+	_skin_back = roundf(torso * 1000.0) + clampf(legs * 10.0, 0.0, 0.99) if not order.is_empty() else 0.0
+
+
+static func _outer_first(a: ClothingData, b: ClothingData) -> bool:
+	return a.layer() > b.layer()
 
 
 ## Ein Stück aus dem Kleiderschrank an das Skelett hängen (Netz und Skin teilen sich alle Figuren gleicher Größe).
@@ -653,7 +695,6 @@ func _apply_colors() -> void:
 		_body.set_instance_shader_parameter("base_color", skin_color)
 		_body.set_instance_shader_parameter("iris_color", iris_color)
 		_body.set_instance_shader_parameter("brow_color", brow_color)
-		_body.set_instance_shader_parameter("cloth_color", cloth_color)
 		_apply_cloth_colors()
 
 
@@ -666,6 +707,7 @@ func set_skirt_sit(value: float) -> void:
 ## Farben, die der Körper unter der Kleidung bekommt.
 func _apply_cloth_colors() -> void:
 	if _body:
+		_body.set_instance_shader_parameter("cloth_color", Color(cloth_color, _skin_back))
 		_body.set_instance_shader_parameter("lower_cloth_color", _lower_cloth_color())
 		_body.set_instance_shader_parameter("upper_cloth_color", _upper_cloth_color())
 
@@ -678,7 +720,7 @@ func _fabric_color(id: StringName, color: Color) -> Color:
 
 ## Unter einem Oberteil haben Rumpf und Achseln dessen Farbe: Bei kräftigen Figuren drückte in der Achsel Haut durch den Stoff.
 ## Die Deckkraft sagt dem Haut-Shader, wie weit auf den Arm hinaus (1 = kein Oberteil). Unter einer Jacke mit langen Ärmeln
-## (Strickjacke) bis zum Handgelenk, auch über einem T-Shirt.
+## (Strickjacke, Blazer) bis hinter den Ellbogen, auch über einem T-Shirt.
 func _upper_cloth_color() -> Color:
 	var id := worn(ClothingData.Slot.TOP)
 	var data := Wardrobe.item(id) if id != &"" else null

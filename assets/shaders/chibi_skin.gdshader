@@ -4,7 +4,14 @@
 // Unter Rock und Hose trägt die Unterhose deren Farbe (lower_cloth_color, wie ein Hosenrock); oben und
 // unten trennt die Höhe in der Ruhelage (UV = Gesichts-Abwicklung: 1 - UV.y = Höhe über dem Kinn
 // in 0,48-m-Einheiten, Hosenbund aller Figuren unter -0,75, Bandeau über -0,62).
+// Haut unter der Kleidung rückt beim Zeichnen nach hinten (chibi_layers.gdshaderinc), damit sie nirgends durch den Stoff sticht:
+// der ganze Rumpf bis zum Hals, die Beine und unter langen Ärmeln die Arme bis hinter den Ellbogen – nicht Kopf und Hände.
+// Auf dem Arm steigt 1 - UV2.y weiter: 0,988 hinter der Schulter bis 1,988 am Handgelenk (Ellbogen bei 1,34 bis 1,39).
+// Wie viel, steht in cloth_color.a (alle 16 Instanz-Werte sind belegt): ganze Zahl = Rumpf in mm, Rest = Beine in mm / 100.
 shader_type spatial;
+render_mode skip_vertex_transform;
+
+#include "res://assets/shaders/chibi_layers.gdshaderinc"
 
 // Instanz-Werte mit festen Nummern – gleich wie in chibi_face.gdshader (beide Oberflächen
 // des Körpers teilen sich die Werte über diese Nummern)
@@ -15,10 +22,36 @@ instance uniform vec4 upper_cloth_color : source_color, instance_index(15) = vec
 const float LOWER_SPLIT = -0.68;
 // Bis hier hinauf reicht jedes Oberteil auch vorn am Ausschnitt (4 cm unter dem Halsansatz, bei allen Figuren gleich)
 const float TOP_EDGE = -0.206;
+// Ab diesem 1 - UV2.y ist es die Schulter (steigt mit dem Anteil der Armknochen; im Ausschnitt höchstens 0,32)
+const float SHOULDER = 0.6;
 uniform float ao_strength : hint_range(0.0, 1.0) = 1.0;
 uniform float roughness : hint_range(0.0, 1.0) = 0.55;
 
+varying float layer_push;
+
+void vertex() {
+	VERTEX = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	NORMAL = MODELVIEW_NORMAL_MATRIX * NORMAL;
+	TANGENT = MODELVIEW_NORMAL_MATRIX * TANGENT;
+	BINORMAL = MODELVIEW_NORMAL_MATRIX * BINORMAL;
+	layer_push = 0.0;
+	if (!IN_SHADOW_PASS) {
+		float up = 1.0 - UV.y;          // Höhe über dem Kinn
+		float d = 1.0 - UV2.y;
+		float torso = floor(cloth_color.a) * 0.001;
+		float legs = fract(cloth_color.a) * 0.1;
+		float push = mix(torso, legs, 1.0 - smoothstep(LOWER_SPLIT - 0.06, LOWER_SPLIT + 0.06, up));
+		push *= 1.0 - smoothstep(-0.035, 0.0, up);      // am Hals auslaufend, der Kopf bleibt
+		// an der Schulter auslaufend, unter langen Ärmeln erst hinter dem Ellbogen (die kürzesten enden bei 1,6)
+		bool sleeves = upper_cloth_color.a > 1.001;
+		push *= 1.0 - smoothstep(sleeves ? 1.46 : 0.70, sleeves ? 1.57 : 0.97, d);
+		layer_push = push;
+		VERTEX = layer_shift(VERTEX, layer_push, PROJECTION_MATRIX);
+	}
+}
+
 void fragment() {
+	LIGHT_VERTEX = layer_shift(VERTEX, -layer_push, PROJECTION_MATRIX);
 	float ao = mix(1.0, UV2.x, ao_strength);
 	float d = 1.0 - UV2.y;
 	// scharfe, geglättete Kante (Breite = ein Bildpunkt)
@@ -35,10 +68,11 @@ void fragment() {
 		cloth = 1.0;
 		hem = 0.0;
 	}
-	// Oberteil (upper_cloth_color.a < 1): Rumpf und Achseln haben seine Farbe – bei kräftigen Figuren drückte dort Haut durch
-	// den Stoff. Auf dem Arm steigt d bis 0,988 (build_chibi.paint_underwear); die Deckkraft sagt, bis zu welchem d die Farbe
-	// reicht: bei kurzen Ärmeln nur so weit wie der Ärmel (ChibiCharacter.SLEEVE_SHORT, SLEEVE_LONG).
-	if (!lower && upper_cloth_color.a < 0.999 && height < TOP_EDGE && d < upper_cloth_color.a) {
+	// Oberteil (upper_cloth_color.a nicht 1): Rumpf und Achseln haben seine Farbe – bei kräftigen Figuren drückte dort Haut durch
+	// den Stoff. Die Deckkraft sagt, bis zu welchem d die Farbe auf den Arm hinaus reicht: kurze Ärmel kurz hinter die Schulter,
+	// lange bis hinter den Ellbogen (ChibiCharacter.SLEEVE_SHORT, SLEEVE_LONG). Zum Hals hin nur bis zum Ausschnitt (TOP_EDGE), auf
+	// Schulter und Arm rundum (ihre Oberseite liegt in der Ruhelage höher – dort blitzte bei kräftigen Figuren sonst Haut hervor).
+	if (!lower && abs(upper_cloth_color.a - 1.0) > 0.001 && (height < TOP_EDGE || d > SHOULDER) && d < upper_cloth_color.a) {
 		fabric = upper_cloth_color.rgb;
 		cloth = 1.0;
 		hem = 0.0;

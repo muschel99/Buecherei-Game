@@ -31,7 +31,6 @@ bottoms = Dictionary[StringName, float]({
 &"trousers_wide": 2.0,
 &"skirt_midi": 2.0,
 &"skirt": 1.0,
-&"dungarees": 1.0,
 &"skirt_pleated": 1.0
 })
 shoes = Dictionary[StringName, float]({
@@ -43,12 +42,17 @@ jacket_share = 0.50
 jackets = Dictionary[StringName, float]({
 &"cardigan": 1.0
 })
-hat_share = 0.00
-hats = Dictionary[StringName, float]({})
+hat_share = 0.45
+hats = Dictionary[StringName, float]({
+&"hat_knit": 3.0,
+&"hat_beret": 1.5,
+&"hat_felt": 1.0,
+&"hat_flat": 0.5
+})
 top_colors = Array[Color]([Color(0.80, 0.62, 0.26, 1), Color(0.66, 0.33, 0.20, 1), Color(0.76, 0.46, 0.34, 1), Color(0.46, 0.46, 0.28, 1), Color(0.95, 0.92, 0.84, 1), Color(0.85, 0.78, 0.66, 1), Color(0.48, 0.16, 0.19, 1), Color(0.24, 0.36, 0.28, 1)])
 bottom_colors = Array[Color]([Color(0.42, 0.28, 0.20, 1), Color(0.74, 0.56, 0.37, 1), Color(0.36, 0.45, 0.60, 1), Color(0.46, 0.46, 0.28, 1), Color(0.20, 0.24, 0.36, 1), Color(0.30, 0.20, 0.14, 1)])
 shoe_colors = Array[Color]([Color(0.42, 0.28, 0.20, 1), Color(0.66, 0.47, 0.32, 1), Color(0.30, 0.20, 0.14, 1), Color(0.48, 0.16, 0.19, 1)])
 jacket_colors = Array[Color]([Color(0.85, 0.78, 0.66, 1), Color(0.74, 0.56, 0.37, 1), Color(0.80, 0.62, 0.26, 1), Color(0.66, 0.33, 0.20, 1), Color(0.62, 0.68, 0.55, 1), Color(0.95, 0.92, 0.84, 1)])
-hat_colors = Array[Color]([])
+hat_colors = Array[Color]([Color(0.80, 0.62, 0.26, 1), Color(0.66, 0.33, 0.20, 1), Color(0.48, 0.16, 0.19, 1), Color(0.95, 0.92, 0.84, 1), Color(0.24, 0.36, 0.28, 1), Color(0.74, 0.56, 0.37, 1)])
 pattern_share = 0.50
 pattern_ids = Array[StringName]([&"cable_knit", &"rib_knit", &"corduroy", &"tartan_camel", &"stripes_rust", &"denim"])

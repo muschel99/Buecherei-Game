@@ -9,12 +9,15 @@
 // Deckkraft 1) nimmt das ganze Stück base_color.
 // Unter einer Jacke (seit Schritt 4e, ClothingData.hides_top_sleeves): hide_sleeves = 1 verwirft die Ärmel des Oberteils
 // (Zuschnitt-Teile ab 2, siehe chibi_pattern_uv.py) – Puffärmel und Bündchen drückten sonst durch die Ärmel der Jacke.
+// Mehrere Lagen: layer_back rückt innere Stücke beim Zeichnen ein wenig nach hinten (chibi_layers.gdshaderinc).
 // Muster (seit Schritt 3 von .scratch/outfits, ClothPattern): CUSTOM0 = (u, 1 - v, Nahtabstand, 1 - Zuschnitt-Teil) in m auf
 // dem Stoff (tools/blender/chibi_pattern_uv.py; v = Höhe, u = um Körper, Arm oder Bein herum). Die Tangenten zeigen in
 // Richtung u – Relief über NORMAL_MAP aus dem Gefälle der Muster (nie aus Bildschirm-Ableitungen). Feine Muster werden
 // in der Ferne zur Mischfarbe (pattern_fade).
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, skip_vertex_transform;
+
+#include "res://assets/shaders/chibi_layers.gdshaderinc"
 
 instance uniform vec4 base_color : source_color = vec4(0.8, 0.75, 0.6, 1.0);
 instance uniform vec4 sole_color : source_color = vec4(0.86, 0.82, 0.74, 1.0);
@@ -27,6 +30,8 @@ instance uniform vec4 pattern_color_b : source_color = vec4(0.75, 0.35, 0.25, 0.
 instance uniform float pattern_scale = 1.0;
 // 1 = Ärmel ausblenden (unter einer Jacke)
 instance uniform float hide_sleeves = 0.0;
+// So viel (m) rückt diese Lage beim Zeichnen nach hinten (innere Stücke), negativ = nach vorn (Schal, Maßband)
+instance uniform float layer_back = 0.0;
 uniform float ao_strength : hint_range(0.0, 1.0) = 0.8;
 uniform float roughness : hint_range(0.0, 1.0) = 0.85;
 // Feine Muster (Köper, Rippen, Stiche) ab dieser Entfernung (m) ausblenden: von x bis y
@@ -35,9 +40,17 @@ uniform vec2 pattern_fade = vec2(2.5, 6.0);
 uniform float relief_strength : hint_range(0.0, 2.0) = 1.0;
 
 varying vec4 pattern_uv;
+varying float layer_push;
 
 void vertex() {
 	pattern_uv = CUSTOM0;
+	VERTEX = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	NORMAL = MODELVIEW_NORMAL_MATRIX * NORMAL;
+	TANGENT = MODELVIEW_NORMAL_MATRIX * TANGENT;
+	BINORMAL = MODELVIEW_NORMAL_MATRIX * BINORMAL;
+	// nie weiter zurück als hoch über dem Boden (1 - UV2.y) – sonst versänke die Sohle im Pflaster
+	layer_push = IN_SHADOW_PASS ? 0.0 : min(layer_back, max(1.0 - UV2.y, 0.0));
+	VERTEX = layer_shift(VERTEX, layer_push, PROJECTION_MATRIX);
 }
 
 // --- Hilfen ---------------------------------------------------------------------------------------------------------
@@ -330,6 +343,7 @@ void fragment() {
 	if (UV.x < -0.00002 || (hide_sleeves > 0.5 && pattern_uv.w < -0.5)) {
 		discard;
 	}
+	LIGHT_VERTEX = layer_shift(VERTEX, -layer_push, PROJECTION_MATRIX);
 	float ao = mix(1.0, UV2.x, ao_strength);
 	// Naht und Schatten am Rand aufgesetzter Lagen (Kragen, Tasche, Umschlag; chibi_garments.patch): 1 - UV.y = Breite in
 	// halben mm (ganze Zahl) + Stärke (Rest). Wird der Rand schmaler als ein Bildpunkt, blendet er aus (kein Flimmern).

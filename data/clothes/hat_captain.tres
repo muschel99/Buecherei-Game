@@ -11,3 +11,4 @@ model_path = "res://assets/models/characters/chibi/clothes/hat_captain.glb"
 female = false
 keep_detail = false
 only_with = Array[StringName]([&"hair_short"])
+only_main_characters = true

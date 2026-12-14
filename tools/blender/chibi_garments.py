@@ -35,7 +35,7 @@ PREVIEW = {"shoes_loafer": (0.36, 0.16, 0.12), "shoes_mary_jane": (0.13, 0.12, 0
            "skirt_pleated": (0.42, 0.20, 0.18), "skirt_midi": (0.55, 0.38, 0.22), "trousers_wide": (0.30, 0.38, 0.52),
            "blouse_collar": (0.95, 0.93, 0.88), "turtleneck": (0.42, 0.18, 0.18), "blouse_puff": (0.93, 0.88, 0.76), "dungarees": (0.56, 0.64, 0.50), "boots_lace": (0.50, 0.32, 0.18),
            "hair_braids": (0.30, 0.19, 0.12), "hat_sun": (0.82, 0.46, 0.20),
-           "cardigan": (0.66, 0.47, 0.32)}
+           "cardigan": (0.66, 0.47, 0.32), "blazer": (0.16, 0.34, 0.32)}
 
 
 def srgb_to_linear(c):
@@ -282,22 +282,22 @@ def revolve_loop(profile, segs, place):
 # Stücke zusammensetzen
 # ---------------------------------------------------------------------------------------------
 
-def shell_piece(ctx, cuts, offset, smooth=10, floor=False, color=None):
-    """Hülle aus dem Körper (chibi_outfit.shell) mit Farbe je Ecke."""
+def shell_piece(ctx, cuts, offset, smooth=10, floor=False, color=None, lip=O.LIP, recut=False, calm=None):
+    """Hülle aus dem Körper (chibi_outfit.shell) mit Farbe je Ecke; lip = Dicke des Stoffs am Saum, recut und calm siehe shell."""
     d = O.shell(ctx["P"], ctx["faces"], ctx["W"], ctx["ao"], cuts=cuts, offset=offset, fields=ctx["fields"],
-                shifts=ctx["shifts"], smooth=smooth, floor=floor)
+                shifts=ctx["shifts"], smooth=smooth, floor=floor, lip=lip, recut=recut, calm=calm)
     d["color"] = np.tile(WHITE if color is None else color, (len(d["margin"]), 1))
     return d
 
 
-def patch(ctx, data, region, lift, smooth=3, color=None, rim_dark=0.0, rim_width=0.004, edge_lift=0.0, edge_width=0.006,
-          within=None):
-    """Lage auf der Außenseite eines Stücks (Tasche, Umschlag): dort, wo region >= 0, lift weiter außen (mehr als
-    chibi_outfit.INNER, sonst wäre der Rand dünner als nichts). Eigene Schnittlinie = eigener glatter Saum.
+def patch(ctx, data, region, lift, smooth=3, color=None, rim_dark=0.0, rim_width=0.004, within=None):
+    """Lage auf der Außenseite eines Stücks (Umschlag, Bündchen): dort, wo region >= 0, lift weiter außen (mehr als
+    chibi_outfit.INNER, sonst wäre der Rand dünner als nichts). Eigene Schnittlinie = eigener glatter Saum. Nur für breite Lagen mit
+    geraden Kanten: Die Lage übernimmt die Vierecke des Stücks (knapp 1 cm groß) – schmale Bänder und Kragen mit edge_band und
+    collar_strip bauen, sonst sinken sie stückweise ein.
     rim_dark: am Rand so viel dunkler (Naht und Schatten – sonst sieht man eine Lage in derselben Farbe kaum), auf rim_width
     nach innen auslaufend. Den Rand zeichnet der Shader aus dem Abstand zur Schnittlinie; dafür steht in "rim" (2. Wert der
     ersten Texturkoordinate): ganze Zahl = Breite in halben mm, Rest = Stärke.
-    edge_lift: der Rand steht so viel weiter ab (auf edge_width nach innen auslaufend) – wirft einen Schatten (Kragen).
     within: endet so viel m vor dem Saum des Stücks selbst (für Lagen, die bis an ihn reichen – sonst endet die Lage am Rand
     des Netzes, und der ist zackig)."""
     m, fo = data["n_outer"], data["f_outer"]
@@ -307,14 +307,40 @@ def patch(ctx, data, region, lift, smooth=3, color=None, rim_dark=0.0, rim_width
         edge = data["margin"][:m] - within
         cuts.append(lambda p: edge)
 
-    def offset(p, n):
-        return lift + edge_lift * (1.0 - O.smoothstep(0.0, edge_width, region(p)))
-    d = O.shell(P, data["faces"][:fo], data["W"][:m], data["ao"][:m], cuts=cuts,
-                offset=offset, fields=ctx["fields"], shifts=data["shift"], smooth=smooth, halves=False)
+    d = O.shell(P, data["faces"][:fo], data["W"][:m], data["ao"][:m], cuts=cuts, offset=lambda p, n: np.full(len(p), lift),
+                fields=ctx["fields"], shifts=data["shift"], smooth=smooth, halves=False, lip=lift, lining=-0.0003)
     d["color"] = np.tile(WHITE if color is None else color, (len(d["margin"]), 1))
     if rim_dark > 0.0:
         d["rim"] = np.full(len(d["margin"]), round(rim_width * 2000.0) + rim_dark)
     return d
+
+
+def outward(verts, faces):
+    """Geschlossene Teile so drehen, dass alle Flächen nach außen zeigen (Testrunde „Story“: Haargummis, Schleifen und die
+    Rüschen der Puffärmel waren auf links gedreht – Godot zeichnet nur Außenseiten, man sah durch sie hindurch). Je
+    zusammenhängendem Teil entscheidet sein Rauminhalt; offene Teile (Stoffbahnen) bleiben, wie sie sind."""
+    verts, faces = np.asarray(verts, np.float64), np.array(faces, np.int64)
+    part = np.arange(len(verts))
+    while True:
+        low = part[faces].min(axis=1)
+        new = part.copy()
+        np.minimum.at(new, faces.ravel(), np.repeat(low, faces.shape[1]))
+        new = new[new]
+        if np.array_equal(new, part):
+            break
+        part = new
+    owner = part[faces[:, 0]]
+    for k in np.unique(owner):
+        mine = owner == k
+        f = faces[mine]
+        edges = np.sort(np.stack([f, np.roll(f, -1, axis=1)], axis=-1).reshape(-1, 2), axis=1)
+        if (np.unique(edges, axis=0, return_counts=True)[1] % 2).any():
+            continue
+        q = verts[f] - verts[f[0, 0]]
+        volume = sum(np.einsum("ij,ij->i", q[:, 0], np.cross(q[:, i], q[:, i + 1])).sum() for i in range(1, f.shape[1] - 1))
+        if volume < 0.0:
+            faces[mine] = f[:, ::-1]
+    return faces
 
 
 def solid(ctx, verts, faces, color=None, ao_scale=0.5):
@@ -324,7 +350,7 @@ def solid(ctx, verts, faces, color=None, ao_scale=0.5):
     for s, dv in D.items():
         P[s] = verts + dv
     n = len(verts)
-    return {"P": P, "faces": faces, "W": W, "ao": 1.0 - ao_scale * (1.0 - ao), "height": verts[:, 2],
+    return {"P": P, "faces": outward(verts, faces), "W": W, "ao": 1.0 - ao_scale * (1.0 - ao), "height": verts[:, 2],
             "margin": np.ones(n), "color": np.tile(WHITE if color is None else color, (n, 1))}
 
 
@@ -462,6 +488,21 @@ def _leg_axis(body, side, z):
 # Rüschenbluse mit Puffärmeln
 # ---------------------------------------------------------------------------------------------
 
+def cloth_edge_x(data, z, side, start, direction=(0.0, -1.0, 0.0), y=-0.02, step=0.0006, reach=0.05):
+    """Wo der Stoff eines vorn offenen Stücks in Höhe z wirklich anfängt (|x| ab start nach außen gesucht, dort wo der Shader ihn
+    nicht mehr wegschneidet: margin >= 0). Die Schnittlinie ist an der Haut ausgemessen, der Stoff liegt weiter außen – dort
+    verschiebt sie sich um ein paar mm."""
+    for k in range(int(reach / step)):
+        x = start + k * step
+        try:
+            tri, share = hit_piece(data, (side * x, y, z), direction)[2:]
+        except ValueError:
+            continue
+        if share @ data["margin"][tri] >= 0.0:
+            return x
+    raise ValueError(f"cloth_edge_x: kein Stoff in Höhe {z}")
+
+
 def neck_base_line(ctx, neck, segs, beyond=0.005):
     """Grundlinie eines Kragens: rundum beyond (m) außerhalb des Halsausschnitts (neck wie bei chibi_outfit.neck_opening). An
     den Seiten steigt sie mit dem Hals an – auf gleicher Höhe wie vorn läge sie dort weit draußen auf der flachen Schulter und
@@ -517,7 +558,7 @@ def neck_rings(ctx, main, line, off, z_top, rows, lift):
 
 def blouse_puff(ctx):
     """Cremefarbene Bluse: Puffärmel bis unter den Ellbogen mit Rüsche, kleiner Rüschenkragen, Perlmuttknöpfe.
-    Wird in Hose, Rock oder Latzhose gesteckt (Saum tief)."""
+    Fällt locker über Hose und Rock; unter der Latzhose liegt sie darunter (`over_top`)."""
     b = ctx["body"]
     field = ctx["fields"]["Basis"]
     cr, T, nb, sx = b.crotch, b.T, b.neck_base, b.shoulder_x
@@ -583,7 +624,7 @@ def blouse_puff(ctx):
 
 def blouse_collar(ctx):
     """Bluse mit Bubikragen: runder, flacher Kragen in zwei Hälften (vorn treffen sich die runden Ecken), lange
-    Puffärmel – oben bauschig, über dem Bündchen gerafft –, Perlmuttknöpfe vorn. Wird in Hose oder Rock gesteckt."""
+    Puffärmel – oben bauschig, über dem Bündchen gerafft –, Perlmuttknöpfe vorn. Fällt locker über Hose und Rock."""
     b = ctx["body"]
     cr, T, nb, sx = b.crotch, b.T, b.neck_base, b.shoulder_x
     ua, fa = b.upper_arm, b.fore_arm
@@ -611,11 +652,14 @@ def blouse_collar(ctx):
     # Bubikragen: liegt flach um den Ausschnitt, vorn laufen beide Hälften rund zusammen
     width = 0.022 * (T / 0.452)
 
-    def collar(p):
+    def collar_round(p):
         a = np.arctan2(p[:, 0], -(p[:, 1] - O.NECK_Y))   # 0 = vorn
         k = np.clip((0.65 - np.abs(a)) / 0.65, 0.0, 1.0)
-        return width * np.sqrt(np.maximum(1.0 - k * k, 0.0)) - opening(p)
-    parts.append(patch(ctx, main, collar, 0.0036, smooth=2, rim_dark=0.34, rim_width=0.005, edge_lift=0.0026, within=0.0))
+        return np.sqrt(np.maximum(1.0 - k * k, 0.0))
+    line = max(cut_chains(main, lambda p: (p[:, 2] > nb - 0.06) & (np.abs(p[:, 0]) < sx) & ((np.abs(p[:, 0]) > 0.0012) | (p[:, 1] > 0.0))),
+               key=lambda q: len(q[0]))
+    parts.append(collar_strip(main, line, width, lambda u: 0.0016 + 0.0022 * min(u / 0.12, 1.0) ** 0.6 + 0.0022 * u ** 3,
+                              taper=collar_round, stretch=lambda p: np.abs(p[:, 0]) - 0.0004))
     # Perlmuttknöpfe vorn unter dem Kragen
     for i in range(4):
         z = nb - 0.040 - i * 0.028 * (T / 0.452)
@@ -706,20 +750,24 @@ def cardigan(ctx):
         return 0.0165 - sleeve + sh(p) + rim
 
     cuts = [lambda p: p[:, 2] - z_hem, O.neckline(b, *neck), front, lambda p: cut_x - np.abs(p[:, 0])]
-    main = shell_piece(ctx, cuts, off, smooth=14)
+    main = shell_piece(ctx, cuts, off, smooth=14, calm=lambda p: p[:, 2] > nb - 0.05)
     parts = [main]
-    # gerippte Knopfleiste rundum an der Öffnung (vorn hinauf, hinten um den Hals, auf der anderen Seite hinunter)
-    parts.append(patch(ctx, main, lambda p: band_w - edge(p), 0.0026, smooth=2, rim_dark=0.22, rim_width=0.003, within=0.0))
-    # Bündchen am Saum (bis an die Knopfleiste) und an den Ärmeln
-    parts.append(patch(ctx, main, lambda p: np.minimum((z_hem + hem_h) - p[:, 2], edge(p) - band_w), 0.0026, smooth=2,
-                       rim_dark=0.22, rim_width=0.003, within=0.0))
+    # Bündchen am Saum (bis an die Knopfleiste); die Saumlinie des Stoffs liegt vorn etwas tiefer als am Körper
+    def at_hem(p):
+        return (p[:, 2] < z_hem + 0.004) & (front(p) > band_w + 0.002)
+    parts.extend(edge_band(main, at_hem, hem_h, 0.0024, ends=lambda p: front(p) - band_w))
+    z_low = min(c[i, 2] for c, _ in cut_chains(main, at_hem) for i in (0, -1)) - 0.0011
+    # Knopfleiste rundum an der Öffnung (vorn hinauf, hinten um den Hals, auf der anderen Seite hinunter)
+    parts.extend(edge_band(main, lambda p: (p[:, 2] > z_hem + 0.006) & (np.abs(p[:, 0]) < sx), band_w, 0.0026,
+                           ends=lambda p: p[:, 2] - z_low))
+    # Bündchen an den Ärmeln
     parts.append(patch(ctx, main, lambda p: np.abs(p[:, 0]) - (cut_x - cuff_w), 0.0024, smooth=2, rim_dark=0.22,
                        rim_width=0.003, within=0.0))
     # Holzknöpfe auf der Knopfleiste (Frauen links, Männer rechts) – die Jacke ist offen, gegenüber die Knopflöcher
     side = 1.0 if fem else -1.0
-    z_top, z_low = z_v - 0.006 * s, z_hem + hem_h + 0.012 * s
+    z_first, z_last = z_v - 0.006 * s, z_hem + hem_h + 0.012 * s
     for i in range(5):
-        z = z_top + (z_low - z_top) * i / 4.0
+        z = z_first + (z_last - z_first) * i / 4.0
         x = side * (float(half_gap(np.array([z]))[0]) + band_w * 0.5)
         parts.append(button(ctx, main, (x, 0.0, z), (0.0, -1.0, 0.0), 0.0026 + 0.0010, 0.0040 * s, 0.0022,
                             fixed(WOOD_BUTTON)))
@@ -737,6 +785,140 @@ def cardigan(ctx):
                                 (0.0, -1.0, 0.0), 0.0032 + 0.0006, 0.0028 * s, 0.0014, fixed(STITCH_PETAL)))
         parts.append(button(ctx, main, (cx, 0.0, cz), (0.0, -1.0, 0.0), 0.0032 + 0.0009, 0.0021 * s, 0.0018,
                             fixed(STITCH_HEART)))
+    return merge(parts)
+
+
+# ---------------------------------------------------------------------------------------------
+# Blazer (Testrunde „Story“, 13.12.2026: „Maklerin lieber Blazer“)
+# ---------------------------------------------------------------------------------------------
+
+HORN_BUTTON = (0.30, 0.19, 0.12)    # Hornknöpfe am Blazer
+POCKET_SQUARE = (0.97, 0.94, 0.87)  # Einstecktuch (Creme)
+
+
+def blazer(ctx):
+    """Kurzer, taillierter Blazer: tiefer V-Ausschnitt mit Kragen und fallendem Revers (dazwischen die typische Kerbe), ein Hornknopf
+    in der Taille, darunter laufen die Vorderteile rund auseinander. Zwei Klappentaschen, Brusttasche mit Einstecktuch, je zwei Knöpfe
+    am Ärmel. Liegt so weit außen wie die Strickjacke (gleiche Regeln: Ärmel der Oberteile blendet der Shader aus, endet über dem Saum
+    jedes Oberteils, Halsausschnitt weiter als die Kragen darunter)."""
+    b = ctx["body"]
+    cr, T, nb, sx = b.crotch, b.T, b.neck_base, b.shoulder_x
+    s = T / 0.452
+    wrist = sx + b.upper_arm + b.fore_arm
+    fem = b.gender == "female"
+    sh = _shoulder(b)
+    z_hem = cr + 0.17 * T
+    z_btn = cr + (0.43 if fem else 0.42) * T        # Knopf = Spitze des V-Ausschnitts
+    cut_x = wrist - 0.010
+    neck = (0.076, 0.068, 0.074, 0.0, -0.004)
+    opening = O.neck_opening(b, *neck)
+    closed = 0.0005                                  # am Knopf stoßen beide Vorderteile aneinander
+
+    def half_gap(z):
+        # über dem Knopf fast gerade bis an den Halsausschnitt, darunter im Bogen auseinander
+        above = closed + (neck[0] - closed) * np.clip((z - z_btn) / (nb - z_btn), 0.0, 1.0)
+        below = closed + 0.036 * s * np.clip((z_btn - 0.012 * s - z) / (z_btn - z_hem), 0.0, 1.0) ** 1.8
+        return np.where(z < z_btn, below, above)
+
+    def front(p):
+        return np.maximum(np.abs(p[:, 0]) - half_gap(p[:, 2]), p[:, 1])
+
+    def edge(p):
+        return np.minimum(front(p), opening(p))
+
+    def off(p, n):
+        ax = np.abs(p[:, 0])
+        sleeve = 0.0015 * O.smoothstep(sx + 0.01, sx + 0.06, ax)
+        # in der Taille etwas enger, an den Schultern ein kleines Polster
+        waist = 0.0022 * np.exp(-((p[:, 2] - (z_btn - 0.01 * s)) / (0.05 * s)) ** 2) * (1.0 - O.smoothstep(sx - 0.03, sx, ax))
+        pad = 0.0030 * O.smoothstep(nb - 0.07, nb - 0.02, p[:, 2]) * np.exp(-((ax - sx) / 0.022) ** 2)
+        rim = 0.0026 * (1.0 - O.smoothstep(0.0, 0.025, edge(p)))
+        # unter der Taille steht das Schößchen etwas ab (dort liegt der Saum der Bluse darunter)
+        flare = 0.0034 * (1.0 - O.smoothstep(z_hem, z_btn - 0.02 * s, p[:, 2]))
+        return 0.0165 - sleeve - waist + pad + sh(p) + rim + flare
+
+    cuts = [lambda p: p[:, 2] - z_hem, O.neckline(b, *neck), front, lambda p: cut_x - np.abs(p[:, 0])]
+    main = shell_piece(ctx, cuts, off, smooth=14, calm=lambda p: p[:, 2] > nb - 0.05)
+    parts = [main]
+    # unter dem Knopf eine schmale, abgesteppte Kante bis zum Saum (darüber liegt das Revers)
+    hems = cut_chains(main, lambda p: (p[:, 2] < z_hem + 0.004) & (front(p) > 0.006 * s))
+    z_low = min(c[i, 2] for c, _ in hems for i in (0, -1))
+    parts.extend(edge_band(main, lambda p: (p[:, 2] < z_btn - 0.016 * s) & (p[:, 2] > z_hem + 0.004) & (np.abs(p[:, 0]) < sx),
+                           0.0050 * s, 0.0012, ends=lambda p: np.where(p[:, 2] < z_btn - 0.04 * s, p[:, 2] - z_low, 0.0), seam=0.22))
+    # Kragen: um den Nacken, seine Enden laufen vorn schräg zur Kerbe im Revers
+    z_notch = nb - 0.036 * s
+    x_notch = float(half_gap(np.array([z_notch]))[0])
+    w_collar, w_lapel, join = 0.0215 * s, 0.0390 * s, 0.0110 * s
+
+    def gorge(x):
+        """Naht zwischen Kragen und Revers (Höhe bei x neben der Mitte), fällt nach außen leicht ab."""
+        return z_notch - 0.42 * (x - x_notch)
+
+    def collar_end(p):
+        x = np.abs(p[:, 0])
+        # hinten (y > 0) läuft er ganz herum
+        return np.where(p[:, 1] < O.NECK_Y, p[:, 2] - (gorge(x) + 1.35 * np.maximum(x - x_notch - join, 0.0)) - 0.0006, 1.0)
+    line = max(cut_chains(main, lambda p: (p[:, 2] > z_notch - 0.02 * s) & (np.abs(p[:, 0]) < sx)), key=lambda q: len(q[0]))
+    parts.append(collar_strip(main, line, w_collar, lambda u: 0.0024 + 0.0030 * min(u / 0.12, 1.0) ** 0.6 + 0.0026 * u ** 3,
+                              end=collar_end))
+    # Revers: feines Gitter von der Umbruchkante (u = 0) nach außen, unten spitz am Knopf, oben an der Naht zum Kragen
+    nu, nv = 13, 31
+    for sd in (1.0, -1.0):
+        rays, lift, dark = [], np.zeros((nu, nv, 1)), np.ones((nu, nv))
+        # die Umbruchkante dort, wo der Stoff wirklich anfängt (leicht geglättet)
+        zs = [z_btn + 0.004 * s + (z_notch - z_btn - 0.004 * s) * j / (nv - 1) for j in range(nv)]
+        edge_x = np.array([cloth_edge_x(main, z, sd, max(float(half_gap(np.array([z]))[0]) - 0.006, 0.0002)) for z in zs])
+        for _ in range(4):
+            edge_x[1:-1] = np.maximum(0.5 * edge_x[1:-1] + 0.25 * (edge_x[:-2] + edge_x[2:]), edge_x[1:-1])
+        for i in range(nu):
+            u = i / (nu - 1)
+            row = []
+            for j in range(nv):
+                v = j / (nv - 1)
+                # Breite: am Knopf null, nach oben rasch breiter, am Ende leicht geschwungen
+                wide = w_lapel * (math.sin(min(1.0, v * 1.04) * math.pi / 2.0) ** 0.85)
+                z = zs[j]
+                x = edge_x[j] + 0.0003 + u * max(wide, 0.0008)
+                # zur Kerbe hin folgt die obere Kante der Naht (sie fällt nach außen ab)
+                z -= v ** 6 * 0.42 * u * wide
+                row.append((np.array([sd * x, -0.02, z]), np.array([0.0, -1.0, 0.0])))
+                # an der Umbruchkante rund gewölbt, am Rand dünn
+                # der äußere Rand steht etwas ab (wirft einen feinen Schatten auf die Jacke)
+                lift[i, j, 0] = 0.0036 + (0.0018 * math.sin(math.pi * min(1.0, u * 1.25 + 0.12)) + 0.0022 * u ** 3) * min(1.0, v * 6.0)
+                if i == nu - 1 or j == nv - 1:
+                    dark[i, j] = 0.50
+                elif i == nu - 2:
+                    dark[i, j] = 0.82
+            rays.append(row)
+        d, _ = overlay(main, rays, lift, smooth=3)
+        shade_grid(d, dark)
+        parts.append(d)
+    # Hornknopf in der Taille (Frauen: auf dem rechten Vorderteil, Männer: auf dem linken – beide liegen ein Stück über der Mitte)
+    side = -1.0 if fem else 1.0
+    parts.append(button(ctx, main, (side * 0.0072 * s, 0.0, z_btn - 0.006 * s), (0.0, -1.0, 0.0), 0.0032, 0.0086 * s, 0.0032,
+                        fixed(HORN_BUTTON)))
+    # Klappentaschen (leicht schräg) und Brusttasche mit Einstecktuch (links, aus Sicht der Figur: +x)
+    z_flap = z_hem + 0.030 * s
+    x0 = 0.046 * s
+    for sd in (1.0, -1.0):
+        # Klappe mit runden unteren Ecken (die Unterkante wölbt sich)
+        parts.append(plate(main, lambda u, v, sd=sd: np.array(
+            [sd * (x0 + 0.042 * s * u), -0.02,
+             z_flap + 0.0185 * s * (v + (1.0 - v) * (0.30 * abs(2.0 * u - 1.0) ** 5)) + 0.0040 * s * u]),
+            (0.0, -1.0, 0.0), steps=11, edge=0.05, lift=0.0044, rim_dark=0.46))
+    z_chest, x_chest = cr + 0.640 * T, 0.0640 * s
+    # das Tuch steckt hinter der Leiste: drei Zipfel
+    for k, (dx, top) in enumerate(((0.0070, 0.0185), (0.0155, 0.0240), (0.0245, 0.0170))):
+        parts.append(plate(main, lambda u, v, dx=dx, top=top: np.array(
+            [x_chest + (dx + 0.0125 * (u - 0.5) * (1.0 - 0.85 * v)) * s, -0.02, z_chest + (0.0070 + (top - 0.0070) * v) * s]),
+            (0.0, -1.0, 0.0), steps=5, edge=0.2, lift=0.0024 + 0.0006 * (k % 2), color=fixed(POCKET_SQUARE), rim_dark=0.16))
+    parts.append(plate(main, lambda u, v: np.array([x_chest + 0.0315 * s * u, -0.02, z_chest + (0.0105 * v + 0.0022 * u) * s]),
+                       (0.0, -1.0, 0.0), steps=8, edge=0.08, lift=0.0044, rim_dark=0.42))
+    # je zwei kleine Knöpfe hinten am Ärmelende
+    for sd in (1.0, -1.0):
+        for k in range(2):
+            x = cut_x - (0.009 + 0.0105 * k) * s
+            parts.append(button(ctx, main, _arm_axis(b, sd, x), (0.0, 0.75, 0.66), 0.0008, 0.0046 * s, 0.0022, fixed(HORN_BUTTON)))
     return merge(parts)
 
 
@@ -874,7 +1056,8 @@ def dungarees(ctx):
     def region(p):
         x, y, z = p[:, 0], p[:, 1], p[:, 2]
         trousers = np.minimum(top_all - z, z - z_cb)
-        bib = np.minimum.reduce([bib_top - z, hw(z) - np.abs(x), -(y + 0.02), z - (waist - 0.04)])
+        # (0,006: gemessen wird an der Außenseite des Stoffs, sie steht schräg nach oben und zur Seite heraus)
+        bib = np.minimum.reduce([bib_top + 0.006 - z, hw(z) + 0.006 - np.abs(x), -(y + 0.02), z - (waist - 0.04)])
         return np.maximum(trousers, bib)
 
     def legs_off(z):
@@ -886,7 +1069,7 @@ def dungarees(ctx):
         up = O.smoothstep(waist - 0.02, waist + 0.02, z)
         return legs_off(z) * (1.0 - up) + (0.0168 + sh(p)) * up
 
-    main = shell_piece(ctx, [region], off, smooth=12)
+    main = shell_piece(ctx, [region], off, smooth=12, recut=True)
     parts = [main]
     # Umschlag: ein breiter Ring unten an den Beinen, außen auf der Hose
     cuff_h = 0.042 * (T / 0.452)
@@ -952,7 +1135,7 @@ def solid_on(data, verts, faces, color=None, n_surface=None):
         for s in data["P"]:
             P[s][i] = q + w @ (data["P"][s][idx] - base[idx])
     n = len(verts)
-    return {"P": P, "faces": faces, "W": W, "ao": 0.6 + 0.4 * ao, "height": verts[:, 2], "margin": np.ones(n),
+    return {"P": P, "faces": outward(verts, faces), "W": W, "ao": 0.6 + 0.4 * ao, "height": verts[:, 2], "margin": np.ones(n),
             "color": np.tile(WHITE if color is None else color, (n, 1))}
 
 
@@ -1003,6 +1186,225 @@ def overlay(main, rays, lift, color=None, smooth=4, max_dist=np.inf):
          "ao": np.tile(at(main["ao"][:m]).reshape(k), 2), "height": P["Basis"][:, 2], "margin": np.ones(2 * k),
          "color": np.tile(WHITE if color is None else color, (2 * k, 1))}
     return d, grid
+
+
+def cut_chains(main, keep, step=0.0045, shortest=0.03):
+    """Die Schnittlinie der Außenseite (margin = 0, dort endet der Stoff) als geordnete Punktfolgen in gleichen Abständen step:
+    die zusammenhängenden Stücke, für deren Punkte keep(p) gilt, ab shortest m Länge. Liefert [(Punkte, Normalen des Stoffs)]."""
+    m, fo = main["n_outer"], main["f_outer"]
+    p, margin, faces = main["P"]["Basis"][:m], main["margin"][:m], main["faces"][:fo]
+    normal = O.vertex_normals(p, faces)
+    inside = margin >= 0.0
+    spots, links = {}, {}
+    for tri in np.concatenate([faces[:, [0, 1, 2]], faces[:, [0, 2, 3]]]):
+        cut = []
+        for i in range(3):
+            a, b = sorted((int(tri[i]), int(tri[(i + 1) % 3])))
+            if inside[a] == inside[b]:
+                continue
+            if (a, b) not in spots:
+                t = margin[a] / (margin[a] - margin[b])
+                spots[(a, b)] = np.concatenate([p[a] + t * (p[b] - p[a]), normal[a] + t * (normal[b] - normal[a])])
+            cut.append((a, b))
+        if len(cut) == 2:
+            links.setdefault(cut[0], []).append(cut[1])
+            links.setdefault(cut[1], []).append(cut[0])
+    good = {k for k, q in spots.items() if bool(keep(q[None, :3])[0])}
+    out, seen = [], set()
+    for start in sorted(good, key=lambda k: sum(n in good for n in links.get(k, ()))):
+        if start in seen:
+            continue
+        chain = [start]
+        seen.add(start)
+        while True:
+            following = [n for n in links.get(chain[-1], ()) if n in good and n not in seen]
+            if not following:
+                break
+            chain.append(following[0])
+            seen.add(following[0])
+        q = np.array([spots[k] for k in chain])
+        way = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(q[:, :3], axis=0), axis=1))])
+        if way[-1] < shortest:
+            continue
+        at = np.linspace(0.0, way[-1], max(int(round(way[-1] / step)) + 1, 4))
+        q = np.stack([np.interp(at, way, q[:, c]) for c in range(6)], axis=1)
+        for _ in range(4):
+            q[1:-1] = 0.5 * q[1:-1] + 0.25 * (q[:-2] + q[2:])
+        out.append((q[:, :3], q[:, 3:] / np.linalg.norm(q[:, 3:], axis=1, keepdims=True)))
+    return out
+
+
+def stretch_ends(c, ends, most=0.015):
+    """Beide Enden einer Linie c (Punkte) gerade verlängern, bis ends(Punkte) dort 0 ist (höchstens most m) – die Ecken des Netzes
+    liegen nie genau dort, wo ein Band aufhören soll."""
+    for i, j in ((0, 1), (-1, -2)):
+        way = c[i] - c[j]
+        way /= np.linalg.norm(way)
+        before, after = float(ends(c[i][None])[0]), float(ends((c[i] + way * 0.001)[None])[0])
+        if before > after:
+            c[i] = c[i] + way * min(before / ((before - after) / 0.001), most)
+
+
+def onto_cloth(main, c, n):
+    """Je Punkt c einer Schnittlinie (Normalen n) die Richtung, in der der Stoff liegt: flach auf ihm, quer zur Linie."""
+    tangent = np.gradient(c, axis=0)
+    into = np.cross(n, tangent / np.linalg.norm(tangent, axis=1, keepdims=True))
+    into /= np.linalg.norm(into, axis=1, keepdims=True)
+    m = main["n_outer"]
+    good = main["P"]["Basis"][:m][main["margin"][:m] > 0.004]
+    near = good[[int(np.argmin(((good - q) ** 2).sum(axis=1))) for q in c]]
+    return into if np.einsum("ij,ij->i", near - c, into).sum() > 0.0 else -into
+
+
+def collar_strip(main, line, width, lift, taper=None, end=None, stretch=None, nu=11, nv=96):
+    """Umgelegter Kragen: ein geschlossenes, weiches Teil von der Schnittlinie line = (Punkte, Normalen; aus cut_chains, offen) des
+    Halsausschnitts width m nach außen, flach auf dem Stück (overlay). lift(u) = Höhe über dem Stoff (u = 0 am Hals … 1 außen).
+    taper(Punkte) = Anteil der Breite je Stelle der Linie (runde Ecken vorn), end(Punkte) >= 0 = so weit reicht er vorn (schräge
+    Enden), stretch(Punkte) = 0 = bis dorthin die Linie selbst verlängern. Bis zur Testrunde „Story“ kam der Kragen als patch aus
+    dem Körpernetz – auf der Schulter war sein Rand zerknittert und eingekerbt."""
+    c, n = line
+    if stretch is not None:
+        stretch_ends(c, stretch)
+    into = onto_cloth(main, c, n)
+    K = len(c)
+    at_k = np.arange(K)
+    # Tabelle: wo liegt der Punkt in Abstand dist von der Linie? Weiter außen glatter (keine Falten an Ecken der Linie)
+    dists = np.linspace(0.0, width, nu)
+    table = []
+    for dist in dists:
+        q = c + into * max(dist, 0.0004)
+        for _ in range(int(round(dist / 0.0012))):
+            q[1:-1] = 0.5 * q[1:-1] + 0.25 * (q[:-2] + q[2:])
+        table.append(q)
+    table = np.array(table)
+
+    def spot(dist, k):
+        """Punkte in den Abständen dist an den Stellen k (Kommazahl) der Linie."""
+        i0 = np.clip(np.searchsorted(dists, dist, side="right") - 1, 0, nu - 2)
+        f = ((dist - dists[i0]) / (dists[1] - dists[0]))[:, None]
+        k0 = np.clip(np.floor(k).astype(int), 0, K - 2)
+        g = (k - k0)[:, None]
+        low = table[i0, k0] * (1.0 - g) + table[i0, k0 + 1] * g
+        high = table[i0 + 1, k0] * (1.0 - g) + table[i0 + 1, k0 + 1] * g
+        return low * (1.0 - f) + high * f
+
+    def along(values, k):
+        return np.stack([np.interp(k, at_k, values[:, a]) for a in range(3)], axis=1)
+    share = np.linspace(0.0, 1.0, nv)
+    if taper is not None:
+        share = share - 0.13 * np.sin(2.0 * np.pi * share)    # an den runden Ecken feiner
+    # quer: an der Umbruchkante und am äußeren Rand feiner
+    us = np.sort(np.concatenate([np.linspace(0.0, 1.0, nu), [0.04, 0.96]]))
+    rays, heights, dark, moved = [], np.zeros((len(us), nv, 1)), np.ones((len(us), nv)), np.zeros((len(us), nv, 3))
+    for i, u in enumerate(us):
+        first, last = 0.0, K - 1.0
+        if end is not None:
+            fine = np.linspace(0.0, K - 1.0, 12 * K)
+            good = end(spot(np.full(len(fine), u * width), fine)) >= 0.0
+            mid = len(fine) // 2
+            first = fine[mid - int(np.argmin(good[:mid + 1][::-1]))] if not good[:mid + 1].all() else first
+            last = fine[mid + int(np.argmin(good[mid:]))] if not good[mid:].all() else last
+        k = first + (last - first) * share
+        wide = np.full(nv, u * width)
+        if taper is not None:
+            wide = wide * np.maximum(taper(along(c, k)), 0.03)
+        q, out, inward = spot(wide, k), along(n, k), along(into, k)
+        out /= np.linalg.norm(out, axis=1, keepdims=True)
+        row = []
+        for j in range(nv):
+            # (am Hals endet das Netz stellenweise ein paar Zehntel mm früher: dann etwas weiter innen messen, die Lage bleibt)
+            for step in (0.0, 0.001, 0.002, 0.004, 0.006):
+                start = q[j] + inward[j] * step - out[j] * 0.015
+                try:
+                    hit_piece(main, start, out[j], 0.035)
+                except ValueError:
+                    continue
+                moved[i, j] = -inward[j] * step
+                break
+            row.append((start, out[j]))
+        rays.append(row)
+        heights[i, :, 0] = lift(u)
+        dark[i] = 0.50 if u == 1.0 else 0.80 if u >= 0.95 else 1.0
+    if end is not None:
+        dark[:, [0, -1]] = np.minimum(dark[:, [0, -1]], 0.55)
+    d, _ = overlay(main, rays, heights, smooth=3, max_dist=0.035)
+    for p in d["P"].values():
+        p += np.tile(moved.reshape(-1, 3), (2, 1))
+    shade_grid(d, dark)
+    return d
+
+
+def edge_band(main, keep, width, lift, ends=None, color=None, seam=0.28):
+    """Band um die Schnittkante eines Stücks (Knopfleiste, abgesteppte Kante; seit der Testrunde „Story“): ein geschlossener,
+    weicher Streifen, der außen width m breit und lift m hoch aufliegt, um die Kante herumgreift und innen ein Stück zurückläuft –
+    wie ein echter Beleg. Er folgt der Schnittlinie (cut_chains, nur wo keep(p) gilt) und macht jede Form und Bewegung des Stücks
+    mit. Vorher kam die Knopfleiste als patch aus dem Körpernetz: dessen Vierecke sind so groß wie sie selbst, sie versank
+    stückweise im Stoff. ends(p) verlängert die Enden bis zu diesem Abstand (m, z. B. bis zum Saum); seam = so viel dunkler ist die
+    Naht am inneren Rand. Liefert eine Liste von Teilen."""
+    m, fo = main["n_outer"], main["f_outer"]
+    thick = O.LIP
+    # Querschnitt: (Weg von der Kante auf den Stoff, Höhe über ihm, Helligkeit) – außen herum, dann um die Kante nach innen
+    profile = [(width, 0.0002, 1.0 - seam), (width - 0.0004, 0.75 * lift, 1.0 - 0.6 * seam), (width - 0.0016, lift, 1.0),
+               (0.5 * width, 1.1 * lift, 1.0), (0.0014, lift, 1.0), (-0.0004, 0.6 * lift, 0.96), (-0.0011, -0.30 * thick, 0.88),
+               (-0.0006, -0.85 * thick, 0.80), (0.0012, -thick - 0.0009, 0.72), (0.0040, -thick - 0.0009, 0.72),
+               (0.0046, -0.5 * thick, 0.72), (width - 0.0020, -0.0006, 0.72)]
+    K = len(profile)
+    parts = []
+    for c, n in cut_chains(main, keep):
+        if ends is not None:
+            stretch_ends(c, ends)
+        into = onto_cloth(main, c, n)
+        N = len(c)
+        tri, share, shift = np.zeros((N, K, 3), np.int64), np.zeros((N, K, 3)), np.zeros((N, K, 3))
+        for k, (v, _, _) in enumerate(profile):
+            on = max(v, 0.0010)
+            # weiter innen glatter: an einer spitzen Ecke (Halsausschnitt auf der Schulter) legte sich der innere Rand sonst in Falten
+            way = into * on
+            spot = c + way
+            for _ in range(int(round(on / 0.0012)) if on > 0.003 else 0):
+                spot[1:-1] = 0.5 * spot[1:-1] + 0.25 * (spot[:-2] + spot[2:])
+            way = spot - c
+            for i in range(N):
+                hit = None
+                for part in (1.0, 0.5, 0.2, 0.0):
+                    try:
+                        hit = hit_piece(main, c[i] + way[i] * part - n[i] * 0.012, n[i], 0.030)
+                    except ValueError:
+                        continue
+                    shift[i, k] = way[i] * (1.0 - part) + into[i] * (v - on)
+                    break
+                if hit is None:
+                    raise ValueError("edge_band: die Kante liegt neben dem Stoff")
+                tri[i, k], share[i, k] = hit[2], hit[3]
+
+        def at(values):
+            return np.einsum("uvk,uvk...->uv...", share, values[tri])
+        high = np.array([q[1] for q in profile])[None, :, None]
+        P = {}
+        for s, p in main["P"].items():
+            pts, nn = at(p[:m]), at(O.vertex_normals(p[:m], main["faces"][:fo]))
+            for _ in range(4):
+                nn[1:-1] = 0.5 * nn[1:-1] + 0.25 * (nn[:-2] + nn[2:])
+                pts[1:-1] = 0.7 * pts[1:-1] + 0.15 * (pts[:-2] + pts[2:])
+            nn /= np.linalg.norm(nn, axis=2, keepdims=True)
+            P[s] = pts + shift + nn * high
+        for s in P:
+            # die Formregler etwas glatter als im Stoff darunter (an der Schulter kräftiger Figuren sonst eine Falte im Band)
+            move = P[s] - P["Basis"] if s != "Basis" else None
+            for _ in range(5 if move is not None else 0):
+                move[1:-1] = 0.5 * move[1:-1] + 0.25 * (move[:-2] + move[2:])
+            if move is not None:
+                P[s] = P["Basis"] + move
+        P = {s: q.reshape(-1, 3) for s, q in P.items()}
+        k0 = np.arange(K)
+        faces = [np.stack([i * K + k0, i * K + (k0 + 1) % K, (i + 1) * K + (k0 + 1) % K, (i + 1) * K + k0], axis=1) for i in range(N - 1)]
+        for i in (0, N - 1):
+            faces.append(np.array([[i * K + j, i * K + j + 1, i * K + K - 2 - j, i * K + K - 1 - j] for j in range(K // 2 - 1)]))
+        shade = np.tile(np.array([q[2] for q in profile]), N)
+        parts.append({"P": P, "faces": outward(P["Basis"], np.concatenate(faces)), "W": at(main["W"][:m]).reshape(N * K, -1),
+                      "ao": at(main["ao"][:m]).reshape(-1) * shade, "height": P["Basis"][:, 2], "margin": np.ones(N * K),
+                      "color": np.tile(WHITE if color is None else color, (N * K, 1))})
+    return parts
 
 
 def shade_grid(d, factor):
@@ -1434,9 +1836,7 @@ def hat(ctx, hair_points):
     W = np.zeros((n, len(names)))
     W[:, names.index("Head")] = 1.0
     ao = np.ones(n)
-    local = (v - o) @ R
-    rho = np.sqrt((local[:, 0] / rx) ** 2 + ((local[:, 1] - yc) / ry) ** 2)
-    ao[(rho < 1.0005) & (local[:, 2] < h)] = 0.55     # innen im Kopfteil
+    ao[1 + 64 * (len(profile) - len(inner) - 1):] = 0.55     # innen im Kopfteil
     main = {"P": {"Basis": v}, "faces": f, "W": W, "ao": ao, "height": v[:, 2], "margin": np.ones(n),
             "color": np.tile(WHITE, (n, 1))}
     # Hutband rund um das Kopfteil, mit kleiner Schleife an der linken Seite

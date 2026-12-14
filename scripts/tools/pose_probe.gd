@@ -246,6 +246,9 @@ func _go():
 						f.sit_height = GameConfig.chibi_seat_height
 						f._player.play(pose[0], 0.0); f._player.seek(pose[1], true); f._player.speed_scale = 0.0
 						f.set_skirt_sit(1.0 if pose[2] else 0.0)
+						# im Sitzen liegen die Hände wie im Spiel auf den Oberschenkeln
+						f._gesture_modifier.hands_on_thighs = 1.0 if pose[2] else 0.0
+						f._gesture_modifier.thigh_lift = f.thigh_hand_lift()
 					for group in 2:
 						var c := Vector3(0.8, 0.6, 50.0 * group)
 						for view: Array in [["vorn", Vector3(0.0, 0.25, 1.0)], ["hinten", Vector3(0.2, 0.3, -1.0)], ["seite", Vector3(1.0, 0.2, 0.15)]]:
@@ -276,6 +279,8 @@ func _go():
 			await get_tree().process_frame
 			m._player.play(StringName(mode[3]), 0.0); m._player.seek(float(mode[4]), true); m._player.speed_scale = 0.0
 			m.set_skirt_sit(1.0 if String(mode[3]).begins_with("sit") else 0.0)
+			m._gesture_modifier.hands_on_thighs = 1.0 if String(mode[3]).begins_with("sit") else 0.0
+			m._gesture_modifier.thigh_lift = m.thigh_hand_lift()
 			var cc: Camera3D = get_node("Cam")
 			var c := Vector3(0, float(mode[5]), 0)
 			for view: Array in [["vorn", Vector3(0.0, 0.15, 1.0)], ["hinten", Vector3(0.0, 0.2, -1.0)], ["links", Vector3(1.0, 0.15, 0.2)], ["rechts", Vector3(-1.0, 0.15, 0.2)], ["unten", Vector3(0.3, -0.5, 1.0)]]:

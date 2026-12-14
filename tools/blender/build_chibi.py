@@ -5,7 +5,8 @@ Gesicht (Material "face").
 
 So entsteht der Körper:
   1. chibi_cage baut ein grobes Netz nur aus Vierecken mit Ringen um jedes Gelenk (T-Pose).
-  2. Es wird zweimal geglättet (Catmull-Clark) und genau auf die Form aus chibi_sdf gelegt.
+  2. Es wird zweimal geglättet (Catmull-Clark) und genau auf die Form aus chibi_sdf gelegt. Die Ohren
+     sind eigene runde Körper, die ein Stück im Kopf stecken (chibi_ear).
   3. Die Lichtrichtungen (Normalen) kommen aus dem Netz selbst – sie passen also immer zu den
      Flächen (früher aus der Form gerechnet: bis 16° daneben, fleckiges Licht).
   4. Gewichte und Skelett aus chibi_rig, Formregler: dasselbe Netz der dünnen/dicken Form.
@@ -34,7 +35,9 @@ import numpy as np  # noqa: E402
 import character_lib as C  # noqa: E402  (numpy-Kniff, Export, Kontrollbilder)
 import chibi_cage as G  # noqa: E402
 import chibi_anim as A  # noqa: E402
+import chibi_ear as EAR  # noqa: E402
 import chibi_face as F  # noqa: E402
+import chibi_hair as H  # noqa: E402  (Verschattung mit Strahlen)
 import chibi_outfit as O  # noqa: E402
 import chibi_pattern_uv as PU  # noqa: E402
 import chibi_ride as RD  # noqa: E402
@@ -51,6 +54,8 @@ SHOT_DIR = os.path.join(ROOT, "screenshots", "blender", "chibi")
 
 SUBDIVISIONS = 2     # so oft wird der Käfig geglättet (jedes Viereck wird zu 4^n)
 RELAX_ITERATIONS = 3  # danach die Ecken so oft gleichmäßig verteilen (entlang der Oberfläche)
+
+EAR_SHADE = 0.62      # so dunkel wird die Tiefe der Ohrmuschel höchstens (Anteil)
 
 SKIN = (0.95, 0.80, 0.68)
 CLOTH = (0.90, 0.89, 0.87)   # aufgemalte Unterwäsche (hellgrau-weiß)
@@ -147,8 +152,8 @@ def fit_to_shape(obj, node, relax=RELAX_ITERATIONS):
 
 
 def body_mesh(name, body):
-    """Netz einer Figur: Käfig → zweimal glätten → auf die Form legen. Die Bereiche des Käfigs
-    (Rumpf, Arm, Finger …) werden als Gruppen "region_…" weich mitgeglättet."""
+    """Netz einer Figur: Käfig → zweimal glätten → auf die Form legen, dann die Ohren dazu (eigene Körper, chibi_ear; ab Ecke
+    obj["ears"]). Die Bereiche des Käfigs (Rumpf, Arm, Finger …) werden als Gruppen "region_…" weich mitgeglättet."""
     p, faces, region, info = G.build(body)
     obj = mesh_from_arrays(name, p, faces)
     for r in sorted(set(region)):
@@ -156,10 +161,33 @@ def body_mesh(name, body):
         vg.add([i for i, x in enumerate(region) if x == r], 1.0, "REPLACE")
     recalc_normals(obj)
     subdivide(obj, SUBDIVISIONS)
-    err = fit_to_shape(obj, body.root)
+    err = fit_to_shape(obj, body.root_no_ears)
     print(f"  {name}: {len(obj.data.vertices)} Ecken, {len(obj.data.polygons)} Vierecke, "
           f"Abstand zur Form max {err.max() * 1000:.2f} mm")
+    if name == "Body":
+        mesh_report(obj, body.root_no_ears)
+    add_ears(obj, body)
     return obj, info
+
+
+def add_ears(obj, body):
+    """Beide Ohren (chibi_ear) an das Netz hängen: sie gehören zum Bereich Kopf. obj["ears"] = Nummer der ersten Ohr-Ecke,
+    obj["ear_faces"] = Nummer der ersten Ohr-Fläche."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    layer = bm.verts.layers.deform.verify()
+    head = obj.vertex_groups["region_head"].index
+    obj["ears"], obj["ear_faces"] = len(bm.verts), len(bm.faces)
+    for s in (1, -1):
+        v, f = EAR.ear_mesh(body.chin, s)
+        new = [bm.verts.new(p) for p in v]
+        for x in new:
+            x[layer][head] = 1.0
+        for q in f:
+            bm.faces.new([new[i] for i in q])
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.update()
 
 
 def read_regions(obj):
@@ -204,8 +232,19 @@ def add_ao(obj, node, strength=0.5):
     me = obj.data
     if not me.uv_layers:
         me.uv_layers.new(name="UVMap")
-    p = coords(obj)
-    ao = S.ambient_occlusion(node, p, vertex_normals(obj), strength=strength)
+    p, n = coords(obj), vertex_normals(obj)
+    ao = S.ambient_occlusion(node, p, n, strength=strength)
+    # Ohren und die Haut daneben: mit Strahlen gegen das Netz (die Ohren sind eigene Körper)
+    quads = [tuple(f.vertices) for f in me.polygons]
+    ears, first = int(obj["ears"]), int(obj["ear_faces"])
+    ear_quads = np.array(quads[first:]) - ears
+    body_quads = np.array(quads[:first])
+    ear = H.bvh_ao(p[ears:], ear_quads, n[ears:], extra=[(p[:ears], body_quads)], rays=48, dist=0.05)
+    ao[ears:] = 1.0 - EAR_SHADE * (1.0 - ear)
+    middle = np.array([p[ears:][p[ears:, 0] * s > 0].mean(axis=0) for s in (1, -1)])
+    near = np.where(np.linalg.norm(p[:ears, None] - middle[None], axis=2).min(axis=1) < 0.11)[0]
+    skin = H.bvh_ao(p[near], [], n[near], extra=[(p[ears:], ear_quads)], rays=48, dist=0.05)
+    ao[near] *= 1.0 - EAR_SHADE * 0.6 * (1.0 - skin)
     layer = me.uv_layers.new(name="AO")
     li = np.zeros(len(me.loops), np.int32)
     me.loops.foreach_get("vertex_index", li)
@@ -371,8 +410,12 @@ def face_uv(obj, body):
     starts = np.zeros(len(me.polygons), np.int32)
     me.polygons.foreach_get("loop_start", starts)
     inside = np.minimum.reduceat(ok.astype(np.int8), starts) > 0
+    inside[int(obj["ear_faces"]):] = False        # die Ohren sind ganz Haut (sonst liefe die Grenze der Oberflächen quer hindurch)
     me.polygons.foreach_set("material_index", inside.astype(np.int32))
     me.update()
+
+
+SLEEVE_START = 0.11     # ab hier (m hinter dem Schultergelenk) zählt paint_underwear die Lage entlang des Arms
 
 
 def paint_underwear(obj, body, weights, names):
@@ -383,6 +426,11 @@ def paint_underwear(obj, body, weights, names):
     d = body.underwear_distance(p)
     moving = sum(weights[:, i] for i, n in enumerate(names) if any(b in n for b in R.ARM_BONES) or n.endswith("Shoulder"))
     d = np.maximum(d, np.where(moving > 0.001, moving - 0.012, -1.0))
+    # auf dem Arm steigt der Wert weiter (seit der Testrunde „Story“): 0,988 bis 11 cm hinter dem Schultergelenk, 1,988 am
+    # Handgelenk – so weiß der Haut-Shader, wie weit ein langer Ärmel reicht
+    start = body.shoulder_x + SLEEVE_START
+    along = np.clip((np.abs(p[:, 0]) - start) / (body.shoulder_x + body.upper_arm + body.fore_arm - start), 0.0, 1.0)
+    d = np.where(d > 0.9875, 0.988 + along, d)
     layer = me.uv_layers["AO"]
     li = np.zeros(len(me.loops), np.int32)
     me.loops.foreach_get("vertex_index", li)
@@ -421,12 +469,11 @@ def build_body(gender, height):
         o, _ = body_mesh("tmp_" + s, bodies[s])
         assert len(o.data.vertices) == len(obj.data.vertices), "dünn/dick: anderes Netz"
         others[s] = {"obj": o, "body": bodies[s]}
-    mesh_report(obj, body.root)
     smooth_shading(obj)
     arm = make_armature(body)
     names = [b[0] for b in R.bones(body)]
     weights = R.skin_weights(body, coords(obj), regions, neighbors(obj), names)
-    add_ao(obj, body.root)
+    add_ao(obj, body.root_no_ears)
     offsets = add_shape_keys(obj, body, others, weights, names)
     for o in others.values():
         bpy.data.objects.remove(o["obj"])
@@ -498,6 +545,16 @@ def piece_object(name, data, arm, names, mat, body=None):
         me.color_attributes.render_color_index = me.color_attributes.find("Col")
     smooth_shading(obj)
     me.materials.append(mat)
+    if name.startswith("Hair_") and "color" in data:
+        # Haarbänder, Haargummis und Schleifen als eigene Fläche des Netzes (Testrunde „Story“): Godot vereinfacht Frisuren in der
+        # Ferne, und in einer gemeinsamen Fläche verschmelzen die dünnen Bänder dabei mit den Strähnen. (Durchsichtig waren sie
+        # wegen verdrehter Flächen – siehe chibi_garments.outward.)
+        fixed = np.asarray(data["color"])[:, 3] < 0.5
+        band = np.array([fixed[list(f.vertices)].all() for f in me.polygons], np.int32)
+        if band.any():
+            me.materials.append(bpy.data.materials.get("hair_band") or principled("hair_band", (0.6, 0.5, 0.4), rough=0.7))
+            me.polygons.foreach_set("material_index", band)
+            me.update()
     bind(obj, arm, R.prune(data["W"]), names)
     if body is not None and data.get("pattern"):
         # Muster-Koordinaten (seit Schritt 3 von .scratch/outfits): an den Nähten aufschneiden, dann je Ecke der Fläche
@@ -566,7 +623,7 @@ def outfit_context(obj, bodies, weights, names, offsets):
 PATTERN_LAYOUTS = {"tshirt": "top", "sweater": "top", "trousers": "bottom", "skirt": "skirt",
                    "blouse_puff": "top", "dungarees": "dungarees", "blouse_collar": "top", "turtleneck": "top",
                    "skirt_pleated": "skirt", "skirt_midi": "skirt", "trousers_wide": "bottom",
-                   "cardigan": "top"}
+                   "cardigan": "top", "blazer": "top"}
 
 
 def build_outfit(obj, arm, bodies, weights, names, offsets):

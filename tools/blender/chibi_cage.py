@@ -9,8 +9,8 @@ chibi_sdf. Ein durchgehender, geschlossener Körper ohne Nähte:
 - Hand: flache 10er-Ringe, vorn vier Öffnungen für die Finger (Röhren aus 4er-Ringen, Ringe auf
   den Fingergelenken), an der Seite der Daumen.
 - Füße: aus der Vorderseite des Knöchels nach vorn; die Sohle ist ein Deckel mit 2x3 Feldern.
-- Kopf: Würfelkugel mit 5x5 Feldern je Seite (unten die Öffnung für den Hals), Ohren als kurze
-  Röhre aus einem Feld, Nase und Bauchnabel als eingesetztes kleines Feld (feineres Netz dort).
+- Kopf: Würfelkugel mit 5x5 Feldern je Seite (unten die Öffnung für den Hals), Nase und Bauchnabel
+  als eingesetztes kleines Feld (feineres Netz dort). Die Ohren sind eigene Körper (chibi_ear).
 
 Jede Ecke gehört zu einem Bereich (Rumpf, Arm, Hand, Finger …); chibi_rig rechnet daraus die
 Gewichte. Die Lage der Ecken wird von der Form abgetastet (Strahlen auf die einzelnen Teile).
@@ -28,9 +28,6 @@ GRID = 5   # Rumpfdeckel und Kopfseiten: 5x5 Felder
 WEB_X = 0.068   # Schwimmhaut zwischen den Fingern so weit vor dem Handgelenk (mal Handgröße)
 WEB_Z = 0.62    # und so hoch (Anteil der halben Handdicke)
 THUMB_BASE = 0.55  # Daumenansatz: so weit entlang des Mittelhandknochens (Anteil)
-# Ohr-Ringe: (Abstand nach außen, Größe) als Anteil der Ohr-Halbmaße; Boden der Mulde
-EAR_RINGS = ((0.25, 0.97), (0.85, 0.84), (0.97, 0.66), (0.80, 0.36))
-EAR_CUP = 0.74
 
 # Ringe als Punkte auf dem Rand des Quadrats [-1, 1]² (a, b): Reihenfolge = Reihenfolge der Ecken
 # Arm (a = y, b = z) und Hals (a = x, b = y): wie die 3x2-Öffnung im Rumpf
@@ -510,7 +507,7 @@ def _leg(cg, body, s, side, port, info):
 
 def _head(cg, body, info):
     """Kopf als Würfelkugel (5x5 Felder je Seite), Strahlen aus der Kopfmitte auf die Kopfform ohne
-    Ohren und Nase; die Ohren wachsen aus je einem Feld, die Nase ist ein eingesetztes Feld."""
+    Ohren und Nase; die Nase ist ein eingesetztes Feld."""
     P = body.parts
     chin = body.chin
     n = GRID
@@ -558,69 +555,22 @@ def _head(cg, body, info):
     def cell_center(cell):
         return np.mean([pos[c] for c in cell[2]], axis=0)
 
-    # Ohren: 2x2 Felder der Seite um die Ohrmitte (ihr Rand = Ring aus 8 Ecken – runde Ohren)
-    def side_key(face, a, b):
-        return (n, a, b) if face == "left" else (0, a, b)
-
-    ears = {}
-    for s, face in ((1, "left"), (-1, "right")):
-        ear_c, ear_n, ear_r = S.ear_frame(chin, s)
-        blocks = [(a, b) for a in range(n - 1) for b in range(n - 1)]
-        a0, b0 = min(blocks, key=lambda ab: np.linalg.norm(pos[side_key(face, ab[0] + 1, ab[1] + 1)] - ear_c))
-        ring = [(a0, b0), (a0 + 1, b0), (a0 + 2, b0), (a0 + 2, b0 + 1), (a0 + 2, b0 + 2), (a0 + 1, b0 + 2),
-                (a0, b0 + 2), (a0, b0 + 1)]
-        ears[face] = ({(a0 + da, b0 + db) for da in (0, 1) for db in (0, 1)}, [side_key(face, a, b) for a, b in ring],
-                      side_key(face, a0 + 1, b0 + 1), ear_c, ear_n, ear_r)
     # Nase: das vordere Feld an der Nase
     nose_c, nose_r = S.nose_shape(chin)
     front = [c for c in cells if c[0] == "front"]
     nose_cell = min(front, key=lambda c: np.linalg.norm(cell_center(c) - nose_c))[1]
 
-    # Rand der Ohrfelder als Ellipse um den Ohransatz legen (Winkel gleichmäßig, Reihenfolge bleibt)
-    ear_angles = {}
-    for face, (block, ring, mid_key, ear_c, ear_n, ear_r) in ears.items():
-        u = np.cross(np.array((0.0, 0.0, 1.0)), ear_n)
-        u /= np.linalg.norm(u)
-        v = np.array((0.0, 0.0, 1.0))
-        mid = pos[mid_key]
-        ang = np.unwrap([math.atan2((pos[key] - mid) @ v, (pos[key] - mid) @ u) for key in ring])
-        step = math.pi / 4 * (1 if ang[-1] > ang[0] else -1)
-        start = float(np.mean(ang - step * np.arange(8)))
-        ear_angles[face] = [start + step * i for i in range(8)]
-        for key, a in zip(ring, ear_angles[face]):
-            target = ear_c + u * math.cos(a) * 0.80 * ear_r[1] + v * math.sin(a) * 0.80 * ear_r[2]
-            q, _ = S.raycast(P["head_shell"], center, [target - center], tmax=0.5)
-            pos[key] = q[0]
-
     idx = {}
-    ear_mids = {e[2] for e in ears.values()}
     for key in keys:
-        if key in ((2, 3, 0), (3, 3, 0)) or key in ear_mids:
-            continue   # in der Halsöffnung bzw. mitten im Ohransatz
+        if key in ((2, 3, 0), (3, 3, 0)):
+            continue   # in der Halsöffnung
         idx[key] = cg.add(pos[key], "head")
     for face, ab, corners in cells:
         if face == "bottom" and ab in neck_cells:
             continue
-        if face in ears and ab in ears[face][0]:
-            continue
         if face == "front" and ab == nose_cell:
             continue
         cg.quad(*[idx[c] for c in corners])
-    # Ohren: Ringe aus 8 Ecken auf Ellipsen nach außen – Rand der Scheibe, Vorderkante, Rand der
-    # Mulde, in der Mulde – und ein Deckel aus 2x2 Feldern am Boden der Mulde
-    for face, (block, ring_keys, mid_key, ear_c, ear_n, ear_r) in ears.items():
-        ring = [idx[key] for key in ring_keys]
-        u = np.cross(np.array((0.0, 0.0, 1.0)), ear_n)
-        u /= np.linalg.norm(u)
-        v = np.array((0.0, 0.0, 1.0))
-        for out, size in EAR_RINGS:
-            pts = [ear_c + ear_n * out * ear_r[0] + u * math.cos(a) * size * ear_r[1] + v * math.sin(a) * size * ear_r[2]
-                   for a in ear_angles[face]]
-            ring = cg.ring_band(ring, pts, "head")
-        mid = cg.add(ear_c + ear_n * EAR_CUP * ear_r[0], "head")
-        r = ring
-        for quad in ((r[0], r[1], mid, r[7]), (r[1], r[2], r[3], mid), (mid, r[3], r[4], r[5]), (r[7], mid, r[5], r[6])):
-            cg.quad(*quad)
     # Nase: kleines Feld auf der Nasenkuppe
     cell = [c for c in cells if c[0] == "front" and c[1] == nose_cell][0]
     corners = [idx[c] for c in cell[2]]

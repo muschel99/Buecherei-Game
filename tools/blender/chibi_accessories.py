@@ -1,14 +1,20 @@
-"""Erkennungszeichen der Hauptfiguren (seit der Story „Das Buch der Torgasse“): Brille, Bärte, Mützen, Schal und Maßband.
+"""Beiwerk der Figuren: Brille, Bärte, Schal und Maßband der Hauptfiguren (seit der Story „Das Buch der Torgasse“) und alle
+Kopfbedeckungen außer Violettas Sonnenhut (Testrunde „Story“, Punkt 16: auch für Passanten).
 Gebaut wie die Stücke in chibi_garments (geschlossene Körper, feste Farben je Ecke, Farbe des Stücks aus Godot), von
-build_chibi_clothes.py in assets/models/characters/chibi/clothes/<id>.glb geschrieben; Datenblätter data/clothes/<id>.tres
-(only_looks = true: nur für Hauptfiguren, Passanten ziehen sie nicht an).
+build_chibi_clothes.py in assets/models/characters/chibi/clothes/<id>.glb geschrieben; Datenblätter data/clothes/<id>.tres.
+Hüte und Mützen sitzen auf dem angelegten Haar (chibi_hair.under_hat, Formregler „hat“ der Frisuren) und wachsen beim Bauen so
+lange, bis nirgends Haar hindurchsticht (_fitted).
 
 - glasses_round   runde Brille: zwei Ringe, Steg und Bügel bis über die Ohren (Farbe = Gestell)
 - beard_sailor    Seemannsbart: rund um das Kinn bis zu den Ohren, der Mund bleibt frei (Farbe = Haare)
 - moustache_curl  gezwirbelter Schnurrbart unter der Nase
-- hat_captain     Schiffermütze: Band, überstehender Deckel, schwarzer Schirm, goldene Kordel
-- hat_flat        Schiebermütze mit kleinem Schirm
+- hat_captain     Schiffermütze: Band, weicher bauschiger Deckel, schwarzer Schirm, goldene Kordel
+- hat_flat        Schiebermütze: weicher runder Deckel aus acht Keilen, kleiner Schirm
 - hat_baker       Bäckermütze: hohes Band, darüber bauschiger Stoff
+- hat_beret       Barett: schmaler Bund, weicher Filz, der zu einer Seite fällt, oben das Stielchen
+- hat_knit        Strickmütze: umgeschlagener Bund mit Rippen, dicker Bommel
+- hat_felt        Filzhut: Kopfteil mit Kniff, geschwungene Krempe, dunkles Hutband
+- hat_bucket      Stoffhut für den Sommer: weiches Kopfteil, kurze, nach unten geneigte Krempe mit Steppnähten
 - scarf           Strickschal einmal um den Hals, ein Ende hängt vorn herunter
 - tape_measure    Maßband um den Nacken, beide Enden hängen vorn herunter
 
@@ -27,12 +33,16 @@ K = S.HEAD_K
 
 PREVIEW = {"glasses_round": (0.45, 0.28, 0.14), "beard_sailor": (0.92, 0.90, 0.86), "moustache_curl": (0.30, 0.19, 0.12),
            "hat_captain": (0.14, 0.18, 0.28), "hat_flat": (0.45, 0.38, 0.30), "hat_baker": (0.96, 0.94, 0.90),
+           "hat_beret": (0.50, 0.14, 0.16), "hat_knit": (0.72, 0.42, 0.20), "hat_felt": (0.42, 0.27, 0.17),
+           "hat_bucket": (0.80, 0.74, 0.60),
            "scarf": (0.72, 0.30, 0.22), "tape_measure": (0.95, 0.80, 0.30)}
 
 VISOR = (0.07, 0.07, 0.08)
 CORD = (0.86, 0.66, 0.26)
 TICK = (0.22, 0.14, 0.08)
 TAPE_END = (0.72, 0.72, 0.74)
+RIBBON = (0.22, 0.13, 0.08)      # Hutband am Filzhut
+WOOL = (0.93, 0.89, 0.81)        # Bommel: cremeweiße Wolle
 
 
 def _normals(field, pts, e=0.0015):
@@ -167,10 +177,11 @@ def moustache_curl(ctx):
     names, field = ctx["names"], ctx["fields"]["Basis"]
     parts = []
     for s in (1.0, -1.0):
-        # vom Grübchen unter der Nase nach außen, die Spitze zwirbelt sich nach oben
-        line = [(0.004, 0.098), (0.022, 0.101), (0.045, 0.096), (0.066, 0.089), (0.085, 0.090), (0.098, 0.099), (0.102, 0.112),
-                (0.096, 0.120), (0.089, 0.117)]
-        r = np.array([0.010, 0.0135, 0.0130, 0.0105, 0.0082, 0.0064, 0.0050, 0.0038, 0.0026]) * K
+        # zwischen Nase (Unterkante bei 0,090) und Mund (0,068): von der Mitte nach außen, die Spitze zwirbelt sich nach oben
+        # (Testrunde „Story“, Punkt 18 – vorher saß er auf der Nase)
+        line = [(0.003, 0.0805), (0.021, 0.0825), (0.043, 0.0775), (0.064, 0.0715), (0.083, 0.0735), (0.096, 0.083), (0.100, 0.096),
+                (0.094, 0.104), (0.087, 0.101)]
+        r = np.array([0.0080, 0.0108, 0.0106, 0.0090, 0.0072, 0.0058, 0.0046, 0.0036, 0.0025]) * K
         pts = []
         for (x, z), rad in zip(line, r):
             p, n = _face_point(ctx, s * x, z)
@@ -200,20 +211,41 @@ def _spline(pts, r, sub):
 # --- Mützen ---
 
 class _HatFit:
-    """Sitz einer Mütze über den Frisuren (wie chibi_garments.hat): Ursprung o, Drehung R, Oval rx/ry um yc, Höhe h."""
+    """Sitz einer Mütze über den Frisuren (wie chibi_garments.hat): Ursprung o, Drehung R, Oval rx/ry um yc, Höhe h.
+    tilt: nach hinten gekippt, roll: zur Seite gekippt (+ = zur linken Seite der Figur hin tiefer), Grad."""
 
-    def __init__(self, ctx, hair_points, base=0.285, tilt=G.HAT_TILT, room=0.008):
+    def __init__(self, ctx, hair_points, base=0.285, tilt=G.HAT_TILT, room=0.004, roll=0.0):
         self.o = S.head_point(ctx["body"].chin, 0.0, 0.022, base)
-        a = math.radians(-tilt)
-        self.R = np.array([[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]])
+        a, r = math.radians(-tilt), math.radians(roll)
+        self.R = np.array([[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]]) \
+            @ np.array([[math.cos(r), 0, math.sin(r)], [0, 1, 0], [-math.sin(r), 0, math.cos(r)]])
         lp = (np.concatenate(hair_points) - self.o) @ self.R
-        band = lp[lp[:, 2] > -0.015]
+        band = lp[lp[:, 2] > -0.008]
         self.yc = 0.5 * (band[:, 1].max() + band[:, 1].min())
         self.rx = np.abs(band[:, 0]).max() + room
         self.ry = np.abs(band[:, 1] - self.yc).max() + room
-        self.h = band[:, 2].max() + 0.012
+        self.h = band[:, 2].max() + 0.006
         self.band = band
         self.rm = 0.5 * (self.rx + self.ry)
+
+    def grow(self, factor):
+        self.rx, self.ry, self.h, self.rm = (v * factor for v in (self.rx, self.ry, self.h, self.rm))
+
+    def poke(self, outer, place):
+        """Prüfung: so weit (m) steht irgendwo Haar durch die Außenseite der Mütze (Profil outer) – negativ = überall Luft."""
+        from mathutils import Vector
+        from mathutils.bvhtree import BVHTree
+        v, f = G.revolve(list(outer) + [("c", 0.0, -0.02)], 48, place)
+        tree = BVHTree.FromPolygons([tuple(p) for p in v], [tuple(int(i) for i in q) for q in f])
+        mid = self.o + self.R @ np.array([0.0, self.yc, 0.012])
+        worst = -1.0
+        for p in self.band[self.band[:, 2] > 0.004][::2]:
+            d = self.o + self.R @ p - mid
+            r = float(np.linalg.norm(d))
+            hit = tree.ray_cast(Vector(mid), Vector(d / r))
+            if hit[0] is not None:
+                worst = max(worst, r - hit[3])
+        return worst
 
     def place(self, entry, ang):
         """("c", Anteil am Oval, z) oder ("b", Meter über das Oval hinaus, z[, Verschiebung nach vorn]) → Punkt."""
@@ -226,10 +258,41 @@ class _HatFit:
             xy = np.array([self.rx * c + c * val, self.yc + self.ry * s + s * val])
         return self.o + self.R @ np.array([xy[0], xy[1] - fwd, z])
 
-    def fits(self, outer_at):
-        """Prüfung: Wie weit stehen die Haare über die Mütze hinaus? outer_at(z) = Halbmesser (Anteil am Oval)."""
-        rho = np.sqrt((self.band[:, 0] / self.rx) ** 2 + ((self.band[:, 1] - self.yc) / self.ry) ** 2)
-        return float((rho - outer_at(self.band[:, 2])).max())
+
+def _fitted(ctx, hair_points, shape, name, **sit):
+    """Mütze in der passenden Größe: shape(fit) liefert (Außenprofil, place); wächst in kleinen Schritten, bis nirgends Haar
+    durch den Stoff steht. Liefert (fit, Außenprofil, place)."""
+    fit = _HatFit(ctx, hair_points, **sit)
+    for step in range(24):
+        outer, place = shape(fit)
+        worst = fit.poke(outer, place)
+        if worst < -0.0025:
+            break
+        fit.grow(1.010)
+    print(f"  {name}: Oval {fit.rx * 200:.1f} × {fit.ry * 200:.1f} cm, {fit.h * 100:.1f} cm hoch, Haar {-worst * 1000:.1f} mm unter dem "
+          f"Stoff ({step} Schritte größer)")
+    return fit, outer, place
+
+
+def _fine(profile, fit, until, sub=3):
+    """Profil bis zum Eintrag Nr. until mit weichen Zwischenringen (sonst sieht man Kanten im Stoff): Kurve durch die Punkte in
+    (Anteil am Oval, Höhe, 4. Wert); die Art eines Eintrags („c“ oder „b“) bleibt bis zum nächsten."""
+    pts = np.array([[e[1] if e[0] == "c" else 1.0 + e[1] / fit.rm, e[2] / fit.rm, (e[3] if len(e) > 3 else 0.0) / fit.rm]
+                    for e in profile[:until + 1]])
+    # über den Pol hinweg gespiegelt: oben läuft das Profil waagerecht aus
+    row = np.vstack([pts[1] * np.array([-1.0, 1.0, 1.0]), pts, 2.0 * pts[-1] - pts[-2]])
+    t = np.concatenate([[0.0], np.cumsum(np.sqrt(np.linalg.norm(np.diff(row[:, :2], axis=0), axis=1)))])
+    out = []
+    for i in range(1, len(row) - 2):
+        kind = profile[i - 1][0]
+        for k in range(sub):
+            x = t[i] + (t[i + 1] - t[i]) * k / sub
+            a = [row[i + j] + (row[i + j + 1] - row[i + j]) * (x - t[i + j]) / (t[i + j + 1] - t[i + j]) for j in (-1, 0, 1)]
+            b = [a[j] + (a[j + 1] - a[j]) * (x - t[i + j - 1]) / (t[i + j + 1] - t[i + j - 1]) for j in (0, 1)]
+            r, z, w = b[0] + (b[1] - b[0]) * (x - t[i]) / (t[i + 1] - t[i])
+            out.append((kind, r if kind == "c" else (r - 1.0) * fit.rm, z * fit.rm, w * fit.rm))
+    out[0] = ("c", 0.0, profile[0][2], profile[0][3] if len(profile[0]) > 3 else 0.0)
+    return out + list(profile[until:])
 
 
 def _visor(fit, names, reach, drop, width, z0=0.004, color=VISOR):
@@ -252,30 +315,43 @@ def _visor(fit, names, reach, drop, width, z0=0.004, color=VISOR):
     return G._rigid(v, G.outward(v, f), names, G.fixed(color))
 
 
-def _cap(fit, names, outer, inner_h, segs=64):
-    """Mützenkörper: Außenprofil vom Pol bis zum Rand, innen eine schlichte Höhlung."""
+def _cap(fit, names, outer, inner_h, segs=64, place=None):
+    """Mützenkörper: Außenprofil vom Pol bis zum Rand (place: verformt es), innen eine schlichte Höhlung."""
     us = np.linspace(0.0, 1.0, 9)
     inner = [("c", 1.0 - 0.002 / fit.rm, -0.004)] + [("c", float(math.sqrt(max(1.0 - s ** 2.4, 0.0))) * 0.995, inner_h * s) for s in us[1:-1]]
     inner.append(("c", 0.0, inner_h))
-    v, f = G.revolve(outer + inner, segs, fit.place)
+
+    def at(entry, ang):
+        # innen ("i") ohne die Verformung des Stoffs
+        return fit.place(entry[1], ang) if entry[0] == "i" else (place or fit.place)(entry, ang)
+    v, f = G.revolve(outer + [("i", e) for e in inner], segs, at)
     d = G._rigid(v, f, names, G.WHITE)
-    local = (v - fit.o) @ fit.R
-    rho = np.sqrt((local[:, 0] / fit.rx) ** 2 + ((local[:, 1] - fit.yc) / fit.ry) ** 2)
-    d["ao"] = np.where((rho < 1.0005) & (local[:, 2] < inner_h), 0.55, 1.0)
+    # innen ist es dunkler
+    d["ao"] = np.where(np.arange(len(v)) >= 1 + segs * (len(outer) - 1), 0.55, 1.0)
     return d
 
 
 def hat_captain(ctx, hair_points):
-    """Schiffermütze: gerades Band, darüber der weiche, überstehende Deckel (vorn höher), Schirm und goldene Kordel."""
+    """Schiffermütze: gerades Band, darüber der weiche, rund gewölbte Deckel, der sich über das Band bauscht (vorn etwas höher),
+    Schirm und goldene Kordel."""
     names = ctx["names"]
-    fit = _HatFit(ctx, hair_points, base=0.292)
     w = 0.005
-    H = fit.h + 0.014
     zb = 0.044                       # Höhe des Bands
-    outer = [("c", 0.0, H), ("c", 0.35, H - 0.001), ("c", 0.70, H - 0.006), ("b", -0.010, H - 0.016), ("b", 0.020, H - 0.030),
-             ("b", 0.034, H - 0.046), ("b", 0.036, H - 0.056), ("b", 0.028, H - 0.068), ("b", w + 0.005, zb + 0.004), ("b", w, zb),
-             ("b", w, zb * 0.5), ("b", w, 0.002), ("b", w - 0.002, -0.004)]
-    main = _cap(fit, names, outer, fit.h)
+
+    def shape(fit):
+        H = fit.h + 0.010
+
+        def place(entry, ang):
+            # der Deckel steht vorn etwas höher und fällt nach hinten ab; das Band bleibt gerade
+            kind, val, z = entry[:3]
+            up = 0.010 * -math.sin(ang) * _step(zb + 0.010, zb + 0.060, z)
+            return fit.place((kind, val, z + up * (val if kind == "c" else 1.0)), ang)
+        prof = [("c", 0.0, H), ("c", 0.30, H - 0.002), ("c", 0.56, H - 0.010), ("c", 0.77, H - 0.024), ("c", 0.92, H - 0.044),
+                ("b", 0.007, H - 0.066), ("b", 0.020, H - 0.090), ("b", 0.0215, zb + 0.040), ("b", 0.0165, zb + 0.019),
+                ("b", w + 0.005, zb + 0.005), ("b", w, zb), ("b", w, zb * 0.5), ("b", w, 0.002), ("b", w - 0.002, -0.004)]
+        return _fine(prof, fit, 9), place
+    fit, outer, place = _fitted(ctx, hair_points, shape, "hat_captain", base=0.280)
+    main = _cap(fit, names, outer, fit.h * 0.94, place=place)
     # Kordel über dem Schirm, an den Seiten je ein Knopf
     angs = np.radians(np.linspace(-90.0 - 58.0, -90.0 + 58.0, 30))
     cord = np.array([fit.place(("b", w + 0.0035, 0.012), a) for a in angs])
@@ -296,30 +372,40 @@ def hat_captain(ctx, hair_points):
 
 
 def hat_flat(ctx, hair_points):
-    """Schiebermütze: flacher, weicher Deckel, der vorn auf dem kleinen Schirm aufliegt, oben ein Stoffknopf."""
+    """Schiebermütze: weicher, rund gewölbter Deckel aus acht Keilen, der sich rundum ein wenig über den schmalen Bund bauscht –
+    vorn am meisten, dort liegt er auf dem kleinen Schirm –, oben ein Stoffknopf."""
     names = ctx["names"]
-    fit = _HatFit(ctx, hair_points, base=0.292)
-    H = fit.h + 0.012
-    outer = [("c", 0.0, H, 0.0), ("c", 0.4, H - 0.004, 0.004), ("c", 0.72, H - 0.016, 0.010), ("b", -0.016, H - 0.036, 0.016),
-             ("b", 0.010, H - 0.060, 0.020), ("b", 0.022, 0.055, 0.020), ("b", 0.024, 0.034, 0.016), ("b", 0.016, 0.016, 0.009),
-             ("b", 0.006, 0.004, 0.002), ("b", 0.003, -0.004, 0.0)]
-    main = _cap(fit, names, outer, fit.h)
-    parts = [main]
-    visor = _visor(fit, names, 0.052, 0.022, 58.0, z0=0.010)
+
+    def shape(fit):
+        H = fit.h + 0.008
+
+        def place(entry, ang):
+            # der Stoff bauscht sich hinten kaum, an den Seiten etwas, vorn am meisten (4. Wert = so weit, m)
+            kind, val, z = entry[:3]
+            puff = entry[3] if len(entry) > 3 else 0.0
+            front = 0.5 - 0.5 * math.sin(ang)
+            out = puff * front ** 1.2
+            return fit.place((kind, val + (out / fit.rm if kind == "c" else out), z, 0.35 * puff * front), ang)
+        prof = [("c", 0.0, H), ("c", 0.28, H - 0.004, 0.003), ("c", 0.52, H - 0.015, 0.007), ("c", 0.72, H - 0.034, 0.011),
+                ("c", 0.88, H - 0.060, 0.015), ("b", -0.006, H - 0.092, 0.020), ("b", 0.006, 0.064, 0.022), ("b", 0.010, 0.044, 0.022),
+                ("b", 0.0085, 0.027, 0.015), ("b", 0.0055, 0.015, 0.005), ("b", 0.0050, 0.008), ("b", 0.0045, 0.001), ("b", 0.0025, -0.005)]
+        return _fine(prof, fit, 9), place
+    fit, outer, place = _fitted(ctx, hair_points, shape, "hat_flat", base=0.276)
+    parts = [_cap(fit, names, outer, fit.h * 0.96, place=place)]
+    visor = _visor(fit, names, 0.050, 0.024, 56.0, z0=0.008)
     visor["color"] = np.tile(G.WHITE, (len(visor["margin"]), 1))
     visor["ao"] = np.full(len(visor["margin"]), 0.82)
     parts.append(visor)
-    p = fit.place(("c", 0.0, H), 0.0)
+    p = place(outer[0], 0.0)
     v, f = G.ellipsoid(p, fit.R @ np.array([0.0, 0.0, 1.0]), 0.010, 0.010)
     parts.append(G._rigid(v, f, names, G.WHITE))
     # Nähte: acht Keile (feine dunklere Wülste vom Knopf zum Rand)
     for k in range(8):
         a = 2.0 * math.pi * (k + 0.5) / 8.0
-        line = np.array([fit.place((e[0], e[1], e[2] + 0.0004, e[3]), a) for e in outer[1:7]])
-        line, r = _spline(line, np.full(len(line), 0.0016), 3)
-        v, f = G.tube(line, r, 6)
+        line = np.array([place(e, a) for e in outer[1:] if e[2] > 0.006])
+        v, f = G.tube(line, np.full(len(line), 0.0016), 6)
         seam = G._rigid(v, f, names, G.WHITE)
-        seam["ao"][:] = 0.6
+        seam["ao"][:] = 0.62
         parts.append(seam)
     return G.merge(parts)
 
@@ -327,22 +413,28 @@ def hat_flat(ctx, hair_points):
 def hat_baker(ctx, hair_points):
     """Bäckermütze: hohes glattes Band, darüber der bauschige Stoff in Falten."""
     names = ctx["names"]
-    fit = _HatFit(ctx, hair_points, base=0.300)
     zb = 0.056
-    H = max(fit.h + 0.018, zb + 0.075)
     puffs = 14
 
-    def place(entry, ang):
-        kind, val, z = entry[:3]
-        amount = entry[3] if len(entry) > 3 else 0.0
-        fold = amount * (0.5 + 0.5 * math.cos(puffs * ang))
-        if kind == "c":
-            return fit.place((kind, val, z + fold * 0.5), ang)
-        return fit.place((kind, val + fold, z), ang)
-    top = [("c", 0.0, H), ("c", 0.35, H + 0.004, 0.003), ("c", 0.75, H - 0.002, 0.006), ("b", 0.004, H - 0.014, 0.008),
-           ("b", 0.026, H - 0.034, 0.011), ("b", 0.030, H - 0.052, 0.011), ("b", 0.018, zb + 0.008, 0.009), ("b", 0.005, zb + 0.001, 0.003)]
+    def shape(fit):
+        H = max(fit.h + 0.016, zb + 0.075)
+
+        def place(entry, ang):
+            kind, val, z = entry[:3]
+            amount = entry[3] if len(entry) > 3 else 0.0
+            fold = amount * (0.5 + 0.5 * math.cos(puffs * ang))
+            if kind == "c":
+                return fit.place((kind, val, z + fold * 0.5), ang)
+            return fit.place((kind, val + fold, z), ang)
+        top = [("c", 0.0, H), ("c", 0.35, H + 0.002, 0.003), ("c", 0.75, H - 0.004, 0.006), ("b", 0.000, H - 0.016, 0.008),
+               ("b", 0.022, H - 0.036, 0.011), ("b", 0.027, H - 0.054, 0.011), ("b", 0.017, zb + 0.008, 0.009),
+               ("b", 0.005, zb + 0.001, 0.003)]
+        # dazu der Bund (wird unten als eigenes Teil gebaut, zählt aber bei der Prüfung, ob das Haar darunter passt)
+        return _fine(top, fit, 6) + [("b", 0.006, zb), ("b", 0.007, zb * 0.5), ("b", 0.006, -0.002)], place
+    fit, outer, place = _fitted(ctx, hair_points, shape, "hat_baker", base=0.288)
+    top = outer[:-3]
     us = np.linspace(0.0, 1.0, 9)
-    inner = [("b", -0.002, zb - 0.004)] + [("c", float(math.sqrt(max(1.0 - s ** 2.4, 0.0))) * 0.99, zb + (fit.h - zb) * s) for s in us[1:-1]] \
+    inner = [("b", -0.002, zb - 0.004)] + [("c", float(math.sqrt(max(1.0 - u ** 2.4, 0.0))) * 0.99, zb + (fit.h - zb) * u) for u in us[1:-1]] \
         if fit.h > zb + 0.01 else [("b", -0.002, zb - 0.004), ("c", 0.6, zb + 0.004)]
     v, f = G.revolve(top + inner + [("c", 0.0, max(fit.h, zb + 0.006))], 112, place)
     puff = G._rigid(v, f, names, G.WHITE)
@@ -352,6 +444,193 @@ def hat_baker(ctx, hair_points):
             ("b", -0.001, 0.0)]
     bv, bf = G.revolve_loop(band, 72, fit.place)
     return G.merge([puff, G._rigid(bv, bf, names, G.WHITE)])
+
+
+# --- Mützen und Hüte für alle (Testrunde „Story“, Punkt 16) ---
+
+def _step(a, b, x):
+    t = min(max((x - a) / (b - a), 0.0), 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
+def hat_beret(ctx, hair_points):
+    """Barett: schmaler Bund, darüber der weiche Filz – bauscht sich über den Bund hinaus und fällt zur rechten Seite der Figur
+    und nach hinten; oben in der Mitte das Stielchen."""
+    names = ctx["names"]
+    fall = math.radians(155.0)       # dorthin fällt der Stoff (0 = linke Seite der Figur, 90 = hinten)
+
+    def shape(fit):
+        H = fit.h + 0.009
+
+        def place(entry, ang):
+            kind, val, z = entry[:3]
+            side = 0.5 + 0.5 * math.cos(ang - fall)
+            soft = _step(0.012, 0.045, z)                     # der Bund bleibt rund und fest
+            wave = 0.0022 * math.sin(3.0 * ang + 0.7) + 0.0016 * math.sin(5.0 * ang + 2.1)    # weicher, nie ganz glatter Rand
+            if kind == "b":
+                return fit.place((kind, val + soft * (0.052 * side ** 1.4 - 0.002 + wave), z - soft * 0.020 * side), ang)
+            return fit.place((kind, val * (1.0 + 0.20 * soft * val ** 2 * side), z - 0.020 * side * val ** 2), ang)
+        prof = [("c", 0.0, H), ("c", 0.16, H - 0.0005), ("c", 0.32, H - 0.003), ("c", 0.50, H - 0.009), ("c", 0.67, H - 0.019),
+                ("c", 0.82, H - 0.033), ("c", 0.95, H - 0.051), ("b", 0.009, H - 0.068), ("b", 0.018, 0.5 * (H - 0.068) + 0.026),
+                ("b", 0.019, 0.044), ("b", 0.0155, 0.031), ("b", 0.0095, 0.0215), ("b", 0.0055, 0.0155), ("b", 0.0042, 0.0125),
+                ("b", 0.0046, 0.0100), ("b", 0.0046, 0.0020), ("b", 0.0025, -0.0045)]
+        return _fine(prof, fit, 12), place
+    fit, outer, place = _fitted(ctx, hair_points, shape, "hat_beret", base=0.296, roll=-6.0)
+    main = _cap(fit, names, outer, fit.h * 0.95, segs=72, place=place)
+    # Bund etwas dunkler abgesetzt (die Rille darüber liegt im Schatten)
+    z = ((main["P"]["Basis"] - fit.o) @ fit.R)[:, 2]
+    rim = np.arange(len(z)) < 1 + 72 * (len(outer) - 1)
+    main["ao"] = np.where(rim & (z < 0.0185), np.where(z > 0.0105, 0.62, 0.86), main["ao"])
+    up = fit.R @ np.array([0.0, 0.0, 1.0])
+    top = place(outer[0], 0.0)
+    v, f = G.tube(np.array([top - up * 0.003, top + up * 0.006, top + up * 0.013 + np.array([0.0015, 0.0, 0.0]),
+                            top + up * 0.018 + np.array([0.004, 0.0, 0.0])]), [0.0052, 0.0038, 0.0034, 0.0030], 8)
+    return G.merge([main, G._rigid(v, f, names, G.WHITE)])
+
+
+def _pompom(at, up, radius, names, color):
+    """Bommel aus Wolle: Kugel mit vielen kleinen Buckeln (Fadenenden)."""
+    v, f = G.cube_sphere(14)
+    rng = np.random.default_rng(4)
+    dirs = rng.normal(size=(150, 3))
+    dirs /= np.linalg.norm(dirs, axis=1, keepdims=True)
+    tuft = np.exp(-np.maximum(1.0 - v @ dirs.T, 0.0) / 0.011).max(axis=1)
+    p = at + up * radius * 0.80 + v * (radius * (0.90 + 0.14 * tuft))[:, None]
+    d = G._rigid(p, G.outward(p, f), names, G.fixed(color))
+    d["ao"] = 0.70 + 0.30 * tuft
+    return d
+
+
+def hat_knit(ctx, hair_points):
+    """Strickmütze: breiter umgeschlagener Bund mit kräftigen Rippen, darüber der gewölbte Kopf, dessen Rippen oben
+    zusammenlaufen, und ein dicker Bommel aus heller Wolle."""
+    names = ctx["names"]
+    ribs = 40
+    segs = ribs * 4
+    cuff = 0.050
+
+    def shape(fit):
+        H = fit.h + 0.008
+
+        def place(entry, ang):
+            kind, val, z = entry[:3]
+            amount = entry[3] if len(entry) > 3 else 0.0
+            rib = amount * math.cos(ribs * ang)
+            if kind == "c":
+                return fit.place((kind, val + rib / fit.rm, z), ang)
+            return fit.place((kind, val + rib, z), ang)
+        dome = [("c", float((1.0 - u ** 2.5) ** 0.48) * 1.012, H * u, 0.0016 * min(1.0, 2.2 * (1.0 - u))) for u in
+                (0.985, 0.95, 0.89, 0.81, 0.71, 0.60, 0.49, 0.40)]
+        return [("c", 0.0, H)] + dome + [
+            ("b", 0.005, cuff + 0.004, 0.0010), ("b", 0.0115, cuff + 0.002, 0.0016), ("b", 0.0155, cuff - 0.005, 0.0022),
+            ("b", 0.0165, cuff * 0.5, 0.0024), ("b", 0.0155, 0.004, 0.0022), ("b", 0.0115, -0.004, 0.0016), ("b", 0.0045, -0.006, 0.0006)], place
+    fit, outer, place = _fitted(ctx, hair_points, shape, "hat_knit", base=0.274)
+    main = _cap(fit, names, outer, fit.h * 0.96, segs=segs, place=place)
+    # Rillen zwischen den Rippen dunkler, ebenso die Kante über dem Bund
+    k = np.arange(len(main["margin"])) - 1
+    rim = (k >= 0) & (k < segs * (len(outer) - 1))
+    ring = np.where(rim, k // segs, 0)
+    amount = np.array([e[3] for e in outer[1:]])[np.minimum(ring, len(outer) - 2)]
+    groove = 0.5 - 0.5 * np.cos(2.0 * math.pi * (k % segs) / 4.0)
+    shade = 1.0 - 0.30 * groove * np.clip(amount / 0.0016, 0.0, 1.0)
+    shade = np.where(ring == len(outer) - 9, shade * 0.80, shade)
+    main["ao"] = np.where(rim, shade, main["ao"])
+    up = fit.R @ np.array([0.0, 0.0, 1.0])
+    return G.merge([main, _pompom(place(outer[0], 0.0), up, 0.050, names, WOOL)])
+
+
+def _brim(fit, width, drop, wave, steps=9, thick=0.0060, ripple=0.0, flare=1.7):
+    """Krempe: Profil außen am Kopfteil hinaus und darunter zurück. Liefert (Einträge, wave) – wave biegt sie an den Seiten hoch und
+    vorn und hinten hinunter."""
+    top, bottom = [], []
+    for i in range(1, steps + 1):
+        u = i / steps
+        z = 0.004 - drop * u ** flare + ripple * math.sin(2.0 * math.pi * u * width / 0.011)
+        top.append(("b", 0.006 + width * u, z, wave * u ** 1.5))
+        bottom.append(("b", 0.006 + width * u, z - thick * (1.0 - 0.45 * u), wave * u ** 1.5))
+    edge = [("b", 0.006 + width + 0.0025, top[-1][2] - 0.0018, wave)]
+    return top + edge + bottom[::-1]
+
+
+def _ribbon_band(fit, names, height, lift, color, bow_at=None):
+    """Hutband um das Kopfteil, an der Seite eine kleine flache Schleife (bow_at: Winkel in Grad)."""
+    prof = [("b", lift, 0.007), ("b", lift + 0.0005, 0.5 * height), ("b", lift, height), ("b", lift - 0.0035, height + 0.001), ("b", lift - 0.0035, 0.006)]
+    v, f = G.revolve_loop(prof, 64, fit.place)
+    band = G._rigid(v, f, names, G.fixed(color))
+    band["ao"][:] = 0.92
+    parts = [band]
+    if bow_at is not None:
+        ang = math.radians(bow_at)
+        p = fit.place(("b", lift, 0.5 * height + 0.003), ang)
+        n = p - fit.place(("b", lift - 0.05, 0.5 * height + 0.003), ang)
+        n /= np.linalg.norm(n)
+        up = fit.R @ np.array([0.0, 0.0, 1.0])
+        t = np.cross(up, n)
+        # zwei flach gelegte Enden hinter einem schmalen Steg
+        for sd, far in ((1.0, 0.031), (-1.0, 0.024)):
+            rows = np.array([[p + t * sd * x + up * (y * (0.80 + 0.2 * x / far)) - n * 0.9 * x * x / fit.rm * 0.5 for y in
+                              (-0.44 * height, 0.44 * height)] for x in np.linspace(0.0, far, 6)])
+            v, f = G.slab_grid(rows + n * 0.0042, rows - n * 0.0005)
+            parts.append(G._rigid(v, G.outward(v, f), names, G.fixed(color)))
+        rows = np.array([[p + t * x + up * y for y in (-0.5 * height, 0.5 * height)] for x in (-0.0055, 0.0, 0.0055)])
+        v, f = G.slab_grid(rows + n * 0.0068, rows - n * 0.0005)
+        parts.append(G._rigid(v, G.outward(v, f), names, G.fixed(color)))
+    return parts
+
+
+def _saddle(fit):
+    """Krempe an den Seiten hochgebogen, vorn und hinten tiefer (4. Wert eines Eintrags = Ausschlag in m)."""
+    def place(entry, ang):
+        wave = entry[3] if len(entry) > 3 else 0.0
+        return fit.place((entry[0], entry[1], entry[2] + wave * math.cos(2.0 * ang)), ang)
+    return place
+
+
+def hat_felt(ctx, hair_points):
+    """Filzhut: Kopfteil mit Kniff (flache Mulde von vorn nach hinten), geschwungene Krempe, dunkles Hutband mit Schleife an der
+    linken Seite."""
+    names = ctx["names"]
+
+    def shape(fit):
+        H = fit.h + 0.014
+        saddle = _saddle(fit)
+
+        def place(entry, ang):
+            kind, val, z = entry[:3]
+            if kind == "c" and val < 0.95:
+                # Kniff: in der Mitte tiefer, rechts und links davon zwei sanfte Wülste; vorn etwas niedriger zugespitzt
+                x, y = val * math.cos(ang) * fit.rx, val * math.sin(ang)
+                flat = _step(0.95, 0.45, val)
+                z -= (0.015 * math.exp(-(x / 0.052) ** 2) - 0.003 * math.exp(-((abs(x) - 0.090) / 0.040) ** 2)) * flat
+                z -= 0.008 * _step(0.1, 0.8, -y) * _step(0.95, 0.7, val)
+                return fit.place((kind, val, z), ang)
+            return saddle(entry, ang)
+        crown = [("c", 0.0, H), ("c", 0.14, H), ("c", 0.28, H - 0.001), ("c", 0.42, H - 0.004), ("c", 0.55, H - 0.010), ("c", 0.67, H - 0.019),
+                 ("c", 0.78, H - 0.032), ("c", 0.87, H - 0.049), ("c", 0.935, H - 0.070), ("c", 0.978, H - 0.097), ("b", 0.001, 0.046),
+                 ("b", 0.0055, 0.030), ("b", 0.0065, 0.010)]
+        return _fine(crown, fit, 10) + _brim(fit, 0.094, 0.012, 0.016), place
+    fit, outer, place = _fitted(ctx, hair_points, shape, "hat_felt", base=0.276)
+    main = _cap(fit, names, outer, fit.h * 0.95, segs=72, place=place)
+    return G.merge([main] + _ribbon_band(fit, names, 0.034, 0.0095, RIBBON, bow_at=18.0))
+
+
+def hat_bucket(ctx, hair_points):
+    """Stoffhut für den Sommer: weiches Kopfteil mit Deckelnaht, kurze Krempe schräg nach unten mit feinen Steppnähten."""
+    names = ctx["names"]
+
+    def shape(fit):
+        H = fit.h + 0.004
+        crown = [("c", 0.0, H), ("c", 0.25, H - 0.001), ("c", 0.45, H - 0.005), ("c", 0.62, H - 0.013), ("c", 0.715, H - 0.021),
+                 ("c", 0.730, H - 0.0235), ("c", 0.800, H - 0.033), ("c", 0.885, H - 0.052), ("c", 0.950, H - 0.077), ("b", -0.002, 0.052),
+                 ("b", 0.0040, 0.030), ("b", 0.0065, 0.010)]
+        return _fine(crown, fit, 10, sub=2) + _brim(fit, 0.074, 0.040, 0.003, steps=18, thick=0.0050, ripple=0.0006, flare=1.15), _saddle(fit)
+    fit, outer, place = _fitted(ctx, hair_points, shape, "hat_bucket", base=0.276)
+    main = _cap(fit, names, outer, fit.h * 0.95, segs=72, place=place)
+    # Deckelnaht: feine dunklere Linie rundum
+    for j, entry in enumerate(outer[1:]):
+        if entry[0] == "c" and 0.712 < entry[1] < 0.726:
+            main["ao"][1 + 72 * j:1 + 72 * (j + 1)] = 0.72
+    return G.merge([main])
 
 
 # --- um den Hals ---
@@ -449,62 +728,115 @@ def _hang(ctx, v, f, at, color=None):
     return d
 
 
+class _Cloth:
+    """Was jemand darunter trägt (die sichtbaren Stücke builders, außen): für Teile, die lose darauf liegen."""
+
+    def __init__(self, ctx, builders):
+        from mathutils.bvhtree import BVHTree
+        parts = [build(ctx) for build in builders]
+        base, faces, seen = 0, [], []
+        for d in parts:
+            show = d["margin"] > -0.001                     # dahinter schneidet der Shader den Stoff ab
+            seen.append(show)
+            faces.append(d["faces"][show[d["faces"]].any(axis=1)] + base)
+            base += len(show)
+        P = {s: np.concatenate([d["P"][s] for d in parts]) for s in parts[0]["P"]}
+        self.tree = BVHTree.FromPolygons([tuple(p) for p in P["Basis"]], [tuple(int(i) for i in q) for q in np.concatenate(faces)])
+        seen = np.concatenate(seen)
+        # Gewichte und Formregler für alles, was aufliegt (solid_on): nur von sichtbaren Ecken
+        self.data = {"P": {s: p[seen] for s, p in P.items()}, "W": np.concatenate([d["W"] for d in parts])[seen],
+                     "ao": np.concatenate([d["ao"] for d in parts])[seen]}
+
+    def height(self, p, d, reach=0.035):
+        """So weit (m) liegt die äußerste Stofflage in Richtung d über dem Punkt p (kein Stoff: −1)."""
+        from mathutils import Vector
+        start = p + d * reach
+        hit = self.tree.ray_cast(Vector(start), Vector(-d), 2.0 * reach)
+        return reach - hit[3] if hit[0] is not None else -1.0
+
+
 def tape_measure(ctx):
-    """Maßband: liegt im Nacken, beide Enden hängen vorn (rechts etwas länger); Striche alle 1,2 cm, Enden aus Blech."""
+    """Maßband: liegt im Nacken auf Kragen und Strickjacke, beide Enden hängen vorn (links etwas länger); Striche alle 1,2 cm,
+    Enden aus Blech. Der Weg wird mit Strahlen auf die äußerste Stofflage gelegt und bewegt sich genau mit ihr – vorher lag er in
+    festem Abstand über der Haut und verschwand stellenweise in der Jacke (Testrunde „Story“)."""
     b = ctx["body"]
     nb = b.neck_base
-    half, thick = 0.0095, 0.0022
-    ring, d = _neck_ring(ctx, nb + 0.016, 0.027, 64)
+    half, thick, gap = 0.0095, 0.0022, 0.0016
+    cloth = _Cloth(ctx, [G.blouse_collar, G.cardigan] if b.gender == "female" else [G.turtleneck, G.cardigan])
+    ring, d = _neck_ring(ctx, nb + 0.012, 0.015, 64)
     back = [ring[i] for i in range(10, 55)]            # von vorn rechts (+x) um den Nacken nach vorn links
-    back_n = [d[i] for i in range(10, 55)]
+    # um den Hals liegt das Band flach auf der Schräge von Nacken und Schultern
+    back_n = [d[i] * math.cos(0.85) + np.array([0.0, 0.0, math.sin(0.85)]) for i in range(10, 55)]
     steps = 34
     x0 = back[0][0]
-    left = _front_path(ctx, lambda t: x0 + (0.050 - x0) * min(1.0, t * 2.5), back[0][2] - 0.006, b.crotch + 0.30 * b.T,
-                       lambda t: 0.0285 - 0.006 * t, steps)
-    right = _front_path(ctx, lambda t: -x0 - (0.050 - x0) * min(1.0, t * 2.5), back[-1][2] - 0.006, b.crotch + 0.44 * b.T,
-                        lambda t: 0.0285 - 0.006 * t, steps)
+    left = _front_path(ctx, lambda t: x0 + (0.050 - x0) * min(1.0, t * 2.5), back[0][2] - 0.006, b.crotch + 0.34 * b.T,
+                       lambda t: 0.012, steps)
+    right = _front_path(ctx, lambda t: -x0 - (0.050 - x0) * min(1.0, t * 2.5), back[-1][2] - 0.006, b.crotch + 0.46 * b.T,
+                        lambda t: 0.012, steps)
     path = np.concatenate([left[::-1], np.array(back), right])
     out = np.concatenate([np.tile([0.0, -1.0, 0.0], (steps, 1)), np.array(back_n), np.tile([0.0, -1.0, 0.0], (steps, 1))])
     for _ in range(6):
         path[1:-1] = 0.25 * path[:-2] + 0.5 * path[1:-1] + 0.25 * path[2:]
         out[1:-1] = 0.25 * out[:-2] + 0.5 * out[1:-1] + 0.25 * out[2:]
+
+    def resample(step):
+        seg = np.linalg.norm(np.diff(path, axis=0), axis=1)
+        s = np.concatenate([[0.0], np.cumsum(seg)])
+        n = int(s[-1] / step)
+        si = np.linspace(0.0, s[-1], n + 1)
+        return n, np.stack([np.interp(si, s, path[:, k]) for k in range(3)], axis=1), \
+            np.stack([np.interp(si, s, out[:, k]) for k in range(3)], axis=1)
+
+    def frames():
+        tan = np.gradient(path, axis=0)
+        tan /= np.linalg.norm(tan, axis=1, keepdims=True)
+        nrm = out - tan * np.einsum("ij,ij->i", out, tan)[:, None]
+        nrm /= np.linalg.norm(nrm, axis=1, keepdims=True)
+        return tan, nrm, np.cross(tan, nrm)
+
+    # auf den Stoff legen: quer über die Breite des Bands die höchste Stelle, dann weich (nie tiefer als der Stoff)
+    for _ in range(2):
+        n, path, out = resample(0.004)
+        tan, out, side = frames()
+        need = np.array([max(cloth.height(path[i] + side[i] * half * u, out[i]) for u in (-1.0, -0.5, 0.0, 0.5, 1.0)) for i in range(n + 1)])
+        need = np.where(need > -0.05, need + gap, 0.0)
+        lift = need.copy()
+        for _k in range(5):
+            lift = np.maximum(lift, np.concatenate([[lift[0]], 0.25 * lift[:-2] + 0.5 * lift[1:-1] + 0.25 * lift[2:], [lift[-1]]]))
+        for _k in range(8):
+            soft = lift.copy()
+            soft[1:-1] = 0.25 * lift[:-2] + 0.5 * lift[1:-1] + 0.25 * lift[2:]
+            lift = np.maximum(soft, need)
+        path = path + out * lift[:, None]
     # gleichmäßig alle 4 mm (dann sitzen die Striche in festen Abständen)
-    seg = np.linalg.norm(np.diff(path, axis=0), axis=1)
-    s = np.concatenate([[0.0], np.cumsum(seg)])
-    n = int(s[-1] / 0.004)
-    si = np.linspace(0.0, s[-1], n + 1)
-    path = np.stack([np.interp(si, s, path[:, k]) for k in range(3)], axis=1)
-    out = np.stack([np.interp(si, s, out[:, k]) for k in range(3)], axis=1)
-    tan = np.gradient(path, axis=0)
-    tan /= np.linalg.norm(tan, axis=1, keepdims=True)
-    out -= tan * np.einsum("ij,ij->i", out, tan)[:, None]
-    out /= np.linalg.norm(out, axis=1, keepdims=True)
-    side = np.cross(tan, out)
+    n, path, out = resample(0.004)
+    tan, out, side = frames()
+
+    def lay(v, f, color=None):
+        return G.solid_on(cloth.data, v, G.outward(v, f), color)
     us = np.array([-1.0, -0.2, 0.2, 1.0])
     top = path[:, None] + side[:, None] * (us * half)[None, :, None] + out[:, None] * thick
     bot = path[:, None] + side[:, None] * (us * half)[None, :, None]
-    v, f = G.slab_grid(top, bot)
-    band = _hang(ctx, v, G.outward(v, f), path[0])
-    parts = [band]
+    parts = [lay(*G.slab_grid(top, bot))]
     for i in range(4, n - 2, 3):
         long = (i // 3) % 5 == 0
         c = path[i] + out[i] * (thick + 0.0002)
         u0, u1 = (-0.9, 0.9) if long else (-0.9, -0.1)
         t2 = tan[i] * 0.0006
         quad = np.array([[c + side[i] * half * u0 - t2, c + side[i] * half * u1 - t2], [c + side[i] * half * u0 + t2, c + side[i] * half * u1 + t2]])
-        v, f = G.slab_grid(quad + out[i] * 0.0004, quad - out[i] * 0.0008)
-        parts.append(_hang(ctx, v, G.outward(v, f), path[0], G.fixed(TICK)))
+        parts.append(lay(*G.slab_grid(quad + out[i] * 0.0004, quad - out[i] * 0.0008), G.fixed(TICK)))
     for i, sign in ((0, 1.0), (n, -1.0)):
         c = path[i] + out[i] * thick * 0.5
         rows = [[c + side[i] * half * u * 1.08 + tan[i] * sign * w for u in (-1.0, 1.0)] for w in (-0.002, 0.007)]
-        v, f = G.slab_grid(np.array(rows) + out[i] * 0.0020, np.array(rows) - out[i] * 0.0020)
-        parts.append(_hang(ctx, v, G.outward(v, f), path[0], G.fixed(TAPE_END, metal=True)))
+        parts.append(lay(*G.slab_grid(np.array(rows) + out[i] * 0.0020, np.array(rows) - out[i] * 0.0020), G.fixed(TAPE_END, metal=True)))
     return G.merge(parts)
 
 
 # id → (nur für Frauen/Männer oder beide: "", Bau-Funktion)
 PIECES = {"glasses_round": ("", glasses_round), "beard_sailor": ("male", beard_sailor), "moustache_curl": ("male", moustache_curl),
           "scarf": ("", scarf), "tape_measure": ("", tape_measure)}
-# Mützen: id → (Bau-Funktion, Frisuren darunter)
+# Mützen und Hüte: id → (Bau-Funktion, Frisuren darunter) – dieselbe Liste wie only_with im Datenblatt
+ALL_HAIRS = ("hair_short", "hair_bob", "hair_long_wavy", "hair_braids")
 HATS = {"hat_captain": (hat_captain, ("hair_short",)), "hat_flat": (hat_flat, ("hair_short", "hair_bob")),
-        "hat_baker": (hat_baker, ("hair_short", "hair_bob"))}
+        "hat_baker": (hat_baker, ("hair_short", "hair_bob")), "hat_beret": (hat_beret, ALL_HAIRS), "hat_knit": (hat_knit, ALL_HAIRS),
+        "hat_felt": (hat_felt, ALL_HAIRS), "hat_bucket": (hat_bucket, ALL_HAIRS)}

@@ -43,19 +43,39 @@ enum Legs { NONE, SHORTS, LONG }
 ## Jacke mit langen Ärmeln (seit Schritt 4e): Die Ärmel des Oberteils darunter blendet der Shader aus (chibi_cloth.gdshader,
 ## hide_sleeves) – Puffärmel und Bündchen drückten sonst durch die Ärmel der Jacke.
 @export var hides_top_sleeves := false
+## Hose, die über dem Oberteil liegt (Latzhose) – sonst hängt jedes Oberteil über den Bund von Hose und Rock (layer).
+@export var over_top := false
 ## Stücke, mit denen es sich nicht verträgt (würden durchstoßen, z. B. Strickjacke über Latzhose) – Passanten ziehen das nie
 ## zusammen an.
 @export var not_with: Array[StringName] = []
 ## Nur zusammen mit einem dieser Stücke (seit den Looks der Passanten, OutfitLook): z. B. Latzhose nur mit Stiefeln (unter dem
-## Umschlag sähe man sonst Bein in Hosenfarbe), Sonnenhut nur über Frisuren, die darunter passen. Leer = mit allem.
+## Umschlag sähe man sonst Bein in Hosenfarbe), Hüte und Mützen nur über Frisuren, die darunter passen. Leer = mit allem.
 @export var only_with: Array[StringName] = []
 ## Wetterfest (Stiefel): Bei Regen ziehen Passanten von der Straße so etwas öfter an (GameConfig.passerby_rain_boot_factor).
 @export var rain_proof := false
 ## Nur bei trockenem Wetter (Sonnenhut): Bei Regen bleibt es zu Hause.
 @export var fair_weather := false
+## Nur Hauptfiguren tragen es (data/characters), Passanten und Besucher nie (seit der Testrunde „Story“): Violettas Latzhose und
+## Strohhut, Oles Schiffermütze, Brunos Bäckermütze – daran erkennt man sie.
+@export var only_main_characters := false
 ## Frisuren mit Haar-Physik (seit dem 11.12.2026: lange Haare, Zöpfe, Pferdeschwänze – ChibiHairPhysics): so straff schwingt
 ## diese Frisur (1 = wie GameConfig.chibi_hair_spring_hz; mehr = steifer und schneller zurück, weniger = lockerer).
 @export var hair_stiffness := 1.0
+
+
+## Lage von innen nach außen (seit der Testrunde „Story“, „Kleidungen Überschneidungen“): Wo sich zwei Stücke in einer Haltung
+## berühren oder ein wenig durchstoßen, zeichnet der Shader das äußere (ChibiCharacter, GameConfig.chibi_layer_gap).
+func layer() -> int:
+	match slot:
+		Slot.SHOES:
+			return 0   # der Schaft der Stiefel steckt im Hosenbein
+		Slot.BOTTOM:
+			return 3 if over_top else 1
+		Slot.TOP:
+			return 2
+		Slot.JACKET:
+			return 4
+	return 5   # Schal, Maßband, Hut, Brille, Bart
 
 
 ## Name des Netzes in der .glb für eine Figur ("female_small" …).

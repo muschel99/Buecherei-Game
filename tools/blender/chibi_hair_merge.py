@@ -321,6 +321,33 @@ def smoothstep(a, b, x):
     return t * t * (3.0 - 2.0 * t)
 
 
+def cinch(V, center, axis, radius, half, fold=0.06, reach=(1.9, 3.0)):
+    """Haar an einem Haargummi oder Band zusammenziehen (Testrunde „Story“: „Haargummi durchsichtig“ – die verschmolzenen Strähnen
+    waren am Band dicker als das Band selbst, es schaute nur in Fetzen heraus). Um die Achse des Bands bleibt das Haar innerhalb
+    von radius (m), auf half (m) zu beiden Seiten, danach läuft es weich auf seine volle Dicke aus; feine Längsfalten (fold =
+    Anteil) wie bei gerafftem Haar. Haar, das weiter als reach × radius von der Achse entfernt ist (ein herabhängender Zopf neben
+    seinem Ansatz), bleibt, wo es ist. Liefert (Ecken, dickste Stelle am Band vorher in m)."""
+    a = np.asarray(axis, np.float64)
+    a = a / np.linalg.norm(a)
+    d = V - np.asarray(center, np.float64)
+    h = d @ a
+    rad = d - h[:, None] * a
+    r = np.linalg.norm(rad, axis=1)
+    near = r < reach[1] * radius
+    at_band = near & (np.abs(h) < 0.4 * half) & (r < reach[0] * radius)
+    before = float(r[at_band].max()) if at_band.any() else 0.0
+    ref = np.array((0.0, 0.0, 1.0)) if abs(a[2]) < 0.9 else np.array((1.0, 0.0, 0.0))
+    e1 = np.cross(a, ref)
+    e1 /= np.linalg.norm(e1)
+    ang = np.arctan2(rad @ np.cross(a, e1), rad @ e1)
+    goal = radius * (1.0 - fold * (0.5 + 0.5 * np.sin(9.0 * ang)))
+    w = (1.0 - smoothstep(half, 3.0 * half, np.abs(h))) * (1.0 - smoothstep(reach[0] * radius, reach[1] * radius, r))
+    new = np.where(r > goal, r - w * (r - goal), r)
+    out = V.copy()
+    out += rad * ((new / np.maximum(r, 1e-9)) - 1.0)[:, None]
+    return out, before
+
+
 def merge(V, F, color, info, head_field, voxel=None, target=None):
     """Haar-Teile von V/F (Ecken mit Deckkraft der Eckenfarbe ab 0,5 = Haar) zu einer Oberfläche verschmelzen; Teile mit
     fester Farbe unverändert dazu. info aus chibi_hair.assemble: base = Grundton je alter Ecke (Strähne), part = Nummer der
@@ -348,6 +375,10 @@ def merge(V, F, color, info, head_field, voxel=None, target=None):
     flow = info["flow"][old][nearest(hv, uv)]
     uv = carve(uv, uf, labels, flow)
     uv = taubin(uv, uf, iterations=1, fixed=fixed)
+    # an Haargummis und Bändern zusammenziehen (info["cinch"]: je Band Mitte, Achse, Halbmesser des Haars, halbe Breite)
+    for center, axis, radius, half in info.get("cinch", ()):
+        uv, before = cinch(uv, center, axis, radius, half)
+        print(f"  Haargummi: Haar war dort {before * 1000:.0f} mm dick (Halbmesser), jetzt {radius * 1000:.0f} mm")
     # Rillen und Kämme auf dem feinen Netz messen, dann vereinfachen und übertragen
     rel = relief(uv, uf)
     # Grundton je sichtbarer Strähne (wechselt nur an den Rillen), in der Rille weich übergeblendet

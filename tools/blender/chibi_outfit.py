@@ -33,6 +33,8 @@ BOTTOMS = ("trousers", "skirt")
 HAIRS = ("bob", "bun", "pigtails", "short")
 INNER = 0.0018        # Innenseite des Stoffs so weit über der Haut (m)
 INNER_BAND = 2        # Innenseite nur so viele Reihen tief ab dem Saum
+LIP = 0.0030          # Dicke des Stoffs am Saum (m): runde Kante zwischen Außen- und Innenseite (hem_lip)
+LIP_STEPS = 3         # so viele Flächen quer über diese Kante
 HAIR_GRID = 0.0095    # Rasterweite der Frisuren (m)
 HAIR_HIDDEN = 0.004   # Flächen der Frisur, die so tief im Kopf liegen, entfallen (nie zu sehen)
 AO_SMOOTH = 10        # Verschattung vom Körper so oft glätten (Stoff spannt über kleine Dellen wie den Bauchnabel)
@@ -120,26 +122,104 @@ def own_side(x, n, step, side):
     return np.where(toward > 1e-6, np.minimum(step, room / np.maximum(toward, 1e-6)), step)
 
 
-def keep_clear(x, n, field, shift, t, side=None):
+def keep_clear(x, n, field, shift, t, side=None, skin=None, most=None):
     """Stoff nie näher als t an den Körper: entlang der Normalen hinausschieben (field = Körperform,
     shift = Verschiebung von Armen/Beinen in dieser Form, weil die Formregler ohne sie gespeichert sind), aber nie über die
-    Körpermitte (own_side)."""
+    Körpermitte (own_side) und nie weiter als most (m, je Ecke) von der eigenen Hautstelle skin."""
     for _ in range(3):
         d = field.eval_points(x + shift)
         push = own_side(x + shift, n, np.maximum(t - d, 0.0), side)
+        if skin is not None:
+            push = np.clip(most - ((x - skin) * n).sum(axis=1), 0.0, push)
         if push.max() < 1e-5:
             break
         x = x + n * push[:, None]
     return x
 
 
-def shell(P, faces, W, ao, cuts, offset, fields, shifts, smooth=10, floor=False, halves=True):
+def hem_lip(outer, inner, normals, faces, margin, W, ao, height):
+    """Runde Stoffkante am Saum (Testrunde „Story“, 13.12.2026: „offene Ränder“ – vorher endete der Stoff dort hauchdünn, und man
+    sah zwischen Außen- und Innenseite hinein). Sie liegt genau auf der Schnittlinie margin = 0, an der der Shader abschneidet:
+    in jedem Dreieck der Außenseite das Stück Linie zwischen zwei Kanten, von dort im Halbkreis zur Innenseite.
+    outer/inner/normals = {Form: je Ecke der Außenseite}, faces = deren Vierecke. Liefert (P, Flächen, margin, W, ao, height) mit
+    eigenen Ecken – oder None, wenn das Stück keinen Saum hat."""
+    tris = np.concatenate([faces[:, [0, 1, 2]], faces[:, [0, 2, 3]]])
+    inside = margin >= 0.0
+    mixed = tris[inside[tris].any(axis=1) & ~inside[tris].all(axis=1)]
+    if len(mixed) == 0:
+        return None
+    index, ends, pieces = {}, [], []
+    base, nb = outer["Basis"], normals["Basis"]
+
+    def point(a, b):
+        key = (min(a, b), max(a, b))
+        if key not in index:
+            index[key] = len(ends)
+            ends.append(key)
+        return index[key]
+    beyond = []    # je Stück Linie: Richtung über den Saum hinaus (Gefälle von margin im Dreieck)
+    for tri in mixed:
+        cut = [point(tri[i], tri[(i + 1) % 3]) for i in range(3) if inside[tri[i]] != inside[tri[(i + 1) % 3]]]
+        if len(cut) == 2 and cut[0] != cut[1]:
+            pieces.append(cut)
+            beyond.append(tri)
+    ends = np.array(ends)
+    a, b = ends[:, 0], ends[:, 1]
+    t = np.clip(margin[a] / (margin[a] - margin[b]), 0.0, 1.0)[:, None]
+
+    def at(values):
+        values = np.asarray(values)
+        share = t if values.ndim == 2 else t[:, 0]
+        return values[a] + share * (values[b] - values[a])
+    pieces, beyond = np.array(pieces), np.array(beyond)
+
+    def outward(p):
+        """Richtung über den Saum hinaus je Punkt der Linie (gemittelt über die Dreiecke daran)."""
+        v0, v1, v2 = p[beyond[:, 0]], p[beyond[:, 1]], p[beyond[:, 2]]
+        g0, g1, g2 = margin[beyond[:, 0]], margin[beyond[:, 1]], margin[beyond[:, 2]]
+        n = np.cross(v1 - v0, v2 - v0)
+        nn = np.maximum((n * n).sum(axis=1), 1e-18)[:, None]
+        grad = (g0[:, None] * np.cross(n, v2 - v1) + g1[:, None] * np.cross(n, v0 - v2) + g2[:, None] * np.cross(n, v1 - v0)) / nn
+        out = np.zeros((len(ends), 3))
+        size = np.linalg.norm(p[ends[pieces[:, 0], 0]] - p[ends[pieces[:, 0], 1]], axis=1)[:, None] + 1e-6
+        for k in range(2):
+            np.add.at(out, pieces[:, k], -grad * size / np.maximum(np.linalg.norm(grad, axis=1), 1e-9)[:, None])
+        return out
+    P, rows = {}, LIP_STEPS + 1
+    angle = np.pi * np.arange(rows) / LIP_STEPS
+    for s, o in outer.items():
+        po, pi_, n = at(o), at(inner[s]), at(normals[s])
+        n /= np.maximum(np.linalg.norm(n, axis=1), 1e-9)[:, None]
+        d = outward(o)
+        d -= n * (d * n).sum(axis=1)[:, None]
+        d /= np.maximum(np.linalg.norm(d, axis=1), 1e-9)[:, None]
+        mid, half = (po + pi_) / 2.0, (po - pi_) / 2.0
+        r = np.linalg.norm(half, axis=1)[:, None]
+        P[s] = np.concatenate([mid + half * math.cos(w) + d * r * 0.9 * math.sin(w) for w in angle])
+    # Flächen so herum, dass sie nach außen zeigen
+    k = len(ends)
+    p0, p1 = pieces[:, 0], pieces[:, 1]
+    along = P["Basis"][p1] - P["Basis"][p0]
+    d0 = outward(base)[p0]
+    n0 = at(nb)[p0]
+    flip = (np.cross(along, d0) * n0).sum(axis=1) < 0.0
+    p0, p1 = np.where(flip, p1, p0), np.where(flip, p0, p1)
+    quads = np.concatenate([np.stack([p0 + k * j, p1 + k * j, p1 + k * (j + 1), p0 + k * (j + 1)], axis=1) for j in range(LIP_STEPS)])
+    dark = np.concatenate([np.full(k, 1.0 - 0.30 * j / LIP_STEPS) for j in range(rows)])
+    return P, quads, np.full(k * rows, 0.0002), np.tile(at(W), (rows, 1)), np.tile(at(ao), rows) * dark, np.tile(at(height), rows)
+
+
+def shell(P, faces, W, ao, cuts, offset, fields, shifts, smooth=10, floor=False, halves=True, lip=LIP, lining=INNER, recut=False, calm=None):
     """Kleidungsstück aus dem Körpernetz.
     P = {Form: Ecken (N, 3)} ("Basis" zuerst), faces = Vierecke, W = Gewichte (N, Knochen),
     ao = Verschattung je Ecke, cuts = Funktionen f(p) (behalten, wo f >= 0), offset(p, n) =
     Abstand der Außenseite je Ecke, fields/shifts = Körperform je Form und Verschiebung von Armen
     und Beinen je Ecke (siehe keep_clear). floor = nie unter den Boden (Schuhsohlen). halves = jede Seite bleibt auf ihrer
-    Seite der Körpermitte (own_side; aus bei dünnen Lagen auf einem fertigen Stück).
+    Seite der Körpermitte (own_side; aus bei dünnen Lagen auf einem fertigen Stück). lip = Dicke des Stoffs am Saum (hem_lip;
+    0 = ohne Kante); lining = so nah darf die Innenseite an den Körper (bzw. an das Stück darunter). recut = die Schnittlinie an der
+    fertigen Außenseite messen statt am Körper: gerade Kanten bleiben so gerade, auch wo der Stoff über eine Mulde spannt.
+    calm(p) = Stellen, an denen der Stoff nie weiter als offset von der Haut absteht: Neben dem Hals kommt er beim Hinausschieben
+    dem Kopf näher statt weiter weg vom Körper – dicke Jacken standen dort als spitzer Zipfel hoch.
     Liefert dict: P (je Form), faces, W, ao, height."""
     base = P["Basis"]
     n_all = len(base)
@@ -213,6 +293,7 @@ def shell(P, faces, W, ao, cuts, offset, fields, shifts, smooth=10, floor=False,
     t_out = offset(Pg["Basis"], Ng["Basis"])
     xb = Pg["Basis"][:, 0]
     side = np.where(np.abs(xb) > 1e-4, np.sign(xb), 0.0) if halves else None
+    most = np.where(calm(Pg["Basis"]), t_out, np.inf) if calm else np.full(m, np.inf)
     outer, inner = {}, {}
     for s in P:
         n = Ng[s]
@@ -224,8 +305,12 @@ def shell(P, faces, W, ao, cuts, offset, fields, shifts, smooth=10, floor=False,
                 o = np.where(is_rim[:, None], o, 0.5 * o + 0.5 * avg)
             # (der Rand jenseits der Schnittlinie bleibt, wo er ist: Am Hals der kräftigen Figur schob keep_clear ihn sonst
             # Schritt für Schritt in den Kopf – Zipfel neben dem Rollkragen)
-            o = np.where(is_rim[:, None], o, keep_clear(o, n, fields[s], Sg[s], t_out * 0.85, side))
+            o = np.where(is_rim[:, None], o, keep_clear(o, n, fields[s], Sg[s], t_out * 0.85, side, Pg[s], most))
         i_ = Pg[s] + n * INNER
+        if lip > 0.0:
+            # Innenseite so weit unter der Außenseite, wie der Stoff dick ist (nie näher an der Haut als lining)
+            gap = np.maximum(((o - Pg[s]) * n).sum(axis=1) - lip, lining)
+            i_ = Pg[s] + n * gap[:, None] + ((o - Pg[s]) - n * ((o - Pg[s]) * n).sum(axis=1)[:, None])
         if floor:
             o[:, 2] = np.maximum(o[:, 2], 0.0)
             i_[:, 2] = np.maximum(i_[:, 2], 0.0)
@@ -246,13 +331,26 @@ def shell(P, faces, W, ao, cuts, offset, fields, shifts, smooth=10, floor=False,
     out_faces = np.concatenate([gf, inner_index[band_f][:, ::-1]])
     height = Pg["Basis"][:, 2]
     margin = margin_all[used]
+    if recut:
+        # (die äußerste Reihe Ecken bleibt immer jenseits der Linie – sonst zeigte sich der zackige Rand des Netzes)
+        now = np.stack([f(outer["Basis"]) for f in cuts], axis=1).min(axis=1)
+        margin = np.where(is_rim, np.minimum(now, margin), now)
     # n_outer/f_outer: so viele Ecken und Flächen vorn sind die Außenseite, shift = ihre Verschiebung je Form (für Lagen
     # darauf, chibi_garments.patch)
-    return {"P": {s: np.concatenate([outer[s], inner[s][band_v]]) for s in P}, "faces": out_faces,
+    data = {"P": {s: np.concatenate([outer[s], inner[s][band_v]]) for s in P}, "faces": out_faces,
             "n_outer": m, "f_outer": len(gf), "shift": Sg,
             "margin": np.concatenate([margin, margin[band_v]]),
             "W": np.concatenate([Wg, Wg[band_v]]), "ao": np.concatenate([aog, aog[band_v]]),
             "height": np.concatenate([height, height[band_v]])}
+    edge = hem_lip(outer, inner, {s: vertex_normals(outer[s], gf) for s in P}, gf, margin, Wg, aog, height) if lip > 0.0 else None
+    if edge:
+        first = len(data["margin"])
+        for s in P:
+            data["P"][s] = np.concatenate([data["P"][s], edge[0][s]])
+        data["faces"] = np.concatenate([data["faces"], edge[1] + first])
+        for key, values in zip(("margin", "W", "ao", "height"), edge[2:]):
+            data[key] = np.concatenate([data[key], values])
+    return data
 
 
 def front(p, y0=0.0, depth=0.07):

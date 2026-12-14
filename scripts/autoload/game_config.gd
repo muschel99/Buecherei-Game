@@ -1228,6 +1228,10 @@ var chibi_wave_chance: float = 0.35
 var chibi_wave_chance_player: float = 0.6
 ## Größe der Köpfe der Passanten (1 = wie gebaut; seit der Nachbesserung von 6h etwas kleiner, Wunsch der Entwicklerin)
 var chibi_head_scale: float = 0.92
+## Kleidung in mehreren Lagen (seit der Testrunde „Story“): Beim Zeichnen rückt jede innere Lage um so viel (m) weiter vom
+## Betrachter weg – sticht die Bluse in einer Haltung ein paar Millimeter durch den Rockbund, sieht man trotzdem den Bund
+## (ClothingData.layer, chibi_cloth.gdshader). 0 = aus. Wie tief es wo sticht: scenes/tools/clothes_clip_check.tscn.
+var chibi_layer_gap: float = 0.008
 ## Haar-Physik (seit dem 11.12.2026, ChibiHairPhysics): lange Haare, Zöpfe und Pferdeschwänze schwingen an Feder-Knochen.
 ## false = alle Haare starr wie früher.
 var chibi_hair_physics: bool = true
@@ -1289,15 +1293,15 @@ var passerby_bag_models: Array[String] = ["res://assets/models/characters/props/
 ## Dämpfung, größter Ausschlag (Grad)
 var passerby_bag_clear: float = 0.2
 var passerby_bag_pendulum: float = 0.17
+var passerby_bag_damping: float = 5.5
+var passerby_bag_max_swing: float = 11.0
 ## Tasche im Sitzen (seit Etappe 6j): so lange dauert das Abstellen bzw. Aufnehmen (s), dort steht sie (m, Raum der Figur:
 ## x < 0 = rechts, z > 0 = vorn; mal Größe der Figur).
+var passerby_bag_set_down_time: float = 0.9
+var passerby_bag_ground_spot: Vector2 = Vector2(-0.3, 0.3)
 ## Kurze Wege zu Türen und Schaufenstern (seit Etappe 6j): so weit (m) darf man zum Ausweichen neben der Linie gehen – schmal,
 ## weil daneben oft Töpfe, Kübel und Fahrräder stehen (wird es eng, drückt man sich aneinander vorbei).
 var passerby_short_path_half_width: float = 0.18
-var passerby_bag_set_down_time: float = 0.9
-var passerby_bag_ground_spot: Vector2 = Vector2(-0.3, 0.3)
-var passerby_bag_damping: float = 3.0
-var passerby_bag_max_swing: float = 24.0
 ## Tempo je Gangart: Wunschtempo × (Tempo der Animation / Tempo von "walk"), höchstens in diesen Grenzen
 var passerby_style_speed_limits: Vector2 = Vector2(0.65, 1.15)
 ## Pausen unterwegs: welche Animation (Gewichte; "watch" = Blick auf die Uhr, mit Tasche watch_bag) und
@@ -1323,12 +1327,13 @@ var passerby_sit_lean_crossed: float = 5.0
 var passerby_sit_lean_time: float = 1.2
 ## Anlehnen an die Lehne (seit Nachbesserung 5 von 6h): so viele Passanten tun es, Neigung (Grad) am Holzstuhl bzw. an der Bank,
 ## so tief ist der Rücken hinter der Wirbelsäule (m; so weit rutschen sie nach hinten); Hand auf dem Oberschenkel: Höhe
-## der Handwurzel über der Knochenlinie (m)
+## der Handwurzel über der Knochenlinie (m), im Rock um die Dicke des Stoffs mehr
 var passerby_lean_back_share: float = 0.6
 var passerby_sit_lean_chair: float = 20.0
 var passerby_sit_lean_bench: float = 24.0
 var passerby_sit_back_depth: float = 0.145
 var passerby_sit_hand_lift: float = 0.085
+var passerby_sit_skirt_lift: float = 0.012
 var passerby_step_back_speed: float = 0.35
 var passerby_handshake_chance: float = 0.4
 ## … nur wenn die Hände etwa gleich hoch sind (m Unterschied; klein und groß schütteln sich nicht die Hand)
@@ -1655,11 +1660,13 @@ var milk_delivery_hour: float = 5.0
 var milk_take_in_hours: Vector2 = Vector2(7.5, 10.5)
 ## Wäscheleinen über den Gassen (seit der Design-Runde, scripts/world/washing_lines.gd): je Leine die beiden Wandpunkte (x, Höhe,
 ## z unter „Outside“) – neben einem Fenster im ersten Stock (von dort zieht man die Wäsche hinüber), gegenüber an der Wand oder
-## am Fenster gegenüber. Werden Häuser neu gebaut, die Fenster neu ausmessen (Glas-Ecken an den Gassenwänden).
+## am Fenster gegenüber. Die Kleider zeigen nach rechts, wenn man von a nach b schaut (zur Straße). Gut 40 cm Abstand zu
+## Blumenkästen lassen (die Wäsche weht), die Halter nicht unter Fensterbänke und nicht in den Efeu setzen. Werden Häuser neu
+## gebaut, die Fenster neu ausmessen (Glas-Ecken an den Gassenwänden).
 var washing_lines: Array = [
-	{"a": Vector3(3.3, 4.55, -16.28), "b": Vector3(5.1, 4.55, -16.37)},
-	{"a": Vector3(3.3, 4.6, -18.85), "b": Vector3(5.1, 4.6, -19.07)},
-	{"a": Vector3(-6.0, 4.7, -1.215), "b": Vector3(-3.2, 4.7, -1.215)},
+	{"a": Vector3(3.3, 4.55, -15.95), "b": Vector3(5.1, 4.55, -16.0)},
+	{"a": Vector3(3.3, 4.6, -18.45), "b": Vector3(5.1, 4.6, -18.6)},
+	{"a": Vector3(-3.2, 4.7, -1.8), "b": Vector3(-6.0, 4.7, -1.2)},
 ]
 ## Kreidebilder auf den Gehwegen (seit der Design-Runde, scripts/world/chalk_drawings.gd). Bilder: assets/textures/chalk/<name>.png,
 ## gezeichnet von scenes/tools/make_chalk.tscn (überschreibt nie vorhandene Bilder – eigene Zeichnungen einfach dort ablegen und

@@ -9,12 +9,13 @@ extends Resource
 ## Regeln beim Würfeln (gelten für jeden Look):
 ## - nur Stücke, die es für die Figur gibt (ClothingData.female/male); je Platz am Körper höchstens eins
 ## - not_with in beide Richtungen (z. B. nie die Strickjacke über Pullover, Puffärmel-Bluse oder Latzhose)
-## - only_with: Latzhose nur mit Stiefeln, Sonnenhut nur über Frisuren, die darunter passen. Hat der Look kein passendes Stück,
-##   kommt eins aus dem ganzen Kleiderschrank (bei Frisur, Ober-, Unterteil und Schuhen; Jacke und Hut bleiben dann weg)
+## - was nur Hauptfiguren tragen (ClothingData.only_main_characters: Violettas Latzhose und Strohhut …), zieht niemand sonst an
+## - only_with: Hüte und Mützen nur über Frisuren, die darunter passen. Hat der Look kein passendes Stück, kommt eins aus dem
+##   ganzen Kleiderschrank (bei Frisur, Ober-, Unterteil und Schuhen; Jacke und Hut bleiben dann weg)
 ## - Oberteil, Unterteil und Jacke nie in derselben Farbe; jedes Muster nur einmal und höchstens ein lautes (Karo, Streifen,
 ##   Blümchen, Flicken) – Strick, Cord und Jeans passen zu allem
-## - bei Regen (raining): Stiefel öfter (ClothingData.rain_proof, GameConfig.passerby_rain_boot_factor), kein Sonnenhut
-##   (ClothingData.fair_weather)
+## - bei Regen (raining): Stiefel öfter (ClothingData.rain_proof, GameConfig.passerby_rain_boot_factor), nichts, was nur für
+##   trockenes Wetter ist (ClothingData.fair_weather)
 ## Gibt es keine Datenblätter, würfeln Passanten wie früher aus den Farblisten in GameConfig.
 
 const FOLDER := "res://data/looks/"
@@ -39,7 +40,7 @@ const LOUD_KINDS: Array[int] = [ClothPattern.Kind.STRIPES, ClothPattern.Kind.TAR
 ## Jacke (Strickjacke): so oft (0–1) und welche
 @export_range(0.0, 1.0) var jacket_share := 0.0
 @export var jackets: Dictionary[StringName, float] = {}
-## Hut: so oft (0–1) und welche
+## Kopfbedeckung: so oft (0–1) und welche (nur über Frisuren, die darunter passen – über Dutt und Schleifen bleibt sie weg)
 @export_range(0.0, 1.0) var hat_share := 0.0
 @export var hats: Dictionary[StringName, float] = {}
 
@@ -105,7 +106,7 @@ func weight_for(female: bool, season: String) -> float:
 func roll(rng: RandomNumberGenerator, female: bool, hair_color: Color, raining: bool) -> Dictionary:
 	var chosen: Array[ClothingData] = []
 	# Reihenfolge: Frisur, Unterteil, Schuhe, Oberteil, dann (nur manchmal) Jacke und Hut – so greifen die Regeln „nur mit“
-	# (Latzhose → Stiefel, Hut → Frisur) immer auf etwas schon Gewähltes oder noch Freies
+	# (Hut → Frisur) immer auf etwas schon Gewähltes oder noch Freies
 	var hair_piece := _choose(rng, ClothingData.Slot.HAIR, hair, female, chosen, raining, true)
 	var bottom := _choose(rng, ClothingData.Slot.BOTTOM, bottoms, female, chosen, raining, true)
 	var shoe := _choose(rng, ClothingData.Slot.SHOES, shoes, female, chosen, raining, true)
@@ -194,7 +195,7 @@ func _choose(rng: RandomNumberGenerator, slot: ClothingData.Slot, wishes: Dictio
 
 ## Passt das Stück zur Figur, zum Wetter und zu allem schon Gewählten (not_with, only_with)?
 static func _fits(data: ClothingData, female: bool, chosen: Array[ClothingData], raining: bool) -> bool:
-	if not (data.female if female else data.male):
+	if not (data.female if female else data.male) or data.only_main_characters:
 		return false
 	if raining and data.fair_weather:
 		return false

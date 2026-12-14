@@ -137,10 +137,11 @@ var sit_backrest := 0.0
 var sit_leans := false
 var _back_shift := 0.0
 var _attention: Node3D
-## Einkaufstasche: Modell, Pendel (Ausschlag x/z in Bogenmaß, Geschwindigkeit), letzte Lage/Geschwindigkeit der Hand
+## Einkaufstasche: Modell, Pendel (Ausschlag der Unterkante x/z in Bogenmaß; _swing_bag), letzte Lage und geglättetes Tempo der Hand
 var _bag: Node3D
 var _bag_swing := Vector2.ZERO
-var _bag_spin := Vector2.ZERO
+var _bag_bob := Vector3.ZERO       # Gewicht der Tasche (waagerechte Lage in der Welt) und sein Tempo
+var _bag_bob_vel := Vector3.ZERO
 var _hand_last := Vector3.INF
 var _hand_vel := Vector3.ZERO
 var _hand_bone := -1
@@ -344,7 +345,6 @@ func give_bag(on: bool, model_path: String = "") -> void:
 	add_child(_bag)
 	_bag_height = 0.0
 	_bag_swing = Vector2.ZERO
-	_bag_spin = Vector2.ZERO
 	_hand_last = Vector3.INF
 
 
@@ -364,7 +364,6 @@ func _set_bag(rng: RandomNumberGenerator) -> void:
 	add_child(_bag)
 	_bag_height = 0.0
 	_bag_swing = Vector2.ZERO
-	_bag_spin = Vector2.ZERO
 	_hand_last = Vector3.INF
 
 
@@ -842,27 +841,12 @@ func _on_skeleton_updated() -> void:
 		_bag.global_transform = _bag_ground()
 		_hand_last = Vector3.INF
 		_bag_swing = Vector2.ZERO
-		_bag_spin = Vector2.ZERO
 		return
 	var hand := _skeleton.global_transform * _skeleton.get_bone_global_pose(_hand_bone)
 	var grip := hand * Vector3(0.0, 0.05, -0.02)
-	if _hand_last == Vector3.INF:
-		_hand_last = grip
-		_hand_vel = Vector3.ZERO
-	var vel := (grip - _hand_last) / delta
-	var acc := (vel - _hand_vel) / delta
-	_hand_last = grip
-	_hand_vel = vel
+	_swing_bag(grip, delta)
 	var yaw := Basis(Vector3.UP, global_rotation.y)
-	var local_acc := yaw.inverse() * acc
-	local_acc = local_acc.limit_length(30.0)
-	# Pendel: Ausschlag der Unterkante in x und z (Bogenmaß)
 	var length := GameConfig.passerby_bag_pendulum
-	var force := -_bag_swing * (9.8 / length) - Vector2(local_acc.x, local_acc.z) / length - _bag_spin * GameConfig.passerby_bag_damping
-	_bag_spin += force * delta
-	_bag_swing += _bag_spin * delta
-	var limit := deg_to_rad(GameConfig.passerby_bag_max_swing)
-	_bag_swing = _bag_swing.clamp(Vector2(-limit, -limit), Vector2(limit, limit))
 	# vom Bein weg: die Mitte der Tasche bleibt mindestens passerby_bag_clear außen (rechts = -x)
 	var local_grip := global_transform.affine_inverse() * grip
 	var away := clampf((-GameConfig.passerby_bag_clear * scale.x - local_grip.x) / length, -0.8, 0.8)
@@ -870,6 +854,41 @@ func _on_skeleton_updated() -> void:
 	_bag.global_transform = Transform3D(yaw * Basis(Vector3.RIGHT, -_bag_swing.y) * Basis(Vector3.BACK, swing_x), grip)
 	if _bag_down > 0.0:
 		_bag.global_transform = _bag.global_transform.interpolate_with(_bag_ground(), smoothstep(0.0, 1.0, _bag_down))
+
+
+## Die Tasche pendelt an der Hand: Ihr Gewicht (_bag_bob, waagerechte Lage) wird von der Schwerkraft unter den Griff gezogen und
+## macht dessen Bewegung träge mit. Gerechnet in kleinen festen Schritten mit dem Weg des Griffs dazwischen – seit der Testrunde
+## „Story“ („Tasche zieht beim Tragen nach vorn“): Vorher wurde die Beschleunigung der Hand aus zwei Bildern geschätzt; bei
+## ungleichen Bildzeiten waren das wilde Stöße, die Tasche schlug bis zum Anschlag aus und hing im Mittel nach vorn.
+func _swing_bag(grip: Vector3, delta: float) -> void:
+	if _hand_last == Vector3.INF or _hand_last.distance_to(grip) > 0.6:
+		# neu in der Hand oder die Figur wurde umgesetzt: hängt still
+		_hand_last = grip
+		_hand_vel = Vector3.ZERO
+		_bag_bob = grip
+		_bag_bob_vel = Vector3.ZERO
+	var length := GameConfig.passerby_bag_pendulum
+	_hand_vel = _hand_vel.lerp((grip - _hand_last) / delta, 1.0 - exp(-delta / 0.15))
+	var steps := clampi(ceili(delta * 120.0), 1, 40)
+	var h := delta / steps
+	for k in steps:
+		var to_grip := _hand_last.lerp(grip, (k + 1.0) / steps) - _bag_bob
+		to_grip.y = 0.0
+		var drag := (_hand_vel - _bag_bob_vel) * GameConfig.passerby_bag_damping
+		_bag_bob_vel += (to_grip * 9.8 / length + drag) * h
+		_bag_bob_vel.y = 0.0
+		_bag_bob += _bag_bob_vel * h
+	_hand_last = grip
+	# höchstens bis zum größten Ausschlag (dort bleibt sie nicht hängen: das Tempo nach außen fällt weg)
+	var offset := Vector3(_bag_bob.x - grip.x, 0.0, _bag_bob.z - grip.z)
+	var limit := length * sin(deg_to_rad(GameConfig.passerby_bag_max_swing))
+	if offset.length() > limit:
+		var out := offset.normalized()
+		offset = out * limit
+		_bag_bob_vel -= out * maxf((_bag_bob_vel - _hand_vel).dot(out), 0.0)
+	_bag_bob = grip + offset
+	var local := Basis(Vector3.UP, global_rotation.y).inverse() * offset
+	_bag_swing = Vector2(asin(clampf(local.x / length, -1.0, 1.0)), asin(clampf(local.z / length, -1.0, 1.0)))
 
 
 ## Wo die Tasche im Sitzen steht: rechts neben den Füßen auf dem Boden, leicht schräg (Ursprung der Tasche = Griff oben).
@@ -1694,8 +1713,14 @@ func _update_sit_rest(state: StringName, delta: float) -> void:
 	_back_shift = move_toward(_back_shift, shift_want, step * 0.2)
 	_model.position.z = -_back_shift
 	var talking_hands := _upper_mod.weight if _upper_mod else 0.0
-	_gesture_modifier.thigh_lift = GameConfig.passerby_sit_hand_lift + 0.02 * maxf(body_shape, 0.0)
+	_gesture_modifier.thigh_lift = thigh_hand_lift()
 	_gesture_modifier.hands_on_thighs = move_toward(_gesture_modifier.hands_on_thighs, (1.0 if sitting else 0.0) * (1.0 - talking_hands), step * 2.0)
+
+
+## So hoch (m) liegt die Handwurzel beim Sitzen über der Knochenlinie des Oberschenkels: Dicke des Beins, bei kräftigen Figuren
+## etwas mehr, dazu der Stoff eines Rocks (seit der Testrunde „Story“ – sonst versanken die Hände darin).
+func thigh_hand_lift() -> float:
+	return GameConfig.passerby_sit_hand_lift + 0.02 * maxf(body_shape, 0.0) + (GameConfig.passerby_sit_skirt_lift if wears_skirt() else 0.0)
 
 
 ## Grüßen, ohne dass die Figur es selbst entscheidet (z. B. ein Gast an der Theke, wenn man ihn bedient): lächeln, kurz

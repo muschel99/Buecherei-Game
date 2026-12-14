@@ -556,6 +556,9 @@ class Body:
         items.append(("intersect", Func("floor", lambda x, y, z: -z + 0 * x + 0 * y), 0.006))
         self.parts.update(torso=body, neck=neck, head=head,
                           head_shell=head_group(self.chin, with_nose=False, with_ears=False))
+        # derselbe Körper ohne Ohren: auf ihn legt build_chibi das Netz, die Ohren sind eigene Körper (chibi_ear)
+        no_ears = head_group(self.chin, with_ears=False)
+        self.root_no_ears = Group("body_no_ears", [(op, no_ears if node is head else node, k) for op, node, k in items])
         return Group("body", items)
 
     def _arm(self, s):
