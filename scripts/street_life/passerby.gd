@@ -1533,7 +1533,7 @@ func _step_sit(delta: float) -> void:
 				_phase_time = 0.0
 				if _action.get("read", false) and _model and _model.has_method("set_reading"):
 					_model.call("set_reading", false)
-				life.release_seat(self)
+				life.leave_seat(self, chair)
 				if _action.has("pub_seat"):
 					life.homes.pub_stood_up(self, _action.pub_seat)
 		4:  # aufstehen

@@ -1825,7 +1825,7 @@ func _free_seat() -> SeatPoint:
 	return free[_rng.randi() % free.size()] if not free.is_empty() else null
 
 
-## Sitzplatz wieder freigeben (aufgestanden, umgedreht oder verschwunden) – auch auf Gartenmöbeln.
+## Alle Sitzplätze dieser Figur wieder freigeben (umgedreht oder verschwunden) – auch auf Gartenmöbeln.
 func release_seat(walker: Passerby) -> void:
 	var seats: Array[SeatPoint] = _seats.duplicate()
 	var garden := _garden_area()
@@ -1834,6 +1834,17 @@ func release_seat(walker: Passerby) -> void:
 	for seat_any: Variant in seats:
 		if is_instance_valid(seat_any) and (seat_any as SeatPoint).occupant == walker:
 			(seat_any as SeatPoint).occupant = null
+
+
+## Nach dem Aufstehen nur diesen einen Platz freigeben (seit der Testrunde „Story“): Vielleicht ist für später noch ein zweiter
+## reserviert – erst die Bank an der Straße oder ein Sessel in der Bücherei, dann eine Bank im Garten. Würden alle frei, setzte
+## sich dort jemand anderes hin, und die beiden saßen ineinander. Plätze in der Bücherei gibt LibraryVisits selbst frei.
+func leave_seat(walker: Passerby, seat: Variant) -> void:
+	if not is_instance_valid(seat) or (seat as SeatPoint).occupant != walker:
+		return
+	var garden := _garden_area()
+	if _seats.has(seat) or (garden and garden.garden_seats().has(seat)):
+		(seat as SeatPoint).occupant = null
 
 
 ## Nie rückwärts: "to" frühestens bei "cursor" (in Laufrichtung dir).

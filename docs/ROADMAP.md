@@ -2350,6 +2350,35 @@ Plan und Texte: `.scratch/story-und-freischaltungen/plan.md`, Geschichte kurz er
 - [x] **Testtasten:** F11 = alles freischalten, F1 = nächster Besuch sofort
 - [ ] Feinschliff nach dem Test der Entwicklerin (Preise, Wartezeiten, Texte)
 
+### Erste Testrunde zur Geschichte (Liste der Entwicklerin vom 13.12.2026, `.scratch/testrunde-story/`)
+**Story-Anfang und Bücherei**
+- [x] Das Buch der Torgasse erwähnt niemand mehr – man findet es beim Erkunden
+- [x] Frau Lindemann zeigt Rückgabekasten und Türschild von innen (das Schild hängt jetzt an beiden Seiten der Tür)
+- [x] Schlüssel bekommen: großer Messingschlüssel auf dem Bildschirm mit eigener Melodie
+- [x] Handgeschriebene Zettel an allen gesperrten Orten
+- [x] Alte Lampen und Lichtschalter in Bücherei und Werkstatt von Anfang an
+- [x] Fehlt im Buch eine Seite, sieht man den roten Einband mit „Hier fehlt Seite …“
+
+**Figuren**
+- [x] Frau Lindemann trägt einen Blazer, Trude (Wollladen) das Maßband, Zacharias Zwirbel (Mode) ein Barett
+- [x] Nur Violetta trägt Latzhose und Strohhut
+- [x] Neue Kopfbedeckungen für alle anderen: Barett, Strickmütze, Filzhut, Stoffhut. Alle Hüte sind etwas weiter, und das Haar fällt
+  darunter gerade und locker heraus, nichts schnürt es ab; Schiebermütze und Kapitänsmütze sind weicher und runder
+- [x] Kleidung: alle Säume haben eine Innenseite (keine offenen Ränder), innere Lagen blitzen nicht mehr durch; saubere Kragen an
+  Blazer und Bluse, Knopfleiste und Bündchen an der Strickjacke
+- [x] Bob ganz neu: eine einzige geordnete Haarfläche vom Scheitel bis zu den Spitzen, auch hinten rechts; keine Strähne kreuzt
+  eine andere
+- [x] Frisuren: Messy Bun ohne „Rasta“-Strähnen; Haargummis und Bänder umschließen das Haar fest und bleiben auch aus der Ferne
+  heil; Schleifen liegen auf dem Haar
+- [x] Neue Ohren mit Rand, Mulde und Ohrläppchen (die alten hatten verkehrt herum liegende Flächen)
+- [x] Schnurrbart sitzt tiefer, knapp über dem Mund
+
+**Straße**
+- [x] Taschen und Tüten pendeln ruhig mit, statt nach vorn zu ziehen
+- [x] Hinter dem Park: niedrige Mauer mit Gitter und dahinter Felder, ein Dorf mit Kirche, Wald und schneebedeckte Berge
+- [x] Neue Wäsche auf den Leinen: zwölf genähte Stücke mit echten Falten, an der unteren Leine der Schlaufe
+- [x] Zwei Katzen sitzen nicht mehr ineinander vor der Tür, und auch zwei Passanten nie mehr auf demselben Platz einer Bank
+
 ## Etappe 9 – Café
 - Café-Module an der Theke anbauen (die Theke ist seit Etappe 4a dafür vorbereitet)
 

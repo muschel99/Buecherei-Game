@@ -571,14 +571,24 @@ Herr Quast, der Vorbesitzer, ist ans Meer gezogen. Auf seiner Werkbank liegt ein
 Die Seiten hat er verschenkt, jede an jemanden aus der Straße: „Wer nach mir kommt, soll nicht nur ein Haus bekommen. Sondern
 Nachbarn.“ Wer mich kennenlernt, bringt mir seine Seite. Auf jeder steht eine kleine Geschichte über einen vergessenen Ort am Haus.
 Danach kommt Frau Lindemann und bietet an, genau diesen Ort wieder herzurichten. Keine Feen, kein Zauber – nur Menschen.
+Das Buch spricht niemand an: Man findet es beim Erkunden auf der Werkbank (seit der ersten Testrunde).
 
-- **Frau Lindemann** (Maklerin, rote Haare, Maßband): leitet das Tutorial und bringt alle Erweiterungen. Misst und zählt alles,
-  „Häuser lügen nicht“. Am Ende kommt heraus: Als Kind war sie jeden Tag hier – und hat seit 31 Jahren ein Buch nicht zurückgegeben.
-- **Violetta** (Blumenladen): verträumt, herzlich, gibt jeder Pflanze einen Namen, weint bei schönen Dingen.
+**Der Anfang (umgebaut nach der ersten Testrunde, 13.12.2026):** Frau Lindemann begrüßt mich vor der Tür und führt mich durchs Haus:
+Theke, Sessel und Deko-Regal, Werkstatt. Zum Schluss stehen wir innen vor der Ladentür. Dort zeigt sie mir die Klappe des
+Rückgabekastens und das Türschild (es hängt jetzt an beiden Seiten der Tür) und gibt mir den Schlüssel – er erscheint groß in der
+Bildmitte, mit einer kleinen Melodie. In Bücherei und Werkstatt hängen von Anfang an alte Lampen mit Lichtschaltern; an den
+gesperrten Orten stecken handgeschriebene Zettel.
+
+- **Frau Lindemann** (Maklerin, rote Haare, dunkelgrüner Blazer): leitet das Tutorial und bringt alle Erweiterungen. Misst und
+  zählt alles, „Häuser lügen nicht“. Am Ende kommt heraus: Als Kind war sie jeden Tag hier – und hat seit 31 Jahren ein Buch nicht
+  zurückgegeben.
+- **Violetta** (Blumenladen; Latzhose und Strohhut trägt in der ganzen Stadt nur sie): verträumt, herzlich, gibt jeder Pflanze
+  einen Namen, weint bei schönen Dingen.
 - **Käpt’n Ole** (alter Seemann, Mütze und weißer Bart): brummig, kurze Sätze, weicher Kern. Bringt Herrn Quasts Postkarten.
 - **Pim** (rote Zöpfe): sammelt Wörter, die es noch nicht gibt, in einem Marmeladenglas. Redet ohne Punkt und Komma.
 - **Professor Nebel**: zerstreuter Sternengucker, kommt nur abends, sucht seine Brille (er hat sie auf).
-- **Die Verkäufer**: Bruno (Bäcker, reimt), Trude (Wollladen, weiß alles), Mabel (Teestube), Amber (Pub), Zacharias Zwirbel (Mode).
+- **Die Verkäufer**: Bruno (Bäcker, reimt), Trude (Wollladen, Maßband um den Hals, weiß alles), Mabel (Teestube), Amber (Pub),
+  Zacharias Zwirbel (Mode, senfgelbes Barett und gezwirbelter Schnurrbart).
 - **Herr Quast**: erst nur auf Postkarten, am Ende kommt er zum Lichterfest.
 
 **Ablauf (18 Besuche, der Reihe nach):** Violetta → Lindemann bietet den *Platz vor der Tür* an → Bruno → Ole → Lindemann: *Gasse

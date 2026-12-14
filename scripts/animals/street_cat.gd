@@ -585,6 +585,9 @@ func _start_action() -> bool:
 ## Bewegung mit Haltung: Sitzen und Liegen mit Übergang (erst hinten absetzen), danach die Schleife.
 func _start_anim() -> bool:
 	var want := StringName(_action.anim)
+	# genau hier ruht schon eine andere Katze: weiter mit dem nächsten Schritt (nie ineinander sitzen)
+	if String(want) in REST_ANIMS and _rest_on == null and life and life.rest_place_taken(self):
+		return false
 	if _action.has("face"):
 		_yaw_target = StreetAnimal.yaw_of(_action.face)
 	var blend := float(_action.get("blend", 0.3))

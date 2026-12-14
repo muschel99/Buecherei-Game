@@ -1090,12 +1090,13 @@ Gesicht: `chibi_face.py`).
   `blouse_puff` (Rüschenbluse mit Puffärmeln, Perlmuttknöpfen und Rüschenkragen, nur Frauen),
   `dungarees` (Latzhose mit Brusttasche, Umschlag und Messingknöpfen), `boots_lace` (Schnürstiefel mit
   dunkler Sohle, Schnürsenkeln und Socken), `hair_braids` (zwei geflochtene Zöpfe mit Haarband, nur
-  Frauen), `hat_sun` (Sonnenhut mit breiter Krempe und Band; passt über Bob, geflochtene Zöpfe,
+  Frauen), `hat_sun` (Strohhut mit breiter Krempe und Band, nur für Violetta; passt über Bob, geflochtene Zöpfe,
   lang gewellt und Kurzhaar, nicht über Dutt, Zöpfchen, halboffen und Messy Bun); seit Schritt 4d `hair_long_wavy`
   (lang gewellt), `hair_half_up` (halboffen mit Schleife), `hair_messy_bun` (Messy Bun mit Haargummi und losen
   Strähnen), alle nur Frauen. Seit Schritt 4e (Design-Runde) `cardigan` (Strickjacke: offen, V-Ausschnitt, Holzknöpfe,
   Taschen mit gesticktem Blümchen; Platz „Jacke“ über dem Oberteil, dessen Ärmel sie ausblendet – **Hides Top Sleeves**; nicht
-  über Pullover, Puffärmel-Bluse und Latzhose – **Not With**). Augenbrauen über **Brow Color** passend zum Haar.
+  über Pullover, Puffärmel-Bluse und Latzhose – **Not With**). Seit der ersten Testrunde der Geschichte `blazer` (Frau Lindemann)
+  und die Hüte `hat_beret`, `hat_knit`, `hat_felt`, `hat_bucket`. Augenbrauen über **Brow Color** passend zum Haar.
   Die Farbe aus dem Outfit gilt für den Stoff; Knöpfe, Bänder, Socken und Schnürsenkel haben eine
   feste Farbe (in der .glb als Farbe je Ecke: Deckkraft 0 = feste Farbe, 0,25 = Metall). Stiefel
   können im Datenblatt eine eigene Sohlenfarbe und -höhe haben. Im Code: `wear(id, farbe)`, `take_off(platz)`, `worn(platz)`; die alten Abkürzungen
@@ -1114,10 +1115,10 @@ Gesicht: `chibi_face.py`).
   Zipfel quer zwischen den Beinen). Dann alle sechs Figuren dünn, mittel und dick in Bewegung ansehen: `pose_probe -- grid
   <haltung oder all> <stücke>`, z. B. `grid walk trousers_wide,tshirt` (Start oben in `scripts/tools/pose_probe.gd`). Jedes
   Stück kann eine eigene Farbe bekommen (`trousers_wide:navyblue,blouse_puff:f2e6d0`) – so sieht man, ob etwas durchdrückt.
-  Haut darunter: Unter einem Oberteil sind Rumpf, Achseln und Oberarme in dessen Farbe gemalt, unter einer langen Hose die
-  Beine (`chibi_skin.gdshader`) – ein Oberteil muss vorn also bis 4 cm unter den Halsansatz hinauf reichen, ein langer Ärmel
-  mindestens 9 cm über das Schultergelenk hinaus. Kurze Ärmel: im Datenblatt `short_sleeves` setzen (dann nur 5–6 cm,
-  `ChibiCharacter.SLEEVE_SHORT`), der Ärmel muss mindestens 7 cm reichen.
+  Haut darunter: Unter einem Oberteil sind Rumpf, Achseln und Arme bis hinter den Ellbogen in dessen Farbe gemalt, unter einer
+  langen Hose die Beine (`chibi_skin.gdshader`) – ein Oberteil muss vorn also bis 4 cm unter den Halsansatz hinauf reichen, ein
+  langer Ärmel mindestens 8 cm über den Ellbogen hinaus. Kurze Ärmel: im Datenblatt `short_sleeves` setzen (dann nur 4–7 cm
+  hinter das Schultergelenk, `ChibiCharacter.SLEEVE_SHORT`), der Ärmel muss mindestens 7 cm reichen.
   **Bausteine in `chibi_garments.py`:** `patch` (Lage mit eigenem Saum: Umschlag, Bund, Bubikragen), `plate` und `overlay`
   (Taschen, Riemen: eigenes Gitter, das fest auf dem Stück liegt und jede Form und Haltung mitmacht), `button` und `pin` (Knöpfe,
   Schnallen), `neck_base_line` und `neck_rings` (Kragen rund um den Ausschnitt), `shoulder_strap` (Träger, straff über die
@@ -1140,9 +1141,7 @@ Gesicht: `chibi_face.py`).
   (`np.random.default_rng`, z. B. `BOB_SEED`) gibt jeder Strähne etwas andere Lage, Breite, Länge, Helligkeit und Spitze –
   bei jedem Bau gleich; links und rechts nie gespiegelt; eine untere Lage schaut unten unregelmäßig hervor. Bisher so
   gebaut: `hair_braids` (Violetta), `hair_bob` (runder Bob mit tiefem Seitenscheitel ohne Pony, nach einem Foto der
-  Entwicklerin: dicht am Kopf, leicht gewölbt, Spitzen nach innen – `hanging_path(bulge=…, curl=…)`; wenige dicke
-  Strähnen mit stumpfen Spitzen statt vieler fransiger; nie zwei Lagen in verschiedener Richtung übereinander, sonst
-  entsteht ein Rautenmuster), `hair_long_wavy`
+  Entwicklerin; seit der Testrunde „Story“ **eine geordnete Fläche** statt einzelner Strähnen, siehe unten), `hair_long_wavy`
   (lang gewellt mit Mittelscheitel, nur Frauen), `hair_half_up` (halboffen mit Schleife: das Deckhaar läuft in weichen
   Bögen – Bézier auf der Kugel, sonst zeichnen die Strähnen beider Seiten Rauten – vom Scheitel zur Schleife am
   Hinterkopf, die hinteren laufen unter dem Knoten weiter ins Büschel; darunter offen und gewellt wie lang gewellt;
@@ -1160,6 +1159,14 @@ Gesicht: `chibi_face.py`).
   Bahnen in einen Knoten, keine kreuzt), `scrunchie` (Haargummi), `bow` (Schleife). Spitzen enden rund (`round_tip`), gerade
   Stücke bekommen nur so viele Querschnitte wie nötig (`lean`: halb so viele Dreiecke bei gleicher Form). Was frei schwingt
   (Zöpfchen, lose Strähnen), hängt ganz am Kopf (`finish(on_chest=False)`), sonst zieht es sich beim Kopfdrehen lang.
+  **Haar aus einem Stück (Bob, seit dem 13.12.2026):** Einzelne Strähnen, die sich am Hinterkopf überlagern, sehen schnell
+  durcheinander aus, und beim Verschmelzen werden ihre Rillen ganz nah zackig. Beim Bob spannen darum zehn Leitlinien
+  (`BOB_GUIDES`: Wurzel am Scheitel, Richtung und Höhe der Spitze) eine einzige gewölbte Fläche über den Kopf (`Sheet` in
+  `chibi_hair.py`), und `sheet_hair` macht daraus einen geschlossenen Körper mit gewölbten Strähnen, Rillen und runden Spitzen.
+  Keine Strähne kann über eine andere laufen, und die Linien des Netzes laufen genau in den Rillen. Eine Haube darunter gibt
+  es beim Bob nicht, am Scheitel greifen beide Seiten ineinander. Wo die Rillen liegen:
+  `BOB_GROOVES` (Stärke 1 = zwischen zwei Strähnen, kleiner = feine Linie darin; dazu, ab wo und bis wo sie zu sehen ist).
+  Tiefe, Rundung und Dicke: Werte mit `SHEET_…`. Ein Bob ist so in Sekunden gebaut statt in Minuten.
   **Eine Oberfläche statt vieler Strähnen (seit dem 11.12.2026, Wunsch der Entwicklerin: „man schaut durch die Strähnen
   durch“):** `tools/blender/chibi_hair_merge.py` verschmilzt am Ende (`finish(info=…)`, `info` aus `assemble`) alle Strähnen,
   Zöpfe und die Haube zu einem geschlossenen Körper (Raster-Vereinigung, Rasterweite `VOXEL`), wirft weg, was tief im Kopf
@@ -1221,8 +1228,9 @@ Gesicht: `chibi_face.py`).
   **Bottoms**, **Shoes**, **Jackets**, **Hats**: größere Zahl = öfter), **Jacket Share**/**Hat Share** (wie oft Strickjacke
   bzw. Hut), Farben je Platz (**Top Colors** …) und Muster (**Pattern Share**, **Pattern Ids**). Neuer Look = ein Datenblatt
   duplizieren und ändern, kein Code. Regeln stehen in den Datenblättern der Stücke: **Only With** (nur zusammen mit diesen
-  Stücken – die Latzhose nur mit Stiefeln, der Sonnenhut nur über Frisuren, die darunter passen), **Not With**, **Rain Proof**
-  (bei Regen öfter, z. B. Stiefel), **Fair Weather** (nie bei Regen, z. B. Sonnenhut). Ober-, Unterteil und Jacke haben nie
+  Stücken – die Latzhose nur mit Stiefeln, Hüte nur über Frisuren, die darunter passen), **Not With**, **Rain Proof**
+  (bei Regen öfter, z. B. Stiefel), **Fair Weather** (nie bei Regen, z. B. der Strohhut), **Only Main Characters** (Passanten ziehen
+  es nie an). Ober-, Unterteil und Jacke haben nie
   dieselbe Farbe, laute Muster (Karo, Streifen, Blümchen, Flicken) höchstens eins. `GameConfig.passerby_looks = false` schaltet
   zurück auf die einfache Zufallsmischung.
 - **Mimik der Passanten (seit Etappe 5c):** Grundausdruck neutral mit offenen Augen (so läuft
@@ -1580,3 +1588,39 @@ Zum Austauschen: eigenes Bild (.png oder .svg, ca. 64 × 64 Pixel) in den Ordner
 - **Absperrungen** (Gerümpel, Schutt, Bretter): `assets/models/world/blockades/`, gebaut von
   `tools/blender/build_storybook_blockades.py`. **Buch und Spiegel** sind normale Möbel (`torgasse_book`, `mirror_covered`).
 - **Beiwerk der Figuren** (Maßband, Kapitänsmütze, Bart, Brille, Schal, Bäckermütze): `tools/blender/chibi_accessories.py`.
+
+## Neu mit der ersten Testrunde der Geschichte (13.12.2026): was du anpassen kannst
+- **Der große Schlüssel:** Modell `assets/models/objects/library_key.glb`, gebaut von `tools/blender/build_storybook_key.py` (Quelle
+  `assets/models/source/objects/storybook_key.blend`). Eigenes Modell unter demselben Namen speichern: Ursprung oben am Band, dort
+  hängt er und pendelt. Wie groß er im Bild ist: `GameConfig.key_moment_height`. Der Klang dazu: `assets/audio/ui/key_get.wav` –
+  eine eigene Aufnahme einfach unter diesem Namen ablegen.
+- **Zettel an den gesperrten Orten:** Sie gehören zu den Absperrungen (`tools/blender/build_storybook_blockades.py`, dort stehen die
+  Texte). Die Handschrift ist die freie Schrift Caveat (`tools/blender/fonts/`, Lizenz daneben).
+- **Wäsche auf den Leinen:** `assets/models/props/laundry.glb`, gebaut von `tools/blender/build_storybook_laundry.py` (Quelle
+  `assets/models/source/props/laundry_storybook.blend`, dort hängen alle zwölf Stücke nebeneinander). Das Script schneidet jedes
+  Stück nach einem Schnittmuster zu und lässt es mit der Stoff-Physik von Blender an seinen Klammern fallen. Farben und Muster
+  würfelt `scripts/world/washing_lines.gd` (oben: `COLORS`, `DENIM`, `PIECES`), wo die Leinen hängen, steht in
+  `GameConfig.washing_lines`. Eigenes Stück: ein Netz „Laundry_<name>“ und je Klammer ein leerer Knoten „Peg_<name>_<nummer>“ auf
+  Höhe der Leine, dann `<name>` in `PIECES` eintragen.
+- **Landschaft hinter dem Park:** `assets/models/world/gate_landscape.glb`, gebaut von
+  `tools/blender/build_storybook_landscape.py` (Felder, Dorf mit Kirche, Wald und drei Bergketten; oben im Script stehen die Maße).
+  Sie hängt als Knoten „Landscape“ in `scenes/world/gate_park.tscn`.
+- **Hüte:** neu sind `hat_beret` (Barett), `hat_knit` (Strickmütze), `hat_felt` (Filzhut) und `hat_bucket` (Stoffhut),
+  gebaut in `tools/blender/chibi_accessories.py`. Darunter legt sich das Haar von selbst an (Formregler „hat“ in der Frisur) und
+  fällt unter dem Rand gerade und locker heraus, ohne Einschnürung. Werte oben im Hut-Abschnitt von `chibi_hair.py`:
+  `HAT_LINE` = Höhe des Hutrands, `HAT_HAIR` = wie dick das Haar unter dem Hut bleibt (größer = der Hut wird von selbst weiter),
+  `HAT_FADE` = wie weit unter dem Rand das Haar wieder seine volle Fülle hat. Danach Frisuren **und** Hüte neu bauen, denn jeder
+  Hut wird um das Haar herum angepasst. Das
+  können Bob, Kurzhaar, lang gewellt und geflochtene Zöpfe (Liste `HAT_HAIRS` in `build_chibi_clothes.py`). Über Dutt,
+  Zöpfchen, halboffen und Messy Bun passt kein Hut – dafür sorgt **Only With** im Datenblatt des Huts. Welche Passanten Hüte
+  tragen: Looks in `data/looks/`.
+- **Haarbänder und Schleifen:** Sie sind in jeder Frisur eine eigene Fläche (Material „hair_band“), damit sie auch aus der Ferne
+  heil bleiben. Am Band wird das Haar zusammengezogen (`chibi_hair_merge.cinch`); Schleifen liegen auf dem fertigen Haar
+  (`chibi_hair.bow`).
+- **Ohren:** eigene kleine Körper mit Rand, Mulde und Ohrläppchen (`tools/blender/chibi_ear.py`, Umriss und Tiefen stehen oben).
+  Danach die Körper neu bauen: `blender -b --factory-startup --python tools/blender/build_chibi.py`.
+- **Nur für Hauptfiguren:** Im Datenblatt eines Kleidungsstücks (`data/clothes/`) gibt es den Haken **Only Main Characters** –
+  gesetzt bei Latzhose, Strohhut, Kapitänsmütze und Bäckermütze. Passanten ziehen so ein Stück nie an.
+- **Schichten:** Trägt eine Figur mehrere Lagen (Bluse, Rock, Jacke), rückt beim Zeichnen jede innere Lage ein wenig nach hinten;
+  so blitzt keine Bluse durch den Rock (`GameConfig.chibi_layer_gap`). Prüfen, wo Stücke ineinander stechen:
+  `scenes/tools/clothes_clip_check.tscn`.

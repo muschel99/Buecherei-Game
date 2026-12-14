@@ -42,6 +42,8 @@ var _report := {
 var _track := {}  # Passant -> [letzte Stelle, Zeit seit Bewegung]
 var _cat_track := {}  # Katze -> [letzte Stelle, Zeit ohne Bewegung beim Laufen]
 var _cat_stuck: Array[String] = []
+var _cats_inside := 0  # Messungen, bei denen zwei ruhende Katzen ineinander steckten
+var _shared_seats := 0  # Messungen, bei denen zwei Passanten auf demselben Platz saßen
 var _stall := {}  # Passant -> Sekunden, die er beim Gehen auf der Stelle tritt
 var _spot_name := ""
 
@@ -330,6 +332,15 @@ func _measure() -> void:
 			else:
 				last = [cat.global_position, 0.0 if last[1] >= 0.0 else last[1]]
 			_cat_track[cat] = last
+			# zwei ruhende Katzen ineinander (seit der Testrunde „Story“: auf der Eingangstreppe warteten zwei auf demselben Platz)
+			for other in _life.cats.get_cats():
+				if other.get_instance_id() <= cat.get_instance_id() or other.get_action_type() == "walk" or cat.get_action_type() == "walk":
+					continue
+				if other.global_position.distance_to(cat.global_position) < 0.3:
+					_cats_inside += 1
+					if _cats_inside == 1:
+						_cat_stuck.append("%s und %s ineinander bei %s (%s/%s, Stelle %s)" % [cat.name, other.name, cat.global_position,
+							cat.get_action_type(), other.get_action_type(), _spot_name])
 	var walkers := _life.get_walkers()
 	var player := _life.player_pos()
 	var space := _main.get_world_3d().direct_space_state
@@ -354,6 +365,9 @@ func _measure() -> void:
 				gap += 0.24
 			elif a.squeeze > 0.0 and b.squeeze > 0.0:
 				gap += 0.5 - StreetLife.SQUEEZE_GAP  # Engstelle: Schulter an Schulter vorbei
+			# zwei auf demselben Platz (seit der Testrunde „Story“: ein reservierter Platz wurde beim Aufstehen woanders mit frei)
+			if a.get_action_type() == "sit" and b.get_action_type() == "sit" and a.pos.distance_to(b.pos) < 0.2:
+				_shared_seats += 1
 			_report.min_walker_gap = minf(_report.min_walker_gap, gap)
 			if gap < -0.08:
 				_report.overlap.append("%s/%s %.2f m bei %s (%s): %s%s / %s%s" % [a.name, b.name, gap, a.pos, _spot_name,
@@ -481,10 +495,12 @@ func _print_report() -> void:
 		print("Flugbahnen: mit steilem Stück (über 2 m steiler als 60°) %d, längstes solches Stück %.1f m" % [b.steep_paths, b.steepest_stretch])
 		for line in b.steep_log:
 			print("  STEIL: ", line)
+	print("Passanten auf demselben Sitzplatz (seit der Testrunde „Story“, muss 0 sein): %d Messungen" % _shared_seats)
 	if _life.cats:
 		var c := _life.cats
 		print("Katzen: Besuche %d, in der Bücherei %d, gejagt %d, gespielt %d, Erscheinen im Blickfeld %d, Verschwinden im Blickfeld %d, festgefahren %d" % [
 			c.visits, c.entered, c.hunts, c.plays, c.visible_spawns, c.visible_exits, _cat_stuck.size()])
+		print("Katzen ineinander (seit der Testrunde „Story“, muss 0 sein): %d Messungen" % _cats_inside)
 		print("Katzen (seit 6h): Gartenmauern %d (bekannt: %d), Fensterbänke %d, gerieben %d, Begegnungen %d, Würfe %d (hinterher %d)" % [
 			c.wall_walks, c.get_walls().size(), c.sill_sits, c.rubs, c.meetings, c.throws, c.chases])
 		print("Katzen im Gartenhof: Abstecher %d, dort gejagt %d; über eine Bank aufs Fensterbrett: %d" % [c.garden_visits, c.court_hunts, c.bench_hops])

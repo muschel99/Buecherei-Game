@@ -4,9 +4,14 @@
 ; GateStreet/BehindOuter4 und BehindOuter5 standen (GameConfig.street_parks – houses.tscn lässt die Plätze frei). Man sieht ihn
 ; nur durch den Torbogen (dahinter kommt man nicht), darum ohne Kollision. Modell (Koordinaten wie unter "Outside"):
 ; tools/blender/build_storybook_park.py; die Bäume und Beete setzt Greenery auf die Pflanzplätze im Modell.
+; Landscape (seit der Testrunde „Story“) = die Ferne hinter der hinteren Parkmauer: Wiesen, Felder, ein Dorf mit Kirche, Wald und
+; Berge (tools/blender/build_storybook_landscape.py).
 
 [ext_resource type="PackedScene" path="res://assets/models/world/gate_park.glb" id="1_model"]
+[ext_resource type="PackedScene" path="res://assets/models/world/gate_landscape.glb" id="2_landscape"]
 
 [node name="GatePark" type="Node3D"]
 
 [node name="Model" parent="." instance=ExtResource("1_model")]
+
+[node name="Landscape" parent="." instance=ExtResource("2_landscape")]

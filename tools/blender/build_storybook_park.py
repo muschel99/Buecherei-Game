@@ -5,8 +5,9 @@ Wo vorher Häuser standen (GameConfig.street_parks, Lage aus layout.json „stre
 Straße eine niedrige Sandsteinmauer mit Eisengitter und einem offenen Tor in der Mitte, dahinter Rasen, ein Kiesweg zu einem
 runden Platz mit Parkbank und Laterne, Beete am Gitter und an der Mauer, Bäume (Pflanzplätze, sparsame Bäume „far“ – man sieht
 den Park nur von Weitem durch den Torbogen). Links und rechts begrenzen ihn die Seitenwände der Nachbarhäuser (sie bekommen beim
-Neubau mit build_storybook_street.py von selbst Fenster), hinten eine Backsteinmauer mit Efeu. Man kommt nicht hinein (der
-Torbogen ist die Grenze), darum hat der Park keine Kollision.
+Neubau mit build_storybook_street.py von selbst Fenster). Hinten steht seit der Testrunde „Story“ auch nur ein niedriges Mäuerchen
+mit Gitter (vorher eine hohe Ziegelmauer): Von dort schaut man ins Land – Dorf, Felder, Berge
+(build_storybook_landscape.py). Man kommt nicht hinein (der Torbogen ist die Grenze), darum hat der Park keine Kollision.
 
 Aufruf (Terminal, im Projektordner):
     godot --headless --path . res://scenes/tools/export_layout.tscn      (Lage der Plätze aus dem Spiel)
@@ -44,7 +45,6 @@ GATE_WIDTH = 1.3          # Toröffnung in der Mitte der Straßenseite
 WALL_HEIGHT = 0.44        # niedrige Mauer unter dem Gitter
 WALL_DEPTH = 0.28
 RAIL_TOP = 1.3            # Oberkante des Gitters
-BACK_WALL_HEIGHT = 2.6    # Mauer hinten (wie die Gartenmauern)
 GATE_PILLAR = 0.42        # Torpfeiler (quadratisch)
 END_PILLAR = 0.36         # Eckpfeiler an den Nachbarhäusern
 
@@ -202,17 +202,18 @@ def park(M, C, rnd):
     for n_, (p, u) in enumerate(((front[0], u0), (front[-1], u1))):
         pillar(M, C, "Eckpfeiler %d" % n_, bv(p + u * (0.02 + END_PILLAR / 2) + inward * (WALL_DEPTH / 2)), rnd, height=1.4,
                size=END_PILLAR)
-    # Mauer hinten mit Efeu (wie die Gartenmauern), etwas kürzer als der Abstand der Hausecken
+    # Hinten: Mäuerchen mit Gitter wie vorn (Außenseite auf der Linie der Hausecken), an den Häusern je ein Eckpfeiler
     d = (back_r - back_l).normalized()
-    wa, wb = back_l + d * 0.06, back_r - d * 0.06
+    wa, wb = back_l + d * (0.02 + END_PILLAR), back_r - d * (0.02 + END_PILLAR)
     center = (sum(front, Vector((0.0, 0.0))) / len(front) + (back_l + back_r) / 2) / 2
-    p0, p1 = BY.facing(bv(wa), bv(wb), bv(center))
-    BY.garden_wall(M, C, "Parkmauer hinten", p0, p1, rnd, kind="brick_b")
-    length = T.seg_len(p0, p1)
-    for along in (0.25, 0.7):
-        place = A.climber_place([], length, length * along, 1.2, 2.2)
-        if place:
-            A.alley_ivy(M, C, p0, p1, [], [place[0]], rnd, height=BACK_WALL_HEIGHT - 0.2)
+    out = Vector((-d.y, d.x))
+    if out.dot(center - wa) > 0:
+        out = -out
+    front_wall(M, C, "Parkmauer hinten", wa, wb, out, rnd)
+    for n_, (p, u) in enumerate(((back_l, d), (back_r, -d))):
+        pillar(M, C, "Eckpfeiler hinten %d" % n_, bv(p + u * (0.02 + END_PILLAR / 2) - out * (WALL_DEPTH / 2)), rnd, height=1.4,
+               size=END_PILLAR)
+    length = (wb - wa).length
     # Kiesweg vom Tor zu einem runden Platz vor der hinteren Mauer
     back_mid = (back_l + back_r) / 2
     plaza = back_mid + (j - back_mid).normalized() * 2.0
@@ -248,8 +249,8 @@ def park(M, C, rnd):
     perp = Vector((-d.y, d.x))
     if perp.dot(center - wa) < 0:
         perp = -perp
-    bed(wa + d * 0.6, wa + d * (length * 0.36), 0.8, perp, 0.14)
-    bed(wb - d * (length * 0.36), wb - d * 0.6, 0.8, perp, 0.14)
+    bed(wa + d * 0.4, wa + d * (length * 0.34), 0.65, perp, WALL_DEPTH + 0.04)
+    bed(wb - d * (length * 0.34), wb - d * 0.4, 0.65, perp, WALL_DEPTH + 0.04)
     for p, h in ((back_l.lerp(front[0], 0.35) + d * 2.1, 8.0), (back_r.lerp(front[-1], 0.38) - d * 2.1, 7.5),
                  (front[-1].lerp(back_r, 0.32) - d * 2.2, 6.5)):
         q = bv(p)

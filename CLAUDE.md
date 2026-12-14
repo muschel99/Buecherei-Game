@@ -144,6 +144,10 @@ screenshots/         Testbilder (nicht in Git)
   (nächster Besuch).
 - **Skelett:** `get_bone_global_pose` zeigt außerhalb der Modifikatoren die Pose ohne sie – Lagen von Händen/Füßen im Signal
   `Skeleton3D.skeleton_updated` ablesen. Hand-Achsen: +Y Finger, +Z Handrücken.
+- **Kleidung der Figuren:** Innere Lagen rückt der Shader beim Zeichnen nach hinten (`ClothingData.layer()`,
+  `GameConfig.chibi_layer_gap`, `chibi_layers.gdshaderinc`); offene Säume bekommen eine Innenseite (`chibi_outfit.shell`, `lip`). Unter
+  Hüten legt sich das Haar an (Formregler „hat“), Haarbänder sind eine eigene Fläche „hair_band“ und ziehen das Haar zusammen
+  (`info["cinch"]`). Stücke nur für Hauptfiguren: `only_main_characters` im Datenblatt.
 - **Shader:** Relief nie über Bildschirm-Ableitungen (dFdx/dFdy → Treppchen); feine Muster in der Ferne ausblenden.
   `RenderingServer.global_shader_parameter_get` nie im Spiel benutzen (bremst, nur für den Editor).
 - **Leistung:** keine Verdecker (Occluder) in Häuser mit Fenstern oder vor Türen; Vorschau-Fenster (SubViewports) mit
@@ -162,17 +166,18 @@ screenshots/         Testbilder (nicht in Git)
   `build_storybook_alleys.py`, Straßenmöbel `build_storybook_props.py`, Laternen `build_storybook_lamps.py`, Eingangstreppe
   `build_storybook_steps.py`, Pflanzen `build_storybook_plants.py`, Herbst-Deko `build_storybook_autumn.py`, Taschen/Körbe
   `build_storybook_bags.py`, Autos `build_vehicles.py`, Fahrräder `build_storybook_vehicles.py`, Tiere `build_animals.py`,
-  Figuren `build_chibi.py` (Kleidung und Frisuren `build_chibi_clothes.py`, Stücke mit Details `chibi_garments.py`,
-  Frisuren aus Strähnen mit Ursprung am Scheitel/Haaransatz `chibi_hair.py`, zu einer Oberfläche verschmolzen
-  `chibi_hair_merge.py`, Feder-Knochen und Kollision für die Haar-Physik `chibi_hair_rig.py` (in Godot `ChibiHairPhysics`),
+  Figuren `build_chibi.py` (Ohren `chibi_ear.py`; Kleidung und Frisuren `build_chibi_clothes.py`, Stücke mit Details
+  `chibi_garments.py`, Frisuren aus Strähnen mit Ursprung am Scheitel/Haaransatz `chibi_hair.py`, zu einer Oberfläche verschmolzen
+  `chibi_hair_merge.py` – der Bob ist gleich eine einzige Fläche mit Rillen, `sheet_hair` –, Feder-Knochen und Kollision für die Haar-Physik `chibi_hair_rig.py` (in Godot `ChibiHairPhysics`),
   Beiwerk wie Brille, Bart, Hüte, Maßband `chibi_accessories.py`, Datenblätter `data/clothes/`, Hauptfiguren mit festem Aussehen `data/characters/`, Muster-Koordinaten der Stücke
   `chibi_pattern_uv.py`, Muster-Vorlagen `data/patterns/`),
   Hauptmenü-Garten `build_title_garden.py`, Hauptmenü-Buch `build_title_book.py`, Möbel `tools/build_furniture.sh [ids]`,
   Briefkasten/Telefonzelle/Straßenuhr/Mülleimer `build_storybook_street_furniture.py`,
   Lieferkartons `build_storybook_boxes.py`, Garten `build_storybook_backyard.py`, Holzhäuschen `build_storybook_cottage.py`,
   Glasanbau `build_storybook_conservatory.py`, Torbogen mit Gartentor in der Gasse `build_storybook_alley_gate.py`,
-  Park hinter dem Torhaus `build_storybook_park.py` (Plätze: `GameConfig.street_parks`), Seerosen und Libelle am Bach
-  `build_storybook_pond.py`.
+  Park hinter dem Torhaus `build_storybook_park.py` (Plätze: `GameConfig.street_parks`), Landschaft mit Dorf und Bergen dahinter
+  `build_storybook_landscape.py`, Seerosen und Libelle am Bach `build_storybook_pond.py`, Wäsche auf den Leinen (Stoff-Physik)
+  `build_storybook_laundry.py`, großer Schlüssel `build_storybook_key.py` (Handschrift: Caveat in `tools/blender/fonts/`).
 - **Neu gebaute .glb:** Die Scripts schreiben die `.glb.import` ohne die bisherige `uid=` – alte Zeile aus Git zurückholen
   (`git show HEAD:<datei>.import`), dann `godot --headless --path . --import`.
 - **Pflanzen** nie ins Haus-Modell (Pflanzplätze `PlantSpot_…`, gesetzt von `Greenery`), außer Efeu an Wänden.
@@ -190,7 +195,8 @@ screenshots/         Testbilder (nicht in Git)
 - Probe-Szenen in `scenes/tools/` (Start und Optionen stehen oben im jeweiligen Script): `wardrobe_probe` (alle
   Kleidungsstücke an allen Figuren), `hair_probe` (Haar-Physik: Zahlen oder Bilder), `pose_probe` (Haltungen der Figuren,
   `-- hand|drink|eat|bag …`), `furniture_probe`,
-  `catalog_showroom`, `vehicle_showroom`, `desk_probe`, `serve_probe` (echte Gäste an der Theke bedienen, ohne Bilder), `talk_probe`, `story_probe` (spielt die ganze Geschichte durch, `--shots` mit Bildern), `title_probe`, `ui_probe`, `startup_probe`, `facade_probe`, `make_signs`, `make_chalk` (Kreidebilder).
+  `catalog_showroom`, `vehicle_showroom`, `desk_probe`, `serve_probe` (echte Gäste an der Theke bedienen, ohne Bilder), `talk_probe`, `intro_probe` (Story-Anfang mit der
+  Maklerin), `story_probe` (spielt die ganze Geschichte durch, `--shots` mit Bildern), `clothes_clip_check` (sticht Stoff durch Stoff?), `title_probe`, `ui_probe`, `startup_probe`, `facade_probe`, `make_signs`, `make_chalk` (Kreidebilder).
 - Draufsicht und Sichtprüfung der Straßenenden: `python3 tools/plan_check.py plan|bound|gate|unseen`.
 
 ## Agent skills

@@ -48,6 +48,9 @@ const JUMP_CLEAR := 0.5
 ## Eine Bank (Sitzplatz) so nah (m) vor der Stelle unter einer Fensterbank: erst auf die Bank, dann hinauf
 const SILL_SEAT_REACH := 0.75
 const BLOCK_SIDE := 0.22
+## Abstand (m) zwischen zwei Katzen: Warteplätze an der Tür, und so nah aneinander ruhen sie nie (steckten sonst ineinander)
+const CAT_GAP := 0.5
+const CAT_REST_GAP := 0.34
 ## Gruppe der Katzenkörbchen-Plätze (Marker „CatSpot“ in Möbeln) und Unterkategorie der Körbchen
 const CAT_SPOT_GROUP := "cat_spots"
 ## Abstand zu Möbeln im Garten (m, seit Zettel 04 der Oase)
@@ -93,6 +96,8 @@ var chases := 0
 var garden_visits := 0
 ## Katzen, die gerade weitergeschickt werden (resume)
 var _resuming := {}
+## Warteplätze an der Ladentür: Katze → Platz (gilt, solange sie dort wartet oder dorthin unterwegs ist; _wait_spot)
+var _door_waits := {}
 ## Prüfwerkzeug: über eine Bank aufs Fensterbrett gesprungen
 var bench_hops := 0
 var court_hunts := 0
@@ -1986,7 +1991,7 @@ func _way_down(cat: StreetCat) -> Array[Dictionary]:
 			way.append(door_in)
 		a.append(_walk(way))
 		a.append({"type": "call", "callable": func(c: StreetCat) -> void:
-			c.insert_actions(_door_leave(door_point, out, door_in, _wait_spot(true)))})
+			c.insert_actions(_door_leave(door_point, out, door_in, _wait_spot(true, c)))})
 		a.append({"type": "inside", "value": false})
 	else:
 		a.append(_walk([cat.global_position, _podium_point(door_point, out)]))
@@ -2179,7 +2184,7 @@ func _inside_actions(cat: StreetCat, target: Dictionary) -> Array[Dictionary]:
 	# erst oben entscheiden: Tür offen → geradewegs hinein; zu → seitlich unter dem Einwurf warten (seit der Nachbesserung
 	# von 6h – vorher ging sie immer erst zur Seite: ein Haken nach rechts vor der offenen Tür)
 	a.append({"type": "call", "callable": func(c: StreetCat) -> void:
-		c.insert_actions(_door_approach(door_point, out, podium, _wait_spot(false)))})
+		_go_to_door(c, door_point, out, podium)})
 	a.append({"type": "inside", "value": true})
 	var walk_in: Array = [door_point + out * 0.15]
 	walk_in.append_array(_threshold(door_point, out, true))
@@ -2210,10 +2215,19 @@ func _inside_actions(cat: StreetCat, target: Dictionary) -> Array[Dictionary]:
 	walk_out.reverse()
 	a.append(_walk(walk_out))
 	a.append({"type": "call", "callable": func(c: StreetCat) -> void:
-		c.insert_actions(_door_leave(door_point, out, door_in, _wait_spot(true)))})
+		c.insert_actions(_door_leave(door_point, out, door_in, _wait_spot(true, c)))})
 	a.append({"type": "inside", "value": false})
 	a.append_array(_stairs(door_point, out, room_y, false, cat.adult))
 	return a
+
+
+## Oben auf dem Podest: zur Tür – oder wieder hinunter, wenn sie zu ist und auf beiden Warteplätzen schon eine Katze sitzt.
+func _go_to_door(cat: StreetCat, door_point: Vector3, out: Vector3, podium: Vector3) -> void:
+	var spot := _wait_spot(false, cat)
+	if spot == Vector3.INF and not door_open():
+		cat.replace_actions(_way_down(cat))
+		return
+	cat.insert_actions(_door_approach(door_point, out, podium, spot))
 
 
 ## Zur Tür (draußen, vom Podest aus): offen → direkt hin; zu → am Warteplatz warten, dann hin.
@@ -2259,8 +2273,9 @@ func _podium_point(door_point: Vector3, out: Vector3) -> Vector3:
 
 
 ## Warteplatz an der Tür: draußen auf dem Podest seitlich unter dem Einwurf, drinnen neben der Tür – immer
-## außerhalb des Schwenkbereichs der Tür (die Tür geht nach innen auf).
-func _wait_spot(inside_room: bool) -> Vector3:
+## außerhalb des Schwenkbereichs der Tür (die Tür geht nach innen auf). Jede Katze bekommt ihren eigenen (seit der Testrunde
+## „Story“: vorher warteten zwei auf demselben Platz und saßen ineinander); draußen INF, wenn alle besetzt sind.
+func _wait_spot(inside_room: bool, cat: StreetCat) -> Vector3:
 	var door := StreetLayout.door_center()
 	var out := StreetLayout.door_outward()
 	var room_y := floor_y_room()
@@ -2286,8 +2301,40 @@ func _wait_spot(inside_room: bool) -> Vector3:
 			continue
 		if inside_room and _room and not _room.is_inside_build_area(p):
 			continue
+		if _wait_spot_taken(p, cat):
+			continue
+		_door_waits[cat] = p
 		return p
-	return candidates[0]
+	# drinnen geht es nicht anders hinaus: dann eben an den ersten Platz (hinsetzen wird sie sich dort nicht, rest_place_taken)
+	return candidates[0] if inside_room else Vector3.INF
+
+
+## Wartet auf diesem Platz schon eine andere Katze (oder ist dorthin unterwegs), oder ruht dort gerade eine?
+func _wait_spot_taken(spot: Vector3, cat: StreetCat) -> bool:
+	for other in _cats:
+		if other == cat:
+			continue
+		var waits := other.get_action_type() == "wait_door"
+		for action in other.get_actions():
+			waits = waits or String(action.get("type", "")) == "wait_door"
+		var claimed: Vector3 = _door_waits.get(other, Vector3.INF)
+		if waits and claimed.distance_to(spot) < CAT_GAP:
+			return true
+		if other.get_action_type() != "walk" and other.global_position.distance_to(spot) < CAT_GAP:
+			return true
+	return false
+
+
+## Sitzt oder liegt genau hier schon eine andere Katze? Dann ruht diese nicht auch noch hier (StreetCat._start_anim), sonst
+## steckten sie ineinander. Zwei, die sich begrüßen, stehen Nase an Nase weiter auseinander.
+func rest_place_taken(cat: StreetCat) -> bool:
+	for other in _cats:
+		if other == cat or not other.active or other.get_action_type() in ["walk", "jump", "pounce", "follow", "turn"]:
+			continue
+		var d := other.global_position - cat.global_position
+		if absf(d.y) < 0.3 and Vector2(d.x, d.z).length() < CAT_REST_GAP * maxf(cat.scale.x, other.scale.x):
+			return true
+	return false
 
 
 ## Treppe der Bücherei: an jeder Stufe hinaufhüpfen bzw. vorwärts hinuntersteigen.
@@ -2391,7 +2438,7 @@ func _inside_target(cat: StreetCat = null) -> Dictionary:
 		var a := _rng.randf() * TAU
 		var p := Vector3(rug.global_position.x, room_y, rug.global_position.z)
 		return {"top": p, "front": p + Vector3(sin(a), 0.0, cos(a)) * 0.3, "face": Vector3(sin(a), 0.0, cos(a)),
-			"claim": func(_c: StreetCat) -> bool: return true}
+			"claim": func(c: StreetCat) -> bool: return not rest_place_taken(c)}
 	return {}
 
 
