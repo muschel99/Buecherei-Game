@@ -18,7 +18,15 @@ hair = Dictionary[StringName, float]({
 &"hair_messy_bun": 2.0,
 &"hair_long_wavy": 2.0,
 &"hair_bun": 1.0,
-&"hair_short": 4.0
+&"hair_long_straight": 2.0,
+&"hair_ponytail": 1.0,
+&"hair_curly": 1.0,
+&"hair_pixie": 1.0,
+&"hair_short": 2.0,
+&"hair_side_part": 3.0,
+&"hair_medium": 2.0,
+&"hair_quiff": 1.0,
+&"hair_curls": 1.0
 })
 tops = Dictionary[StringName, float]({
 &"turtleneck": 3.0,

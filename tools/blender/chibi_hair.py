@@ -974,21 +974,49 @@ class Sheet:
     guides = [(s, [(Winkel, Höhe) je Schritt t], [lift je Schritt t])] mit gleich vielen Schritten t von 0 (Ansatz) bis 1
     (Spitze); s ordnet die Linien. Winkel in Grad rund um den Kopf von vorn über die Schwung-Seite (90 = Seite, 180 = hinten,
     270 = andere Seite), Höhe in Grad über der Waagerechten durch die Schädelmitte; lift = so weit liegt das Haar über der
-    Kopfhaut (Kopf-Einheiten). Unterhalb der breitesten Stelle des Kopfs hängt das Haar senkrecht (lift zählt ab dort)."""
+    Kopfhaut (Kopf-Einheiten). Unterhalb der breitesten Stelle des Kopfs hängt das Haar senkrecht (lift zählt ab dort);
+    hug = kurzes Haar: es liegt überall an der Kopfhaut an, auch im Nacken. closed = rundum geschlossen (Haar rund um einen
+    Wirbel oder zu einem Knoten hin): s läuft einmal im Kreis, 360 ist wieder 0. shape = eigene Funktion (Punkte, lift) →
+    Punkte, die die fertige Fläche noch verändert (z. B. über die Schultern legt)."""
 
     STEPS = 560          # so fein wird die Fläche quer abgetastet
 
-    def __init__(self, head, guides, mirror, margin=8.0):
-        self.head, self.mirror = head, mirror
-        s = np.array([g[0] for g in guides], np.float64)
+    def __init__(self, head, guides, mirror, margin=8.0, closed=False, hug=False, shape=None):
+        self.head = head
         rows = np.array([[(*scalp_dir(-mirror * az, el), li) for (az, el), li in zip(line, lift)] for _, line, lift in guides])
+        grid = self._between([g[0] for g in guides], rows, margin, closed)        # (s, t, Richtung x/y/z und lift)
+        self.P = self._on_head(grid[..., :3], grid[..., 3]) if hug else self._surface(grid[..., :3], grid[..., 3])
+        if shape:
+            self.P = shape(self.P, grid[..., 3])
+        self._measure()
+
+    @classmethod
+    def through(cls, head, lines, margin=8.0, closed=False, shape=None):
+        """Fläche durch fertige Linien [(s, Punkte (m) von der Wurzel zur Spitze)] mit gleich vielen Punkten – für Haare, die frei
+        vom Kopf herunterhängen. shape = eigene Funktion (Punkte) → Punkte (z. B. über Schultern und Brust gelegt)."""
+        self = cls.__new__(cls)
+        self.head = head
+        self.P = self._between([s for s, _ in lines], np.array([p for _, p in lines]), margin, closed)
+        if shape:
+            self.P = shape(self.P)
+        self._measure()
+        return self
+
+    def _between(self, s, rows, margin, closed):
+        """Werte der Leitlinien (Linie, Schritt, …) auf das feine Netz (STEPS Stellen quer) verteilt, weich dazwischen."""
+        s = np.array(s, np.float64)
+        begin, end = s[0], s[0] + 360.0 if closed else s[-1]
+        if closed:
+            s, rows = np.concatenate([s - 360.0, s, s + 360.0]), np.concatenate([rows] * 3)
         self.t_steps = rows.shape[1] - 1
-        self.grid_s = np.linspace(s[0] - margin, s[-1] + margin, self.STEPS + 1)
-        grid = np.einsum("bk,kac->bac", spline_weights(s, self.grid_s), rows)        # (s, t, Richtung x/y/z und lift)
-        self.P = self._surface(grid[..., :3], grid[..., 3])
+        self.grid_s = np.linspace(begin - margin, end + margin, self.STEPS + 1)
+        return np.einsum("bk,kac->bac", spline_weights(s, self.grid_s), rows)
+
+    def _measure(self):
+        """Richtung nach außen, Breite eines Grads und Länge der Linien aus den Punkten P."""
         n = np.cross(np.gradient(self.P, axis=0), np.gradient(self.P, axis=1))
         n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-12)
-        self.N = n * np.sign(np.einsum("abc,abc->ab", n, self.P - head.center).sum())
+        self.N = n * np.sign(np.einsum("abc,abc->ab", n, self.P - self.head.center).sum())
         # so breit (m) ist ein Grad quer, so lang jede Linie vom Ansatz bis zur Spitze
         self.G = np.linalg.norm(np.gradient(self.P, axis=0), axis=-1)[..., None] / (self.grid_s[1] - self.grid_s[0])
         self.length = np.linalg.norm(np.diff(self.P, axis=1), axis=-1).sum(axis=1)
@@ -999,6 +1027,17 @@ class Sheet:
         flat = np.hypot(d[..., 0] / (0.204 + lift), d[..., 1] / (0.184 + lift))
         up = np.where(d[..., 2] > 0.0, d[..., 2] / (0.178 + lift), 0.0)
         return self.head.m(CRANIUM_C + d / np.sqrt(flat ** 2 + up ** 2)[..., None])
+
+    def _on_head(self, d, lift):
+        """Richtungen und lift → Punkte (m) lift über der Kopfhaut (kurzes Haar)."""
+        d = d / np.linalg.norm(d, axis=-1, keepdims=True)
+        p, _ = self.head.on_scalp((self.head.center + d * 0.25).reshape(-1, 3), np.maximum(lift, 0.0).reshape(-1) * K)
+        return p.reshape(d.shape)
+
+    def thickness(self, p, s, t, least, most):
+        """So dick (m) ist das Haar an der Stelle: bis in die Kopfhaut hinein, höchstens most."""
+        scalp = self.head.on_scalp(p.reshape(-1, 3), 0.0)[0].reshape(p.shape)
+        return np.clip(np.linalg.norm(p - scalp, axis=-1) + 0.006, least, most)
 
     def _read(self, s, t, *grids):
         s, t = np.broadcast_arrays(s, t)
@@ -1062,27 +1101,52 @@ def head_free(head_field, V, F, deep=0.004):
     return F[head_field.eval_points(V[F].mean(axis=1)) > -deep]
 
 
-SHEET_ROWS = 38              # Reihen vom Scheitel zur Spitze
-SHEET_HEM = 5                # … und um die Spitze herum
-SHEET_THICK = (0.042, 0.027) # so dick (m) ist das Haar höchstens, und so dick an den Spitzen
-SHEET_GROOVE = (0.011, 0.55) # Rillen: höchstens so tief (m), und höchstens dieser Anteil der Rundung daneben
-SHEET_ROUND = 0.023          # so breit (m) ist die Rundung neben einer Rille höchstens
-SHEET_FINE = (0.0042, 0.010) # feine Linien in einer Strähne: Tiefe, Breite der Rundung (m)
-SHEET_NOTCH = 0.010          # so tief (m) sind die Spitzen zweier Strähnen geteilt
-SHEET_DARK = (0.42, 0.007)   # in der Rille so viel dunkler, bis so weit (m) daneben
+# Maße einer Haarfläche (sheet_hair), jede Frisur kann einzelne davon anders wählen
+SHEET = dict(
+    rows=38,               # Reihen vom Scheitel zur Spitze
+    hem=5,                 # … und um die Spitze herum
+    mesh=0.0078,           # Breite (m) der Vierecke quer …
+    columns=(4, 8),        # … und so viele je Streifen (mindestens, höchstens)
+    thick=(0.014, 0.042),  # so dick (m) ist das Haar mindestens und höchstens …
+    tip=0.027,             # … und so dick an den Spitzen (oder [(Stelle quer, Dicke), …])
+    tip_from=0.70,         # ab hier geht es in die Dicke der Spitzen über
+    groove=(0.011, 0.55),  # Rillen: höchstens so tief (m), und höchstens dieser Anteil der Rundung daneben
+    round=0.023,           # so breit (m) ist die Rundung neben einer Rille höchstens
+    fine=(0.0042, 0.010),  # feine Linien in einer Strähne: Tiefe, Breite der Rundung (m)
+    notch=(0.010, 0.017),  # so tief (m) sind die Spitzen zweier Strähnen geteilt, und so breit ist ihre Rundung dort
+    point=0.0,             # Spitzen zulaufend: so weit (Anteil ihrer Breite) steht die Mitte einer Strähne über ihre Ränder vor
+    web=1.0,               # zwischen den Spitzen schaut man auf Haar (1) oder zwischen ihnen hindurch (0)
+    dark=(0.42, 0.007),    # in der Rille so viel dunkler, bis so weit (m) daneben
+    uneven=0.016,          # die Strähnen sind verschieden lang (höchstens dieser Anteil ihrer Länge)
+    lift=(-0.0020, 0.0022),  # jede liegt ein wenig tiefer oder höher (m)
+    tone=(0.92, 1.0),      # … und ist etwas dunkler oder heller
+    sway=(0.5, 1.2),       # die Rillen schwingen so weit (Grad) hin und her
+    flat=(0.12, 0.16),     # am Ansatz sind die Rillen nur so tief (Anteil), bis zu dieser Stelle werden sie voll
+)
 
 
-def sheet_hair(head, sheet, grooves, rng):
+def sheet_hair(head, sheet, grooves, rng, closed=False, **shape):
     """Alle Strähnen einer Sheet-Fläche als ein einziger geschlossener Körper: außen gewölbte Strähnen mit Rillen dazwischen, unten
     runde Spitzen, innen glatt. Die Linien des Netzes laufen genau in den Rillen – kein Verschmelzen, kein Raster, darum sind die
     Rillen glatt und sauber. grooves = [(Stelle an der Spitze, Stärke, ab wo, bis wo sie zu sehen ist)]: Stärke 1 = Rille zwischen
     zwei Strähnen, kleiner = feine Linie in einer Strähne; die erste und die letzte sind die Kanten. Jede Strähne liegt ein wenig
-    anders hoch, ist etwas anders lang und hell. Liefert (Ecken, Dreiecke, Schatten je Ecke)."""
+    anders hoch, ist etwas anders lang und hell. closed = rundum geschlossen (wie beim Sheet): die Rillen einmal im Kreis, ohne
+    Kanten, am Ansatz laufen alle in einem Punkt (dem Wirbel) zusammen. shape = eigene Maße (siehe SHEET).
+    Liefert (Ecken, Dreiecke, Schatten je Ecke)."""
+    size_of = {**SHEET, **shape}
     n = len(grooves)
     place, power, start, stop = (np.array(c, np.float64) for c in zip(*grooves))
-    main = np.nonzero(power >= 1.0)[0]
-    amp = np.where((np.arange(n) == 0) | (np.arange(n) == n - 1), 0.0, rng.uniform(0.5, 1.2, n))
+    amp = rng.uniform(*size_of["sway"], n)
     freq, phase = rng.uniform(0.45, 0.75, n), rng.uniform(0.0, 1.0, n)
+    if closed:      # dreimal hintereinander: so hat jede Rille überall ihre Nachbarn; gebaut wird die mittlere Runde
+        place = np.concatenate([place - 360.0, place, place + 360.0])
+        power, start, stop, amp, freq, phase = (np.tile(c, 3) for c in (power, start, stop, amp, freq, phase))
+        first, last = n, 2 * n
+        n *= 3
+    else:
+        amp[[0, -1]] = 0.0
+        first, last = 0, n - 1
+    main = np.nonzero(power >= 1.0)[0]
 
     def line(k, t):
         # Verlauf der Rille k: schwingt ein wenig (nicht wie mit dem Lineal)
@@ -1094,19 +1158,19 @@ def sheet_hair(head, sheet, grooves, rng):
         return a * b * np.ones_like(t)
     # Spalten des Netzes: zwischen je zwei Rillen einige, an den Rillen dichter
     cols = []
-    for k in range(n - 1):
+    for k in range(first, last):
         wide = (place[k + 1] - place[k]) * sheet.degree(0.5 * (place[k] + place[k + 1]), np.linspace(0.0, 1.0, 20)).max()
-        m = int(np.clip(round(wide / 0.0078), 4, 8))
+        m = int(np.clip(round(wide / size_of["mesh"]), *size_of["columns"]))
         x = np.arange(m) / m
         cols += [(k, v) for v in 0.45 * x + 0.55 * (0.5 - 0.5 * np.cos(math.pi * x))]
-    cols.append((n - 2, 1.0))
+    cols.append((last - 1, 1.0))
     which, inside = np.array([c[0] for c in cols]), np.array([c[1] for c in cols])
     lock = np.clip(np.searchsorted(main, which, side="right") - 1, 0, len(main) - 2)
 
     def spots(t):
         """Stelle quer je Spalte (Felder Reihe × Spalte)."""
         a, b = np.zeros_like(t), np.zeros_like(t)
-        for k in range(n - 1):
+        for k in range(first, last):
             at = which == k
             a[:, at], b[:, at] = line(k, t[:, at]), line(k + 1, t[:, at])
         return a + (b - a) * inside
@@ -1130,6 +1194,8 @@ def sheet_hair(head, sheet, grooves, rng):
         for k in range(n):
             here = line(k, t)
             gap = (s - here) * deg
+            if closed and not first - 4 <= k <= last + 4:
+                continue        # (in der Runde davor oder danach, weit weg)
             if k in (0, n - 1):
                 edge = np.maximum(edge, _shoulder(np.abs(gap) / 0.026))
                 continue
@@ -1137,21 +1203,21 @@ def sheet_hair(head, sheet, grooves, rng):
             before, after = main[main < k].max(), main[main > k].min()
             left, right = (here - line(before, t)) * own, (line(after, t) - here) * own
             if power[k] >= 1.0:
-                r = np.minimum(0.5 * np.where(gap < 0.0, left, right), SHEET_ROUND)
-                deep = np.minimum(SHEET_GROOVE[0], SHEET_GROOVE[1] * 0.5 * np.minimum(left, right))
+                r = np.minimum(0.5 * np.where(gap < 0.0, left, right), size_of["round"])
+                deep = np.minimum(size_of["groove"][0], size_of["groove"][1] * 0.5 * np.minimum(left, right))
             else:
-                r = np.minimum(0.45 * np.minimum(left, right), SHEET_FINE[1])
-                deep = power[k] * np.minimum(SHEET_FINE[0], 0.5 * r)
+                r = np.minimum(0.45 * np.minimum(left, right), size_of["fine"][1])
+                deep = power[k] * np.minimum(size_of["fine"][0], 0.5 * r)
             g = seen(k, t)
             # (am Scheitel noch flach: sonst stößt dort jede Rille als kleines Loch auf die andere Seite)
-            g = g * (0.12 + 0.88 * smoothstep(0.0, 0.16, t))
+            g = g * (size_of["flat"][0] + (1.0 - size_of["flat"][0]) * smoothstep(0.0, size_of["flat"][1], t))
             dip += g * deep * _shoulder(0.015 + np.abs(gap) / np.maximum(r, 1e-5))
-            dark = np.maximum(dark, g * power[k] * np.clip(deep / 0.006, 0.0, 1.0) * smoothstep(SHEET_DARK[1], 0.0, np.abs(gap)))
+            dark = np.maximum(dark, g * power[k] * np.clip(deep / 0.006, 0.0, 1.0) * smoothstep(size_of["dark"][1], 0.0, np.abs(gap)))
         return dip * (1.0 - edge), dark * (1.0 - edge), edge
-    count = len(main) - 1
-    lift = rng.uniform(-0.0020, 0.0022, count)
-    tone = rng.uniform(0.92, 1.0, count)
-    short = rng.uniform(0.0, 0.016, count)
+    count = len(main) // 3 if closed else len(main) - 1
+    lift, tone, short = (rng.uniform(*r, count) for r in (size_of["lift"], size_of["tone"], (0.0, size_of["uneven"])))
+    if closed:
+        lift, tone, short = (np.tile(c, 3) for c in (lift, tone, short))
     # Länge je Spalte: jede Strähne etwas anders, an den Rillen eine Kerbe, vorn runde Ecken
     end = np.ones((1, len(cols)))
     s = spots(end)
@@ -1160,29 +1226,41 @@ def sheet_hair(head, sheet, grooves, rng):
     base = 1.0 - mix(short, s, end)[0]
     notch = np.zeros(len(cols))
     for k in main[1:-1]:
-        notch += SHEET_NOTCH * _shoulder(0.015 + np.abs(s[0] - line(k, end)[0]) * deg[0] / 0.017)
+        notch += size_of["notch"][0] * _shoulder(0.015 + np.abs(s[0] - line(k, end)[0]) * deg[0] / size_of["notch"][1])
+    if size_of["point"]:
+        peak = rng.uniform(-0.45, 0.45, count)      # die Spitze sitzt nicht genau in der Mitte
+        for i in np.unique(lock):
+            at = lock == i
+            a, b = line(main[i], end)[0, at], line(main[i + 1], end)[0, at]
+            u, c = 2.0 * (s[0, at] - a) / (b - a) - 1.0, peak[i % count]
+            side = np.where(u < c, (c - u) / (1.0 + c), (u - c) / (1.0 - c))
+            notch[at] += size_of["point"] * ((b - a) * deg[0, at]).max() * np.clip(side, 0.0, 1.0) ** 2
     to_edge = np.minimum(s[0] - place[0], place[-1] - s[0]) * deg[0]
+    if closed:
+        to_edge = np.ones(len(cols))
     notch += 0.016 * _shoulder(to_edge / 0.024)
     out_end = base - notch / full
     # innen ohne Kerben und etwas kürzer: zwischen den Spitzen schaut man auf Haar, nicht hindurch
-    in_end = out_end + (base - 0.010 / full - out_end) * smoothstep(0.0, 0.03, to_edge)
-    v = np.linspace(0.0, 1.0, SHEET_ROWS + 1)
+    in_end = out_end + ((base - out_end) * size_of["web"] - 0.010 / full) * smoothstep(0.0, 0.03, to_edge)
+    v = np.linspace(0.0, 1.0, size_of["rows"] + 1)
     v = 0.6 * v + 0.4 * (0.5 - 0.5 * np.cos(math.pi * v))
 
     def layer(ends, inner):
         t = v[:, None] * ends
         s = spots(t)
         p, out = sheet.at(s, t)
-        scalp = head.on_scalp(p.reshape(-1, 3), 0.0)[0].reshape(p.shape)
-        thick = np.clip(np.linalg.norm(p - scalp, axis=-1) + 0.006, 0.014, SHEET_THICK[0])
-        thick += (SHEET_THICK[1] - thick) * smoothstep(0.70, 1.0, t)
+        thick = sheet.thickness(p, s, t, *size_of["thick"])
+        tip = size_of["tip"]
+        if not np.isscalar(tip):
+            tip = np.interp(s, *zip(*tip))
+        thick += (tip - thick) * smoothstep(size_of["tip_from"], 1.0, t)
         dip, dark, edge = relief(s, t)
         if inner:
             down = thick - 0.5 * thick * edge
             shade = np.full(s.shape, 0.80)
         else:
             down = dip + 0.5 * thick * edge - mix(lift, s, t) * smoothstep(0.02, 0.25, t) * (1.0 - edge)
-            shade = mix(tone, s, t) * (1.0 - SHEET_DARK[0] * dark)
+            shade = mix(tone, s, t) * (1.0 - size_of["dark"][0] * dark)
         return p - out * down[..., None], shade
     outer, shade_o = layer(out_end, False)
     inner, shade_i = layer(in_end, True)
@@ -1191,17 +1269,25 @@ def sheet_hair(head, sheet, grooves, rng):
     fall /= np.maximum(np.linalg.norm(fall, axis=1, keepdims=True), 1e-9)
     mid, half = 0.5 * (outer[-1] + inner[-1]), 0.5 * (outer[-1] - inner[-1])
     size = np.linalg.norm(half, axis=1, keepdims=True)
-    angles = np.linspace(0.0, math.pi, SHEET_HEM + 2)[1:-1]
+    angles = np.linspace(0.0, math.pi, size_of["hem"] + 2)[1:-1]
     hem = np.array([mid + half * math.cos(a) + fall * size * 0.9 * math.sin(a) for a in angles])
     f = (0.5 - 0.5 * np.cos(angles))[:, None]
     rows = np.concatenate([outer, hem, inner[::-1]])
     shade = np.concatenate([shade_o, shade_o[-1] * (1.0 - f) + shade_i[-1] * f, shade_i[::-1]])
     n_r, n_c = rows.shape[:2]
     idx = np.arange(n_r * n_c).reshape(n_r, n_c)
-    # an den beiden Kanten liegen außen und innen aufeinander: dieselbe Ecke
-    for c in (0, n_c - 1):
-        idx[SHEET_ROWS + 1:SHEET_ROWS + 1 + SHEET_HEM, c] = idx[SHEET_ROWS, c]
-        idx[SHEET_ROWS + 1 + SHEET_HEM:, c] = idx[:SHEET_ROWS + 1, c][::-1]
+    n_row = size_of["rows"] + 1
+    if closed:
+        idx[:, -1] = idx[:, 0]      # einmal herum: die letzte Spalte ist wieder die erste
+        if np.ptp(outer[0], axis=0).max() < 0.02:
+            for r in (0, n_r - 1):  # … und am Wirbel treffen sich alle in einer Ecke
+                rows[r] = rows[r].mean(axis=0)
+                idx[r] = idx[r, 0]
+    else:
+        # an den beiden Kanten liegen außen und innen aufeinander: dieselbe Ecke
+        for c in (0, n_c - 1):
+            idx[n_row:n_row + size_of["hem"], c] = idx[n_row - 1, c]
+            idx[n_row + size_of["hem"]:, c] = idx[:n_row, c][::-1]
     V = rows.reshape(-1, 3)
     a, b = idx[:, :-1], np.roll(idx, -1, axis=0)[:, :-1]
     d, c = idx[:, 1:], np.roll(idx, -1, axis=0)[:, 1:]
@@ -2267,95 +2353,14 @@ def pigtails(ctx, cap):
     return finish(ctx, V, F, shade, color, on_chest=False, info=info, chains=chains)
 
 
-# ---------------------------------------------------------------------------------------------
-# Kurzhaar (hair_short, Männer, seit Schritt 4d-4 aus Strähnen)
-# ---------------------------------------------------------------------------------------------
-
-SHORT_WHORL = (166.0, 56.0)   # Wirbel am Hinterkopf, etwas neben der Mitte (Richtung wie scalp_dir)
-SHORT_SWEEP = -1              # das Haar vorn fällt schräg zu dieser Seite (-1 = rechte Seite der Figur)
-# Kante rundum (Winkel, Höhe in Grad), an der die Spitzen enden: Schläfe, Kotelette vor dem Ohr, über dem Ohr, dahinter,
-# Nacken
-SHORT_EDGE = ((44.0, 14.0), (50.0, 4.0), (58.0, -8.0), (68.0, -17.0), (78.0, -21.0), (87.0, -11.0), (98.0, -12.0),
-              (106.0, -30.0), (116.0, -44.0), (135.0, -52.0), (160.0, -56.0), (180.0, -57.0))
-# Kante des Deckhaars: wo seine Spitzen enden (Winkel zur Schwung-Seite hin positiv, Höhe in Grad)
-SHORT_TOP = ((-180.0, -28.0), (-120.0, -14.0), (-95.0, 4.0), (-62.0, 6.0), (-45.0, 18.0), (-15.0, 18.0), (10.0, 14.0),
-             (35.0, 8.0), (52.0, 2.0), (64.0, 1.0), (95.0, 4.0), (120.0, -14.0), (180.0, -28.0))
-SHORT_TOP_N = 25              # Strähnen rund um den Wirbel
-SHORT_UNDER_N = 11            # dazu vorn und an den Seiten eine Lage darunter, die etwas weiter vorschaut
-SHORT_BEND = 26.0             # so weit (Grad um den Wirbel) schwingt das Haar vorn zur Seite
-SHORT_SEED = 41
-
-
-def short(ctx, cap):
-    """Kurzhaar der Männer (Vorlagen: Männer-Outfits – volles, lockeres Deckhaar, kurze Seiten): alles wächst aus dem Wirbel
-    am Hinterkopf. Drei Lagen wie Dachziegel: unten kurz und anliegend (Koteletten, um die Ohren, Nacken), darüber eine
-    zweite, oben das längere Deckhaar – gleichmäßig rund um den Wirbel verteilt; vorn schwingen alle gemeinsam zur Seite und
-    fallen mit Volumen schräg in die Stirn, verschieden lang. cap = Haube aus cap_field."""
-    b = ctx["body"]
-    head = Head(b, ctx["bodies"]["fat"])
-    rng = np.random.default_rng(SHORT_SEED)
-    strands = []
-    dW = scalp_dir(*SHORT_WHORL)
-    q = SHORT_SWEEP
-
-    def lay(dirs, lifts, width, thick, tip, tip_width, root_width=0.6, root=0.12, whorl=False):
-        path, out = path_from_keys(head, [(toward(d), lift) for d, lift in zip(dirs, lifts)])
-        v = rng.uniform(0.86, 1.14)
-        fan = fan_width(head, path, dW, 0.30) if whorl else 1.0      # am Wirbel schmal, dann breiter
-        strands.append(Strand(path, width * K * v * fan, thick * K * rng.uniform(0.9, 1.08), out, root=root, tip=tip,
-                              tip_width=tip_width * rng.uniform(0.85, 1.15) if v > 0.95 else 1,
-                              root_width=root_width, shade=rng.uniform(0.88, 1.0), round_tip=True))
-
-    at, _ = polar(dW)
-
-    def from_whorl(az, start, longer, lift_k, width):
-        # Strähne im Winkel az um den Wirbel bis zur Kante des Deckhaars (longer Grad weiter); vorn zur Seite geschwungen
-        front = float(smoothstep(110.0, 45.0, abs(az)))
-        swing = q * SHORT_BEND * float(smoothstep(155.0, 25.0, abs(az)))     # nach hinten allmählich weniger (keine Lücke)
-
-        def along(dist):
-            return at(az + swing * float(smoothstep(35.0, 115.0, dist)), dist)
-
-        end = start + 20.0
-        stop = rng.uniform(-4.0, 4.0) - longer
-        while end < 150.0:
-            d = along(end)
-            th = math.degrees(math.atan2(d[0], -d[1])) * q
-            if math.degrees(math.asin(d[2])) < np.interp(th, [x[0] for x in SHORT_TOP], [x[1] for x in SHORT_TOP]) + stop:
-                break
-            end += 1.0
-        vol = 0.036 + 0.014 * front
-        f = np.array((0.0, 0.15, 0.38, 0.62, 0.84, 1.0))
-        lifts = np.array((0.011, 0.75 * vol, vol, vol, 0.70 * vol, 0.018)) * np.array((1.0, *(lift_k,) * 4, 1.0))
-        lay([along(start + (end - start) * x) for x in f], lifts, width, 0.048, tip=0.36, tip_width=0.12, whorl=True,
-            root_width=0.8)
-
-    for s in (1, -1):
-        # untere Lage: kurz, anliegend (Schläfe, Kotelette, um das Ohr, Nacken)
-        for th in np.concatenate([spread(rng, 49.0, 100.0, 8, 0.2), spread(rng, 107.0, 176.0, 9, 0.2)]):
-            el = hairline(SHORT_EDGE, th) + rng.uniform(-1.0, 2.0)
-            d1 = scalp_dir(s * th, el)
-            # an den Seiten schräg wie das Deckhaar darüber (nach vorn bzw. auf der Schwung-Seite nach hinten): kein Gitter
-            d0 = scalp_dir(s * (th - s * q * 13.0 * float(smoothstep(112.0, 92.0, th))), el + 40.0)
-            lay((d0, slerp(d0, d1, 0.5), d1), (0.008, 0.018, 0.010), 0.074, 0.032, tip=0.50, tip_width=0.10)
-    # Lage unter dem Deckhaar vorn und an den Seiten, dann das Deckhaar rundum (abwechselnd höher wie Dachziegel)
-    for az in spread(rng, -112.0, 112.0, SHORT_UNDER_N, 0.25):
-        from_whorl(az, 40.0, 4.0, 0.72, 0.108)
-    for i in range(SHORT_TOP_N):
-        az = (i + rng.uniform(-0.25, 0.25)) * 360.0 / SHORT_TOP_N - 180.0
-        from_whorl(az, 3.0, 0.0, 1.0 + 0.14 * (i % 2), 0.124)
-    v_cap, f_cap = cap
-    V, F, shade, color, info = assemble(strands, [(v_cap, f_cap, None, 0.85)], lean=True)
-    return finish(ctx, V, F, shade, color, info=info)
-
-
-def finish(ctx, V, F, shade, color, ties=(), on_chest=True, info=None, chains=None):
+def finish(ctx, V, F, shade, color, ties=(), on_chest=True, info=None, chains=None, lanes=None):
     """Strähnen zu einer Oberfläche verschmelzen (chibi_hair_merge, mit info aus assemble), Verschattung
     (Strahlen gegen Frisur und Körper), Gewichte und die Angaben für build_chibi.piece_object.
     Gewichte ohne chains: oben Kopf, unten die Brust (lange Haare liegen auf; mit on_chest=False hängt alles am Kopf).
     Mit chains (Ketten aus Feder-Knochen, siehe chibi_hair_rig – seit dem 11.12.2026 für lange Haare, Zöpfe und
     Pferdeschwänze): oben Kopf, die frei hängenden Strähnen an ihrer Kette; dazu die neuen Knochen ("rig") und alle Namen
-    ("names")."""
+    ("names"). lanes = (Nummer der Strähne je Ecke, Strähnen mit chain, Zahl der festen Teile) für fertige Haarflächen, die nicht
+    mehr verschmolzen werden."""
     b = ctx["body"]
     names = ctx["names"]
     part = None
@@ -2368,10 +2373,12 @@ def finish(ctx, V, F, shade, color, ties=(), on_chest=True, info=None, chains=No
     ao = bvh_ao(V, F, n, extra=[body])
     out = {"P": {"Basis": V}, "faces": F, "ao": np.clip(shade * (0.62 + 0.38 * ao), 0.45, 1.0), "height": V[:, 2],
            "color": color}
-    if chains and part is not None:
+    if lanes is None and info is not None:
+        lanes = (part, info["strands"], info["solids"])
+    if chains and lanes is not None:
+        import chibi_hair_merge as M
         import chibi_hair_rig as RG
-        W, all_names, bones, extras = RG.rig(ctx, V, F, part, info["strands"], info["solids"], chains, names, M.blur,
-                                             on_chest=on_chest)
+        W, all_names, bones, extras = RG.rig(ctx, V, F, *lanes, chains, names, M.blur, on_chest=on_chest)
         out.update(W=W, names=all_names, rig={"bones": bones, "extras": extras})
         return out
     W = np.zeros((len(V), len(names)))

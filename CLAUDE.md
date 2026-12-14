@@ -168,7 +168,7 @@ screenshots/         Testbilder (nicht in Git)
   `build_storybook_bags.py`, Autos `build_vehicles.py`, Fahrräder `build_storybook_vehicles.py`, Tiere `build_animals.py`,
   Figuren `build_chibi.py` (Ohren `chibi_ear.py`; Kleidung und Frisuren `build_chibi_clothes.py`, Stücke mit Details
   `chibi_garments.py`, Frisuren aus Strähnen mit Ursprung am Scheitel/Haaransatz `chibi_hair.py`, zu einer Oberfläche verschmolzen
-  `chibi_hair_merge.py` – der Bob ist gleich eine einzige Fläche mit Rillen, `sheet_hair` –, Feder-Knochen und Kollision für die Haar-Physik `chibi_hair_rig.py` (in Godot `ChibiHairPhysics`),
+  `chibi_hair_merge.py` – Bob, Kurzhaar und die acht Frisuren in `chibi_hair_styles.py` sind gleich Flächen mit Rillen, `sheet_hair` –, Feder-Knochen und Kollision für die Haar-Physik `chibi_hair_rig.py` (in Godot `ChibiHairPhysics`),
   Beiwerk wie Brille, Bart, Hüte, Maßband `chibi_accessories.py`, Datenblätter `data/clothes/`, Hauptfiguren mit festem Aussehen `data/characters/`, Muster-Koordinaten der Stücke
   `chibi_pattern_uv.py`, Muster-Vorlagen `data/patterns/`),
   Hauptmenü-Garten `build_title_garden.py`, Hauptmenü-Buch `build_title_book.py`, Möbel `tools/build_furniture.sh [ids]`,

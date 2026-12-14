@@ -9,5 +9,5 @@ display_name = "Bäckermütze"
 slot = 4
 model_path = "res://assets/models/characters/chibi/clothes/hat_baker.glb"
 keep_detail = false
-only_with = Array[StringName]([&"hair_short", &"hair_bob"])
+only_with = Array[StringName]([&"hair_short", &"hair_side_part", &"hair_medium", &"hair_bob", &"hair_pixie"])
 only_main_characters = true

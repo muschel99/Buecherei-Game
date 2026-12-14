@@ -33,6 +33,7 @@ import chibi_accessories as X  # noqa: E402
 import character_lib as C  # noqa: E402
 import chibi_garments as G  # noqa: E402
 import chibi_hair as H  # noqa: E402
+import chibi_hair_styles as HS  # noqa: E402
 import chibi_outfit as O  # noqa: E402
 
 OUT_DIR = os.path.join(B.OUT_DIR, "clothes")
@@ -59,8 +60,8 @@ GARMENTS = {
     "blazer": (False, G.blazer),
 }
 # Frisuren, die unter Hüte und Mützen passen (mit Formregler „hat“, chibi_hair.under_hat; die Hüte richten sich nach ihnen;
-# Schleifen, Dutt und Knoten oben am Kopf passen nicht darunter)
-HAT_HAIRS = ("hair_bob", "hair_short", "hair_braids", "hair_long_wavy")
+# Schleifen, Dutt, Knoten und Pferdeschwanz oben am Kopf, Tolle und Locken passen nicht darunter)
+HAT_HAIRS = ("hair_bob", "hair_short", "hair_braids", "hair_long_wavy", "hair_side_part", "hair_medium", "hair_pixie", "hair_long_straight")
 
 
 def strand_hair(octx, arm, pid, build, grid=0.0085, **cap_shape):
@@ -93,12 +94,20 @@ STRAND_HAIRS = {
         "hair_messy_bun": (H.messy_bun, dict(front=0.335, half_w=0.165, side=0.200, back=0.050)),
         "hair_braids": (H.braids, dict(front=0.330, half_w=0.165, side=0.175, back=0.110)),
         "hair_bun": (H.low_bun, dict(front=0.300, half_w=0.165, side=0.170, back=0.050, grid=0.016)),
+        "hair_pixie": (HS.pixie, {}),
+        "hair_long_straight": (HS.long_straight, {}),
+        "hair_ponytail": (HS.ponytail, {}),
+        "hair_curly": (HS.curly, dict(front=0.325, half_w=0.165, side=0.130, back=0.050, lift=0.020)),
         "hair_pigtails": (H.pigtails, dict(front=0.322, half_w=0.165, side=0.215, back=0.040, grid=0.016)),
     },
     "male": {
         "hair_bun": (H.man_bun, dict(front=0.300, half_w=0.165, side=0.170, back=0.050, corner=0.090, lift=0.005,
                                      grid=0.010)),
-        "hair_short": (H.short, dict(front=0.320, half_w=0.165, side=0.170, back=0.060, grid=0.016)),
+        "hair_short": (HS.short, {}),
+        "hair_side_part": (HS.side_part, {}),
+        "hair_quiff": (HS.quiff, {}),
+        "hair_medium": (HS.medium, {}),
+        "hair_curls": (HS.curls, {}),
     },
 }
 

@@ -2379,6 +2379,14 @@ Plan und Texte: `.scratch/story-und-freischaltungen/plan.md`, Geschichte kurz er
 - [x] Neue Wäsche auf den Leinen: zwölf genähte Stücke mit echten Falten, an der unteren Leine der Schlaufe
 - [x] Zwei Katzen sitzen nicht mehr ineinander vor der Tür, und auch zwei Passanten nie mehr auf demselben Platz einer Bank
 
+**Neue Frisuren (Wunsch der Entwicklerin vom 14.12.2026)**
+- [x] Kurzhaar der Männer ganz neu, geordnet wie der Bob (vorher wirkten die Strähnen wie Schuppen)
+- [x] Vier neue Frisuren für Frauen: Pixie mit schrägem Pony · lang und glatt mit Pony · hoher Pferdeschwanz (schwingt) · Lockenkopf
+- [x] Vier neue Frisuren für Männer: Seitenscheitel · Tolle · mittellang, hinter die Ohren gestrichen · kurze Locken
+- [x] Passanten und Besucher tragen sie je nach Kleidungsstil; Hüte passen auch über Pixie, lang und glatt, Seitenscheitel und
+  mittellang
+- [x] Über dem Ohr der Männer ist kein Fleck in der Farbe des Pullovers mehr
+
 ## Etappe 9 – Café
 - Café-Module an der Theke anbauen (die Theke ist seit Etappe 4a dafür vorbereitet)
 

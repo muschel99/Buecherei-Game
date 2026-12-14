@@ -72,7 +72,8 @@ void fragment() {
 	// den Stoff. Die Deckkraft sagt, bis zu welchem d die Farbe auf den Arm hinaus reicht: kurze Ärmel kurz hinter die Schulter,
 	// lange bis hinter den Ellbogen (ChibiCharacter.SLEEVE_SHORT, SLEEVE_LONG). Zum Hals hin nur bis zum Ausschnitt (TOP_EDGE), auf
 	// Schulter und Arm rundum (ihre Oberseite liegt in der Ruhelage höher – dort blitzte bei kräftigen Figuren sonst Haut hervor).
-	if (!lower && abs(upper_cloth_color.a - 1.0) > 0.001 && (height < TOP_EDGE || d > SHOULDER) && d < upper_cloth_color.a) {
+	// Nie auf dem Kopf (height ab 0 = über dem Kinn): dort steigt d auch an – über den Ohren war ein Fleck in der Farbe des Pullovers.
+	if (!lower && height < 0.0 && abs(upper_cloth_color.a - 1.0) > 0.001 && (height < TOP_EDGE || d > SHOULDER) && d < upper_cloth_color.a) {
 		fabric = upper_cloth_color.rgb;
 		cloth = 1.0;
 		hem = 0.0;

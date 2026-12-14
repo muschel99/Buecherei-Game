@@ -836,7 +836,8 @@ def tape_measure(ctx):
 PIECES = {"glasses_round": ("", glasses_round), "beard_sailor": ("male", beard_sailor), "moustache_curl": ("male", moustache_curl),
           "scarf": ("", scarf), "tape_measure": ("", tape_measure)}
 # Mützen und Hüte: id → (Bau-Funktion, Frisuren darunter) – dieselbe Liste wie only_with im Datenblatt
-ALL_HAIRS = ("hair_short", "hair_bob", "hair_long_wavy", "hair_braids")
-HATS = {"hat_captain": (hat_captain, ("hair_short",)), "hat_flat": (hat_flat, ("hair_short", "hair_bob")),
-        "hat_baker": (hat_baker, ("hair_short", "hair_bob")), "hat_beret": (hat_beret, ALL_HAIRS), "hat_knit": (hat_knit, ALL_HAIRS),
+SHORT_HAIRS = ("hair_short", "hair_side_part", "hair_medium", "hair_bob", "hair_pixie")
+ALL_HAIRS = SHORT_HAIRS + ("hair_long_wavy", "hair_braids", "hair_long_straight")
+HATS = {"hat_captain": (hat_captain, ("hair_short", "hair_side_part")), "hat_flat": (hat_flat, SHORT_HAIRS),
+        "hat_baker": (hat_baker, SHORT_HAIRS), "hat_beret": (hat_beret, ALL_HAIRS), "hat_knit": (hat_knit, ALL_HAIRS),
         "hat_felt": (hat_felt, ALL_HAIRS), "hat_bucket": (hat_bucket, ALL_HAIRS)}

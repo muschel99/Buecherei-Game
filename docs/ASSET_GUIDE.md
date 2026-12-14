@@ -1096,7 +1096,10 @@ Gesicht: `chibi_face.py`).
   Strähnen), alle nur Frauen. Seit Schritt 4e (Design-Runde) `cardigan` (Strickjacke: offen, V-Ausschnitt, Holzknöpfe,
   Taschen mit gesticktem Blümchen; Platz „Jacke“ über dem Oberteil, dessen Ärmel sie ausblendet – **Hides Top Sleeves**; nicht
   über Pullover, Puffärmel-Bluse und Latzhose – **Not With**). Seit der ersten Testrunde der Geschichte `blazer` (Frau Lindemann)
-  und die Hüte `hat_beret`, `hat_knit`, `hat_felt`, `hat_bucket`. Augenbrauen über **Brow Color** passend zum Haar.
+  und die Hüte `hat_beret`, `hat_knit`, `hat_felt`, `hat_bucket`. Seit dem 14.12.2026 acht weitere Frisuren – Frauen: `hair_pixie` (kurz, mit
+  schrägem Pony), `hair_long_straight` (lang und glatt mit Pony), `hair_ponytail` (hoher Pferdeschwanz, schwingt), `hair_curly`
+  (Lockenkopf); Männer: `hair_side_part` (Seitenscheitel), `hair_quiff` (Tolle), `hair_medium` (mittellang, hinter die Ohren),
+  `hair_curls` (kurze Locken). Augenbrauen über **Brow Color** passend zum Haar.
   Die Farbe aus dem Outfit gilt für den Stoff; Knöpfe, Bänder, Socken und Schnürsenkel haben eine
   feste Farbe (in der .glb als Farbe je Ecke: Deckkraft 0 = feste Farbe, 0,25 = Metall). Stiefel
   können im Datenblatt eine eigene Sohlenfarbe und -höhe haben. Im Code: `wear(id, farbe)`, `take_off(platz)`, `worn(platz)`; die alten Abkürzungen
@@ -1154,8 +1157,7 @@ Gesicht: `chibi_face.py`).
   geschlossenen Strähnen – `rope_ring(closed=True)`, so sieht man kein Ende; eine lose Strähne vor jedem Ohr) und bei
   Männern (`man_bun`: alles zurückgekämmt zum kleinen Dutt mit dunklem Gummi, der Haaransatz folgt genau der Haube –
   `cap_edge`), `hair_pigtails` (`pigtails`: Mittelscheitel bis in den Nacken, Haargummi und Schleife in festem Ocker,
-  Vorhang-Strähnen an der Stirn) und `hair_short` (`short`: alle Strähnen wachsen aus einem Wirbel am Hinterkopf, vorn
-  schräg in die Stirn gestrichen, Seiten und Nacken kürzer). Gemeinsame Bausteine: `into_knot` (Strähnen laufen auf eigenen
+  Vorhang-Strähnen an der Stirn). Gemeinsame Bausteine: `into_knot` (Strähnen laufen auf eigenen
   Bahnen in einen Knoten, keine kreuzt), `scrunchie` (Haargummi), `bow` (Schleife). Spitzen enden rund (`round_tip`), gerade
   Stücke bekommen nur so viele Querschnitte wie nötig (`lean`: halb so viele Dreiecke bei gleicher Form). Was frei schwingt
   (Zöpfchen, lose Strähnen), hängt ganz am Kopf (`finish(on_chest=False)`), sonst zieht es sich beim Kopfdrehen lang.
@@ -1166,7 +1168,16 @@ Gesicht: `chibi_face.py`).
   Keine Strähne kann über eine andere laufen, und die Linien des Netzes laufen genau in den Rillen. Eine Haube darunter gibt
   es beim Bob nicht, am Scheitel greifen beide Seiten ineinander. Wo die Rillen liegen:
   `BOB_GROOVES` (Stärke 1 = zwischen zwei Strähnen, kleiner = feine Linie darin; dazu, ab wo und bis wo sie zu sehen ist).
-  Tiefe, Rundung und Dicke: Werte mit `SHEET_…`. Ein Bob ist so in Sekunden gebaut statt in Minuten.
+  Tiefe, Rundung und Dicke: Werte in `SHEET`. Ein Bob ist so in Sekunden gebaut statt in Minuten.
+  **Frisuren aus Flächen (seit dem 14.12.2026, `tools/blender/chibi_hair_styles.py`):** Genauso sind `hair_short` (neu) und die acht
+  weiteren gebaut. Kurze Frisuren haben zwei Lagen: `short_base` (kurz und anliegend, rundum vom Wirbel bis in den Nacken,
+  `closed=True`) und darüber das Deckhaar. Wo die Spitzen enden, steht in den Listen oben an jeder Frisur (`SHORT_TOP`, `PIXIE_EDGE` …:
+  Winkel um den Kopf – 0 vorn, 90 links, 180 hinten –, Höhe in Grad, dann wie weit das Haar vom Kopf absteht). Spitzen
+  zulaufend: `point`; Haar oder Lücke zwischen den Spitzen: `web`. Langes Haar: `trail` führt eine Linie über den Kopf und lässt
+  sie dann frei hängen (Höhe in Metern über dem Kinn), `over_body` legt sie über die Schultern. `put_on` setzt die Lagen zusammen,
+  wirft weg, was ganz unter einer anderen liegt (`uncovered`), und hängt die Feder-Knochen an. Locken (`ribbon`) sind breite Haarbänder,
+  um eine Mittellinie gewickelt und dann verschmolzen (`melt`); links und rechts drehen sie sich gegenläufig – wild gemischt
+  sehen sie geflochten aus.
   **Eine Oberfläche statt vieler Strähnen (seit dem 11.12.2026, Wunsch der Entwicklerin: „man schaut durch die Strähnen
   durch“):** `tools/blender/chibi_hair_merge.py` verschmilzt am Ende (`finish(info=…)`, `info` aus `assemble`) alle Strähnen,
   Zöpfe und die Haube zu einem geschlossenen Körper (Raster-Vereinigung, Rasterweite `VOXEL`), wirft weg, was tief im Kopf
@@ -1611,8 +1622,8 @@ Zum Austauschen: eigenes Bild (.png oder .svg, ca. 64 × 64 Pixel) in den Ordner
   `HAT_LINE` = Höhe des Hutrands, `HAT_HAIR` = wie dick das Haar unter dem Hut bleibt (größer = der Hut wird von selbst weiter),
   `HAT_FADE` = wie weit unter dem Rand das Haar wieder seine volle Fülle hat. Danach Frisuren **und** Hüte neu bauen, denn jeder
   Hut wird um das Haar herum angepasst. Das
-  können Bob, Kurzhaar, lang gewellt und geflochtene Zöpfe (Liste `HAT_HAIRS` in `build_chibi_clothes.py`). Über Dutt,
-  Zöpfchen, halboffen und Messy Bun passt kein Hut – dafür sorgt **Only With** im Datenblatt des Huts. Welche Passanten Hüte
+  können Bob, Pixie, Kurzhaar, Seitenscheitel, mittellang, lang gewellt, lang und glatt und geflochtene Zöpfe (Liste `HAT_HAIRS` in
+  `build_chibi_clothes.py`). Über Dutt, Zöpfchen, halboffen, Messy Bun, Pferdeschwanz, Tolle und Locken passt kein Hut – dafür sorgt **Only With** im Datenblatt des Huts. Welche Passanten Hüte
   tragen: Looks in `data/looks/`.
 - **Haarbänder und Schleifen:** Sie sind in jeder Frisur eine eigene Fläche (Material „hair_band“), damit sie auch aus der Ferne
   heil bleiben. Am Band wird das Haar zusammengezogen (`chibi_hair_merge.cinch`); Schleifen liegen auf dem fertigen Haar

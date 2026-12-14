@@ -9,4 +9,4 @@ display_name = "Filzhut"
 slot = 4
 model_path = "res://assets/models/characters/chibi/clothes/hat_felt.glb"
 keep_detail = false
-only_with = Array[StringName]([&"hair_short", &"hair_bob", &"hair_long_wavy", &"hair_braids"])
+only_with = Array[StringName]([&"hair_short", &"hair_side_part", &"hair_medium", &"hair_bob", &"hair_pixie", &"hair_long_wavy", &"hair_braids", &"hair_long_straight"])
