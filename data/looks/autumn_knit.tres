@@ -10,7 +10,8 @@ weight_female = 1.00
 weight_male = 1.00
 season_weights = Dictionary[String, float]({
 "autumn": 1.80,
-"summer": 0.25
+"summer": 0.25,
+"winter": 1.80
 })
 hair = Dictionary[StringName, float]({
 &"hair_bob": 2.0,

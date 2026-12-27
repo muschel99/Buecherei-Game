@@ -1339,7 +1339,24 @@ ruhig.
 - **Wer sich anpasst:** Passanten spannen Schirme auf, gehen schneller, flüchten öfter in Läden und das Pub und setzen sich nicht
   auf nasse Bänke; Vögel bleiben vom nassen Boden weg, Katzen wollen lieber in die Bücherei; Gespräche passen zum Wetter.
 - **Wo man es liest:** Symbol neben der Uhr, „Heute: …“ auf dem Morgenzettel, Thema „Wetter“ im Tipps-Büchlein.
-- **Später:** Schnee im Winter, Gewitter, tropfende Regenrinnen, Regenrauschen (sobald es eine Aufnahme gibt).
+- **Später:** Gewitter, tropfende Regenrinnen, Regenrauschen (sobald es eine Aufnahme gibt). Schnee: siehe „Winter“.
+
+## Winter (Wunsch der Entwicklerin vom 22.12.2026, Plan `.scratch/winter/spec.md`)
+- **Jahreszeit „Winter“** in den Einstellungen (Spiel → Jahreszeit: Sommer, Herbst, Winter). Umschalten blendet weich über.
+- **Dicke Schneedecke wie im Wintermärchen:** Schnee auf Dächern, Fensterbänken, Mauern, Markisen, Bänken, Laternen, im Garten und
+  auf dem Rasen – nur wo er in echt hinfällt: nie drinnen, unter Dächern, Markisen, Bänken oder in der Telefonzelle; unter Kanten
+  weht er ein Stück hinein. Auf den Gehwegen ist er in der Mitte festgetreten, auf der Straße fahren die Autos graue Matschspuren,
+  vor der Ladentür und in den Gassen sind Trampelpfade. In der Sonne glitzert er. Kreidebilder liegen unter dem Schnee.
+- **Pflanzen:** Laubbäume und Sträucher sind kahl (Schnee auf den Ästen), Blumen ruhen. Grün bleiben Hecken, Buchs, Efeu, Lorbeer,
+  Olive, Zitrus, Rosmarin und Lavendel (mit Schnee obendrauf); Heide und Winter-Stiefmütterchen blühen weiter, ebenso die
+  Blumen-Eimer vor dem Blumenladen. Zimmerpflanzen in Laden, Glasanbau und Holzhäuschen bleiben, wie sie sind.
+- **Licht:** Die Sonne steht tiefer, das Licht ist kühler und klarer, der Schnee hellt die Schatten auf; die Laternen gehen
+  anderthalb Stunden früher an. Aus fast allen Schornsteinen steigt Rauch.
+- **Leben:** Passanten tragen öfter Strick und Wolle (Dark Academia, Herbst und Strick) und Stiefel, keine Sommerkleider und
+  Sonnenhüte; keine Libellen, keine Seerosen-Blüten.
+- **Folgt (je ein eigener Schritt):** Schneefall und Winterwetter (Flocken, Frost, gefrorene Pfützen und Bach, Schneeflocke neben
+  der Uhr) · Winterkleidung (Mäntel, Ohrenwärmer, Lammfellstiefel) · Winterleben (Atemwölkchen, Eiszapfen, Schneemänner, Schnee
+  schippen, Rotkehlchen) · Weihnachtsschmuck (Kränze, Lichter, Tannenbaum auf dem Platz, Deko für die Bücherei).
 
 ## Design-Runde: schöner und lebendiger (Auftrag vom 10.12.2026)
 22 größere Verbesserungen, vor allem am Aussehen (Plan: `.scratch/design-runde/plan.md`, Überblick in docs/ROADMAP.md).

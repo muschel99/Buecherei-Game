@@ -58,9 +58,9 @@
 | 10b | Fahrzeuge neu modellieren (vorgemerkt)   | offen         |
 | 11  | Atmosphäre (Tageszeit-Licht; Musik und Geräusche seit 6e) | offen |
 | 11b | Geräuschkulisse für die Straße – in 6e erledigt | fertig |
-| 11c | Wetter (Regen, Wind, Wolken, Schnee – passend zu Jahreszeit und Tageszeit) | in Arbeit (Regen, Wolken, Wind, Nebel, Regenbogen fertig; Schnee offen) |
+| 11c | Wetter (Regen, Wind, Wolken, Schnee – passend zu Jahreszeit und Tageszeit) | in Arbeit (Regen, Wolken, Wind, Nebel, Regenbogen fertig; liegender Schnee im Winter fertig, Schneefall offen) |
 | 12  | Story „Das Buch der Torgasse“ und Spiegel | fertig       |
-| 13  | Gasse, Fassade und Jahreszeiten          | offen         |
+| 13  | Gasse, Fassade und Jahreszeiten          | in Arbeit (Winter, Schritt 1 von 5 fertig) |
 | 14  | Feinschliff                              | offen         |
 
 (Seit Etappe 6 sind die späteren Etappen eine Nummer weitergerückt: Wirtschaft ist jetzt 7, Café 9,
@@ -2251,7 +2251,8 @@ berührt. Plan und Haken: `.scratch/wetter-und-mehr/plan.md`.
 - [x] 19 Tipps-Büchlein: Thema „Wetter“
 - [x] 20 Vögel besuchen die selbst aufgestellte Vogeltränke und das Vogelhäuschen vor der Bücherei
 - Musik bei Regen aus `music/rain`, sobald dort Stücke liegen; Regenrauschen kommt mit einer Aufnahme (Wunschliste ASSET_GUIDE)
-- [ ] Später: Schnee (Winter), Gewitter, Regenrinnen tropfen, Häuser als Spiegelbild in den Pfützen
+- [x] Liegender Schnee im Winter: erledigt am 22.12.2026 (siehe „Winter in der Torgasse“)
+- [ ] Später: Schneefall, Gewitter, Regenrinnen tropfen, Häuser als Spiegelbild in den Pfützen
 
 ## Design-Runde: 22 Verbesserungen (Auftrag der Entwicklerin vom 10.12.2026)
 „Ich möchte, dass du nochmal 20 größere Verbesserungen machst, gerne mehr zum Design des Spieles.“ Dazu zwei eigene Wünsche:
@@ -2387,6 +2388,23 @@ Plan und Texte: `.scratch/story-und-freischaltungen/plan.md`, Geschichte kurz er
   mittellang
 - [x] Über dem Ohr der Männer ist kein Fleck in der Farbe des Pullovers mehr
 
+## Winter in der Torgasse (Wunsch der Entwicklerin vom 22.12.2026, `.scratch/winter/spec.md`)
+Ihre Wahl: dicke Schneedecke wie im Wintermärchen, Laubbäume kahl mit Schnee auf den Ästen, Weihnachtsschmuck als eigener Schritt.
+Nach jedem Schritt testet sie.
+
+- [x] **Schritt 1 – Jahreszeit „Winter“ und liegender Schnee** (22.12.2026)
+  - Einstellung Jahreszeit: Sommer, Herbst, **Winter**
+  - Schnee auf Dächern, Fensterbänken, Mauern, Markisen, Bänken, Laternen, im Garten und auf dem Rasen – nie drinnen, unter
+    Dächern oder Markisen (Schnee-Karte von oben); Gehwege in der Mitte festgetreten, graue Fahrspuren auf der Straße,
+    Trampelpfade vor der Ladentür und in den Gassen, Glitzern in der Sonne
+  - Laubbäume kahl, Blumen ruhen; Hecken, Buchs, Efeu, Lorbeer & Co. bleiben grün, Heide und Winter-Stiefmütterchen blühen
+  - Winterlicht (tiefere Sonne, kühler, Laternen früher an), mehr Kaminrauch, Passanten in Strick und Stiefeln,
+    Kreidebilder unter dem Schnee, keine Libellen und Seerosen-Blüten
+- [ ] Schritt 2 – Schneefall und Winterwetter (Flocken, Frost, Nebel, gefrorene Pfützen und Bach, Symbol, Morgenzettel, Gespräche)
+- [ ] Schritt 3 – Winterkleidung (Wollmantel, Caban, Teddymantel, Ohrenwärmer, Lammfellstiefel, Look „Winter“)
+- [ ] Schritt 4 – Winterleben (Atemwölkchen, Eiszapfen, Schneemänner, Schnee schippen, Rotkehlchen, Katzen am Kamin)
+- [ ] Schritt 5 – Weihnachtsschmuck (Kränze, Lichter in den Fenstern, Tannenbaum auf dem Platz, Deko für die Bücherei)
+
 ## Etappe 9 – Café
 - Café-Module an der Theke anbauen (die Theke ist seit Etappe 4a dafür vorbereitet)
 
@@ -2407,7 +2425,8 @@ Plan und Texte: `.scratch/story-und-freischaltungen/plan.md`, Geschichte kurz er
 
 ## Etappe 11c – Wetter (Wunsch der Entwicklerin seit Etappe 6h)
 - [x] Regen, Wolken, Wind und Nebel: erledigt am 09.12.2026 (siehe „Wetter und 20 Verbesserungen“) · [x] Regenbogen
-  (Design-Runde, 10.12.2026) · [ ] Schnee, Gewitter
+  (Design-Runde, 10.12.2026) · [x] liegender Schnee im Winter (22.12.2026, siehe „Winter in der Torgasse“) · [ ] Schneefall,
+  Gewitter
 - Regen (Pfützen, nasse Straße, Tropfen an Markisen, Schirme der Passanten), Wind (Bäume, Markisen, Blätter,
   Fahnen), Wolken (Himmel und Licht), Schnee (liegt auf Dächern, Fensterbänken und Gehwegen)
 - Passend zu Jahreszeit und Tageszeit (baut auf Etappe 7 – Tagesablauf – und 11 – Tageszeit-Licht – auf);

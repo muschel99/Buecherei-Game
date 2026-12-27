@@ -56,7 +56,7 @@ const DEFINITIONS: Array[Dictionary] = [
 		"type": "choice", "options": ["16", "20", "24", "30", "40"], "default": 2},
 	# Jahreszeit (seit der großen Überarbeitung, Autoload „Season“; neue Jahreszeiten hinten anhängen)
 	{"key": "gameplay/season", "section": "Spiel", "label": "Jahreszeit",
-		"type": "choice", "options": ["Sommer", "Herbst"], "default": 1},
+		"type": "choice", "options": ["Sommer", "Herbst", "Winter"], "default": 1},
 	# Wetter (seit dem Auftrag „20 Verbesserungen“, Autoload „Weather“): jeder Tag sein Wetter oder immer schön
 	{"key": "gameplay/weather", "section": "Spiel", "label": "Wetter",
 		"type": "choice", "options": ["Wechselnd", "Immer schön"], "default": 0},

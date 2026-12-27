@@ -1011,6 +1011,63 @@ var autumn_kick_volume_db: float = -14.0
 var autumn_decor_step: float = 4.0
 var autumn_decor_chance: float = 0.5
 
+## Winter (seit dem 22.12.2026, `.scratch/winter/`; Wünsche der Entwicklerin: dicke Schneedecke wie im Wintermärchen, Gehwege
+## festgetreten, Fahrspuren auf der Straße, Laubbäume kahl mit Schnee auf den Ästen, Immergrünes bleibt grün).
+## So viel Schnee liegt im Winter (0–1; 1 = dicke Decke). Später regelt das Wetter, wie viel gerade liegt.
+var snow_cover_winter: float = 1.0
+## Schnee-Höhenkarte (SnowMap): Eine Kamera schaut einmal senkrecht von oben auf alles Feste draußen (Boden, Häuser, Dächer,
+## Markisen …; ohne Pflanzen, Leute und Fahrzeuge) und merkt sich je Bildpunkt die Höhe der obersten Fläche. Schnee liegt nur
+## auf Flächen, die selbst ganz oben sind – nie drinnen, unter Dächern oder Markisen. Gebiet in der Welt (x, z, Breite, Tiefe
+## in m), Bildpunkte über die Breite (die Tiefe im selben Maßstab), Höhen von–bis (m). Außerhalb des Gebiets (Landschaft, ferner
+## Rasen) liegt Schnee auf allem, was nach oben zeigt.
+var snow_map_area: Rect2 = Rect2(-66.0, -46.0, 128.0, 96.0)
+var snow_map_pixels: int = 2048
+var snow_map_heights: Vector2 = Vector2(-6.0, 34.0)
+## Schräg fallender Schnee weht auch etwas unter Kanten (Traufe, Markise, Balkon) – so bekommen Fensterbänke unter dem Dach auch
+## welchen: x = kurze Reichweite (m), y = weite Reichweite (m, nur unter hohen Dächern), z = so weit weht er je Meter Höhe des
+## Dachs über der Stelle seitwärts (unter einer Bank kaum, unter einer hohen Traufe die ganze Reichweite), w = ab dieser Höhe des
+## Dachs über der Stelle gilt die weite Reichweite (m; darunter z. B. Telefonzelle, Markise: nur die kurze).
+var snow_reach: Vector4 = Vector4(0.25, 0.75, 0.45, 3.0)
+## Zahl der Prüfstellen je Bildpunkt beim Aufnehmen der Karte (kurze, weite Reichweite): mehr = genauer, aber langsamer
+var snow_reach_samples: Vector2i = Vector2i(16, 40)
+## Schnee in den Shadern: Farbe (leicht kühles Weiß), ab welcher Neigung er liegen bleibt (y der Flächen-Normalen, von–bis,
+## weich), Glitzern in der Sonne (0 = keins).
+var snow_color: Color = Color(0.88, 0.9, 0.94)
+var snow_slope: Vector2 = Vector2(0.3, 0.6)
+var snow_sparkle: float = 0.6
+## Spuren im Schnee (SnowMap, Bild „Trampelpfade“): Gehwege in der Mitte festgetreten (0–1: so viel), über die Straße an den
+## Stellen zum Überqueren, in den Gassen; Fahrspuren der Autos (halber Abstand der Räder in m, Breite einer Spur in m, Abstand
+## des Fahrwegs von der Straßenmitte in m – wie StreetVehicle.lane_offset). Bildpunkte über die Breite des Gebiets.
+var snow_trodden: float = 0.75
+var snow_track_half_gauge: float = 0.62
+var snow_track_width: float = 0.36
+var snow_track_lane: float = 1.25
+var snow_trail_pixels: int = 1024
+## Pflanzen im Winter (Greenery): Diese Arten und Pflanzen bleiben grün (das Laub bleibt, die Blüten fallen ab; Hecken verdecken
+## oft Wege, auf denen Passanten erscheinen). Diese blühen sogar im Winter (Heide, Winter-Stiefmütterchen, die Blumen-Eimer vor
+## dem Blumenladen). Alles andere draußen wird kahl: Laub und Blüten verschwinden, Stamm und Äste bleiben (Material „immergrün“
+## bleibt immer grün, z. B. Efeu an den Wänden).
+var winter_green_kinds: Array[String] = ["hedge", "tubtree"]
+var winter_green_plants: Array[String] = ["pot_boxball", "potfill_boxball", "bed_boxball", "pot_olive", "potfill_olive",
+	"pot_citrus", "potfill_citrus", "potfill_orange", "potfill_rosemary", "pot_lavender", "potfill_lavender",
+	"potfill_lavender_dark", "bed_lavender", "box_ivy", "rim_ivy", "rim_ivy_long", "pot_cone"]
+var winter_bloom_kinds: Array[String] = ["bucket"]
+var winter_bloom_plants: Array[String] = ["box_heather", "box_heather_white", "potfill_heather", "potfill_heather_white",
+	"box_pansy", "bed_pansy", "potfill_pansy"]
+## Dasselbe für Möbel draußen (Kategorie OUTDOOR, ids aus data/furniture/): Diese bleiben grün (samt dichtem Kern der Krone),
+## diese blühen weiter. Alle anderen Pflanzen-Möbel draußen ruhen im Winter (nur Immergrünes wie Efeu bleibt).
+var winter_green_furniture: Array[String] = ["out_bay_standard", "out_box_cone", "out_boxball_pot", "out_small_boxball",
+	"out_olive_tub", "out_ivy_trellis", "out_fern_bucket", "out_lavender_pot", "out_small_lavender", "out_rosemary_pot"]
+var winter_bloom_furniture: Array[String] = ["out_small_heather"]
+## Winterlicht (DayCycle): Die Sonne steht tiefer (Faktor auf ihre größte Höhe), Sonne und Himmel sind kühler und klarer (0–1),
+## mehr Umgebungslicht (der Schnee wirft Licht zurück), etwas weniger Belichtung (sonst strahlt der Schnee zu hell); Laternen
+## gehen so viele Stunden früher an.
+var winter_sun_elevation: float = 0.72
+var winter_cool: float = 0.35
+var winter_ambient_boost: float = 0.25
+var winter_exposure: float = 0.9
+var winter_lanterns_earlier: float = 1.5
+
 var light_sun_color: Color = Color(1.0, 0.82, 0.6)          # vorher (1, 0.85, 0.66)
 var light_sun_energy: float = 1.6                            # vorher 2.05 (zweiter Nachtest der Überarbeitung: zu hell)
 var light_ambient_color: Color = Color(0.56, 0.54, 0.52)     # vorher (0.58, 0.52, 0.46)
@@ -1706,6 +1763,8 @@ var weather_seed: int = 1871
 var weather_chances: Dictionary = {
 	"summer": {"sunny": 0.36, "fair": 0.30, "cloudy": 0.14, "showers": 0.14, "rainy": 0.06},
 	"autumn": {"sunny": 0.22, "fair": 0.26, "cloudy": 0.22, "showers": 0.18, "rainy": 0.12},
+	# Winter (seit dem 22.12.2026): bis Schneefall kommt (Schritt 2 in .scratch/winter), regnet es im Winter nicht
+	"winter": {"sunny": 0.32, "fair": 0.34, "cloudy": 0.34, "showers": 0.0, "rainy": 0.0},
 }
 ## Wolkendecke je Wetter (0 = klar, 1 = zu) und bei Regen.
 var weather_cover: Dictionary = {"sunny": 0.16, "fair": 0.42, "cloudy": 0.80, "showers": 0.55, "rainy": 0.86}
@@ -1733,8 +1792,8 @@ var sky_rainbow_strength: float = 0.65
 ## Wolken folgen dem Wetter so schnell (Spielminuten für ganz zu/ganz auf).
 var weather_cover_minutes: float = 50.0
 ## Windige Tage und Morgennebel: Chance je Jahreszeit.
-var weather_wind_chance: Dictionary = {"summer": 0.15, "autumn": 0.35}
-var weather_fog_chance: Dictionary = {"summer": 0.08, "autumn": 0.3}
+var weather_wind_chance: Dictionary = {"summer": 0.15, "autumn": 0.35, "winter": 0.25}
+var weather_fog_chance: Dictionary = {"summer": 0.08, "autumn": 0.3, "winter": 0.3}
 ## Morgennebel: dicht bis zur ersten Stunde, weg bis zur zweiten.
 var weather_fog_hours: Vector2 = Vector2(7.5, 10.0)
 ## Wirkung auf das Licht (bei voller Bedeckung): Sonne so viel schwächer, Umgebungslicht so viel stärker, Himmel so grau

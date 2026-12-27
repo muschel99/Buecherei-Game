@@ -63,6 +63,8 @@ func _process(delta: float) -> void:
 	_time += delta
 	var active := _weather_fits()
 	var allowed := GameConfig.dragonfly_autumn_count if Season.is_autumn() else GameConfig.dragonfly_count
+	if Season.is_winter():
+		allowed = 0  # im Winter keine Libellen
 	for i in _flies.size():
 		_step(_flies[i], delta, active and i < allowed)
 

@@ -355,6 +355,13 @@ func _build_cottage_room(cottage: Node3D, model: Node3D) -> void:
 	room.add_child(floor_cover)
 	cottage.add_child(room)
 	room.add_hang_walls(hang_bodies)
+	# Drinnen ist keine Jahreszeit (kein Schnee, kein Herbstlaub an Zimmerpflanzen): gedrehter Kasten bis knapp unter die Traufe
+	var low := floor_y - 0.3
+	var high := floor_y + height - 0.05
+	var center := cottage.global_transform * Vector3((x0 + x1) / 2.0, (low + high) / 2.0, (z0 + z1) / 2.0)
+	var turn := cottage.global_transform.basis.orthonormalized()
+	var box := Transform3D(Basis(turn.x * (x1 - x0) / 2.0, turn.y * (high - low) / 2.0, turn.z * (z1 - z0) / 2.0), center)
+	RenderingServer.global_shader_parameter_set(&"season_inside3", box.affine_inverse())
 	# Bett zum Schlafen (wie im Hinterzimmer): Kopfteil an der Rückwand neben dem Fenster. Ein Spielstand ersetzt die Möbel
 	# danach durch seine eigenen (dort steht es, wo man es hingestellt hat).
 	var bed := Catalog.get_furniture("bed_cottage")

@@ -55,6 +55,10 @@ func _ready() -> void:
 	var decor := AutumnDecor.new()
 	decor.name = "AutumnDecor"
 	$Outside.add_child(decor)
+	# Schnee-Karte (seit dem Winter): wo Schnee liegen bleibt (nur draußen, nie unter Dächern), Fahrspuren und Trampelpfade
+	var snow := SnowMap.new()
+	snow.name = "SnowMap"
+	$Outside.add_child(snow)
 	# Vogelschwärme hoch am Himmel und Kreidebilder auf den Gehwegen (seit der Design-Runde)
 	var flocks := SkyFlocks.new()
 	flocks.name = "SkyFlocks"

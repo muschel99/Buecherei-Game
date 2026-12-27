@@ -95,6 +95,20 @@ func set_highlighted(highlighted: bool, build: bool = false) -> void:
 		FurnitureUtils.set_overlay(_model, material if highlighted else null)
 
 
+## Winter (seit dem 22.12.2026): Pflanzen-Möbel draußen, die grün bleiben oder weiter blühen (GameConfig.winter_green_furniture,
+## winter_bloom_furniture), sagen es dem Shader (winter_keep, wie bei Greenery) – sonst ruhen sie im Winter.
+func _set_winter_keep() -> void:
+	var keep := 0.0
+	if data.id in GameConfig.winter_bloom_furniture:
+		keep = 2.0
+	elif data.id in GameConfig.winter_green_furniture:
+		keep = 1.0
+	if keep <= 0.0:
+		return
+	for node in _model.find_children("*", "GeometryInstance3D", true, false):
+		(node as GeometryInstance3D).set_instance_shader_parameter(&"winter_keep", keep)
+
+
 func _rebuild_model() -> void:
 	if _model:
 		remove_child(_model)
@@ -112,6 +126,7 @@ func _rebuild_model() -> void:
 
 	if Engine.is_editor_hint():
 		return
+	_set_winter_keep()
 	_bodies = FurnitureUtils.find_bodies(_model)
 	for body in _bodies:
 		body.collision_layer = FurnitureUtils.FURNITURE_LAYER_BIT

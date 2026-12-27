@@ -22,6 +22,7 @@ extends Node
 ## --gate_log (jedes Auf- und Zugehen des Gartentors ausgeben, mit wem und wo), --garden_walk (alle Spaziergänger und Katzen,
 ## die an der Gasse vorbeikommen, gehen in den Garten – viel Betrieb am Gartentor).
 ## --weather=<sunny|cloudy|rainy|fog> (Wetter fest wie die Testtaste F12; seit dem Wetter: Schirme, Eile, nasse Bänke).
+## --season=<summer|autumn|winter> (Jahreszeit fest, sonst wie in den Einstellungen; seit dem Winter).
 
 const STEP := 1.0 / 30.0
 const TURN_SPEED := deg_to_rad(40.0)
@@ -61,6 +62,8 @@ func _ready() -> void:
 		if _args.has("works"):
 			for data in Expansions.all():
 				Expansions._states[data.id] = Expansions.State.BUILDING
+	if _args.has("season"):
+		Season.call("_set_season", String(_args.season), true)
 	_main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child(_main)
 	_player = _main.get_node("Player")

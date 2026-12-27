@@ -94,13 +94,14 @@ func _process(delta: float) -> void:
 	if _check > 0.0 or _process_material_missing():
 		return
 	_check = 1.0
-	# wie kühl und gemütlich: Herbst, Wolken, Nässe, Regen, Abend und Nacht
+	# wie kühl und gemütlich: Herbst, Winter, Wolken, Nässe, Regen, Abend und Nacht
 	var cold := 0.0
 	if GameConfig.weather_enabled:
 		cold = maxf(cold, smoothstep(0.5, 0.95, Weather.cover) * 0.7)
 		cold = maxf(cold, Weather.wet * 0.8)
 		cold = maxf(cold, Weather.rain)
 	cold = maxf(cold, Season.autumn * 0.45)
+	cold = maxf(cold, Season.winter * 0.85)  # im Winter heizen fast alle
 	cold = maxf(cold, 0.6 * smoothstep(0.2, 0.7, DayCycle.night))
 	var share := lerpf(GameConfig.chimney_smoke_share, GameConfig.chimney_smoke_share_cold, cold)
 	var density := lerpf(0.6, 1.0, cold)

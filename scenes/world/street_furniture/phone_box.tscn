@@ -3,12 +3,14 @@
 ; Rote Telefonzelle (seit „Modelle schöner“): Modell aus tools/blender/build_storybook_street_furniture.py
 ; (assets/models/props/phone_box.glb, feste Kollision „…-colonly“); Hindernis-Kreise (StreetObstacle), damit Passanten und
 ; Katzen außen herum gehen. Ursprung am Boden in der Mitte, Vorderseite +Z. Aufgestellt in main.tscn unter
-; Outside/StreetFurniture – dort verschieben oder mit Strg+D verdoppeln.
+; Outside/StreetFurniture – dort verschieben oder mit Strg+D verdoppeln. Innen liegt im Winter kein Schnee (Gruppe „snow_shelter“,
+; Innenmaß shelter_size: Breite, Höhe ab Boden, Tiefe; SnowMap – nur der erste Unterstand zählt).
 
 [ext_resource type="PackedScene" path="res://assets/models/props/phone_box.glb" id="1_model"]
 [ext_resource type="Script" path="res://scripts/street_life/street_obstacle.gd" id="2_obstacle"]
 
-[node name="PhoneBox" type="Node3D"]
+[node name="PhoneBox" type="Node3D" groups=["snow_shelter"]]
+metadata/shelter_size = Vector3(0.86, 2.1, 0.86)
 
 [node name="Model" parent="." instance=ExtResource("1_model")]
 

@@ -63,6 +63,14 @@ const float SHOP_FLOOR_TOP = 3.0;
 // Flackern) – 0 = aus (mattes Glas in lamp_off_color, kein Leuchten) … 1 = an; -1 = wie alle (lamps_on, z. B. Laternen einer
 // neuen Fassade). Wirkt nur mit lamp_glass.
 instance uniform float lamp_level = -1.0;
+// Winter (seit dem 22.12.2026, .scratch/winter): snow_mode 0 = draußen, die Schnee-Höhenkarte sagt, wo Schnee liegt; 1 = fährt
+// herum (Autos: Schnee auf dem Dach, auch unter dem Torbogen); 2 = kein Winter (Fahrräder, was Leute tragen, Bilder im Menü).
+// SnowMap setzt es für alles, was zum Leben auf der Straße gehört.
+instance uniform int snow_mode = 0;
+// Laub und Blüten draußen fallen im Winter ab, Stamm und Äste bleiben. winter_keep: 0 = kahl, 1 = das grüne Laub bleibt (Hecken,
+// Buchs, Lorbeer …; Blüten fallen ab), 2 = alles bleibt (Heide, Winter-Stiefmütterchen, Blumen-Eimer). Greenery setzt es je
+// Pflanzen-Gruppe (GameConfig.winter_green_*, winter_bloom_*); Material „immergrün“ zählt mindestens wie 1.
+instance uniform float winter_keep = 0.0;
 #endif
 uniform bool lamp_glass = false;
 // Dächer (seit der Design-Runde; roof = true setzen die Bau-Scripts für alle „Dachziegel …“): Ziegel in Flecken etwas heller und
@@ -83,6 +91,7 @@ uniform float wind_strength = 0.0;
 global uniform float weather_wind;
 // Immergrün (seit Etappe 8d, Wunsch der Entwicklerin): Buchs, Efeu, Olive, Lorbeer … färben sich im Herbst nicht.
 uniform bool evergreen = false;
+#include "res://assets/shaders/snow.gdshaderinc"
 
 varying vec3 model_pos;
 varying vec3 model_normal;
@@ -677,18 +686,10 @@ float window_glow(float g, vec3 wpos, vec3 origin) {
 	return g * mix(1.0, mix(0.03, night_glow_boost, lit), night_glow);
 }
 
-// Herbst (seit der großen Überarbeitung, Autoload Season): season_autumn 0 = Sommer … 1 = Herbst. Nur grüne Blätter
-// (grain 5, nicht immergrün) draußen färben sich – Blüten, Früchte und Zimmerpflanzen (season_inside) bleiben. Flecken über die Krone
-// (Lage in der Welt) + jedes Blatt etwas anders (aus seinem Farbton); oben (Bäume, Efeu an Wänden) kräftig, unten in
-// Beeten und Töpfen nur ein Hauch. Ein paar Blätter bleiben grün.
-global uniform float season_autumn;
-global uniform float season_ground_y;
-global uniform vec3 season_inside_min;
-global uniform vec3 season_inside_max;
-// zweiter Innenraum: der Glasanbau hinter dem Laden (Conservatory)
-global uniform vec3 season_inside2_min;
-global uniform vec3 season_inside2_max;
-
+// Herbst (seit der großen Überarbeitung, Autoload Season): season_autumn 0 = kein Herbst … 1 = Herbst (Werte in
+// season.gdshaderinc). Nur grüne Blätter (grain 5, nicht immergrün) draußen färben sich – Blüten, Früchte und Zimmerpflanzen
+// (season_inside) bleiben. Flecken über die Krone (Lage in der Welt) + jedes Blatt etwas anders (aus seinem Farbton); oben
+// (Bäume, Efeu an Wänden) kräftig, unten in Beeten und Töpfen nur ein Hauch. Ein paar Blätter bleiben grün.
 vec3 autumn_leaf(vec3 col, vec3 wpos, vec3 tint) {
 	float mx = max(col.r, max(col.g, col.b));
 	float mn = min(col.r, min(col.g, col.b));
@@ -697,12 +698,7 @@ vec3 autumn_leaf(vec3 col, vec3 wpos, vec3 tint) {
 	if (green <= 0.0) {
 		return col;
 	}
-	if (season_inside_max.x > season_inside_min.x && all(greaterThan(wpos, season_inside_min))
-			&& all(lessThan(wpos, season_inside_max))) {
-		return col;
-	}
-	if (season_inside2_max.x > season_inside2_min.x && all(greaterThan(wpos, season_inside2_min))
-			&& all(lessThan(wpos, season_inside2_max))) {
+	if (season_inside(wpos)) {
 		return col;
 	}
 	float leaf = fract(sin(dot(tint, vec3(127.1, 311.7, 74.7))) * 43758.5453);
@@ -722,7 +718,19 @@ vec3 autumn_leaf(vec3 col, vec3 wpos, vec3 tint) {
 	return mix(col, a, amount);
 }
 
+// Winter: ist dieser Teil einer Pflanze eine Blüte (bunt, aber nicht grün, oder fast weiß) – oder Laub (grün, auch silbrig,
+// gelbgrün oder dunkel)?
+bool winter_blossom(vec3 c) {
+	float mx = max(c.r, max(c.g, c.b));
+	float mn = min(c.r, min(c.g, c.b));
+	float sat = (mx - mn) / max(mx, 0.0001);
+	bool greenish = c.g >= max(c.r, c.b) - 0.01;
+	return (!greenish && sat > 0.25) || (mx > 0.72 && sat < 0.22);
+}
+
 void fragment() {
+	// Flächen-Normale ohne Relief (für den Schnee: liegt nur, wo die Fläche selbst nach oben zeigt)
+	vec3 snow_n0 = NORMAL;
 	if (library_cut_max.x > library_cut_min.x || library_cut2_max.x > library_cut2_min.x) {
 		vec3 wpos = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		if (all(greaterThan(wpos, library_cut_min)) && all(lessThan(wpos, library_cut_max))) {
@@ -737,6 +745,22 @@ void fragment() {
 			}
 		}
 	}
+#ifndef REST_POSITION
+	// Winter (seit dem 22.12.2026): draußen fallen Laub und Blüten ab (beim Umschalten eins nach dem anderen), Stamm und Äste
+	// bleiben; was grün bleiben darf (winter_keep, immergrün), behält sein Laub. Gleich am Anfang und nur aus einfachen Werten
+	// entschieden (Grundfarbe x Farbton statt der fertigen Farbe): So rechnen Schatten und Tiefe nicht die ganze Farbe mit.
+	vec3 wpos_s = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	bool outside_s = snow_mode != 2 && !season_inside(wpos_s);
+	if (grain == 5 && season_winter > 0.001 && outside_s) {
+		float keep = evergreen ? max(winter_keep, 1.0) : winter_keep;
+		if (keep < 1.5 && (keep < 0.5 || winter_blossom(base_color.rgb * COLOR.rgb))) {
+			float leaf_id = fract(sin(dot(COLOR.rgb, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+			if (leaf_id < season_winter * 1.02) {
+				discard;
+			}
+		}
+	}
+#endif
 	vec3 p = model_pos;
 	vec3 col = base_color.rgb;
 	// Größe eines Bildpunkts auf der Fläche (m): feine Muster blenden sich aus, bevor sie flimmern
@@ -963,6 +987,21 @@ void fragment() {
 	if (grain == 5 && season_autumn > 0.001 && !evergreen) {
 		col = autumn_leaf(col, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, COLOR.rgb);
 	}
+	// Schnee auf allem, was draußen oben liegt (nie auf Innenräumen hinter Fenstern – glow –, Laternenglas oder Leuchtendem)
+	float snow = 0.0;
+	if (snow_cover > 0.001 && outside_s && glow <= 0.0 && !lamp_glass && emission_energy <= 0.0) {
+		vec3 n_w = normalize((INV_VIEW_MATRIX * vec4(snow_n0, 0.0)).xyz);
+		// Autos fahren herum, Markisenstoff schwingt im Wind (er liegt selbst in der Karte): für sie gilt die Karte nicht
+		float open = (snow_mode == 1 || (grain == 4 && wind_strength > 0.0)) ? 1.0 : snow_open(wpos_s);
+		snow = snow_amount(wpos_s, n_w, open);
+		if (snow > 0.0) {
+			col = mix(col, snow_albedo(wpos_s, px), snow);
+			// Das Relief (Ziegel, Fugen, Maserung) verschwindet unter dem Schnee; dafür sanfte Wellen wie verweht
+			vec2 sl = snow_slope_xz(wpos_s);
+			vec3 sn_v = normalize((VIEW_MATRIX * vec4(normalize(n_w - vec3(sl.x, 0.0, sl.y)), 0.0)).xyz);
+			NORMAL = normalize(mix(NORMAL, sn_v, snow));
+		}
+	}
 #endif
 	float lamp = 1.0;
 #ifndef REST_POSITION
@@ -974,14 +1013,24 @@ void fragment() {
 	ALBEDO = col;
 #ifdef REST_POSITION
 	ROUGHNESS = mix(rough, 0.18, gloss);
-#else
-	ROUGHNESS = rough;
-#endif
 	METALLIC = metal;
 	SPECULAR = 0.3;
+#else
+	// Schnee ist matt (kein Metall, kein Lack-Glanz)
+	ROUGHNESS = mix(rough, 0.82, snow);
+	METALLIC = metal * (1.0 - snow);
+	SPECULAR = mix(0.3, 0.38, snow);
+#endif
 	float glow_now = glow;
 	if (glow > 0.0) {
 		glow_now = window_glow(glow, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, MODEL_MATRIX[3].xyz);
 	}
-	EMISSION = emission_color.rgb * emission_energy * lamp + col * glow_now * lamp;
+	vec3 emit = emission_color.rgb * emission_energy * lamp + col * glow_now * lamp;
+#ifndef REST_POSITION
+	// Eiskristalle glitzern in der Sonne
+	if (snow > 0.5) {
+		emit += vec3(1.0, 0.98, 0.92) * snow_glitter(wpos_s, normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz), px) * 1.6;
+	}
+#endif
+	EMISSION = emit;
 }

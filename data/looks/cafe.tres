@@ -8,7 +8,9 @@ id = &"cafe"
 display_name = "Café und Alltag"
 weight_female = 1.10
 weight_male = 1.50
-season_weights = Dictionary[String, float]({})
+season_weights = Dictionary[String, float]({
+"winter": 0.60
+})
 hair = Dictionary[StringName, float]({
 &"hair_bob": 1.0,
 &"hair_half_up": 1.0,

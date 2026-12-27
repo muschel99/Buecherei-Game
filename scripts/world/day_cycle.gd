@@ -72,11 +72,14 @@ func apply(delta: float) -> void:
 	var hour := GameClock.minute_of_day() / 60.0
 	var v := _values_at(hour)
 	_apply_weather(v)
+	_apply_winter(v)
 	# Sonne: Bahn von Sonnenaufgang (links, vom Laden aus gesehen) über Mittag bis Sonnenuntergang (rechts)
 	var sun_up := GameConfig.sky_sunrise
 	var sun_down := GameConfig.sky_sunset
 	var day_t := (hour - sun_up) / (sun_down - sun_up)
-	var sun_el := sin(clampf(day_t, 0.0, 1.0) * PI) * GameConfig.sky_sun_max_elevation
+	# im Winter steht die Sonne tiefer
+	var sun_el := sin(clampf(day_t, 0.0, 1.0) * PI) * GameConfig.sky_sun_max_elevation \
+		* lerpf(1.0, GameConfig.winter_sun_elevation, Season.winter)
 	if day_t < 0.0 or day_t > 1.0:
 		sun_el = -10.0
 	var sun_az := lerpf(GameConfig.sky_sun_azimuth_range.x, GameConfig.sky_sun_azimuth_range.y, clampf(day_t, 0.0, 1.0))
@@ -148,7 +151,9 @@ func apply(delta: float) -> void:
 		_gloomy_lanterns = gloom > 0.45 and hour >= 15.0
 	else:
 		_gloomy_lanterns = gloom > 0.6 and hour >= 15.5
-	var lit := 1 if GameClock.is_between(GameConfig.lanterns_on_hour, GameConfig.lanterns_off_hour) or _gloomy_lanterns else 0
+	# im Winter wird es früher dunkel: Laternen gehen früher an
+	var on_hour := GameConfig.lanterns_on_hour - GameConfig.winter_lanterns_earlier * Season.winter
+	var lit := 1 if GameClock.is_between(on_hour, GameConfig.lanterns_off_hour) or _gloomy_lanterns else 0
 	if lit != _lanterns_lit:
 		# nacheinander (wie ein Laternenanzünder), nur beim allerersten Mal alle sofort
 		var wave := _lanterns_lit != -1
@@ -206,6 +211,32 @@ func _apply_weather(v: Dictionary) -> void:
 	v.cloud_shade = _toward_grey(v.cloud_shade, grey * 0.6)
 	v.window_light = float(v.window_light) * (1.0 - 0.3 * overcast)
 	v.stars = float(v.stars) * (1.0 - overcast)
+
+
+## Winterlicht (seit dem Winter, Season.winter): Sonne, Himmel und Umgebungslicht kühler und klarer, mehr Umgebungslicht (der
+## Schnee wirft Licht zurück), etwas weniger Belichtung (sonst strahlt der Schnee zu hell). Werte: GameConfig.winter_*.
+func _apply_winter(v: Dictionary) -> void:
+	var w := Season.winter
+	if w <= 0.0:
+		return
+	var cool := GameConfig.winter_cool * w
+	v.sun_color = _cooler(v.sun_color, cool)
+	v.moon_color = _cooler(v.moon_color, cool * 0.5)
+	v.fill_color = _cooler(v.fill_color, cool)
+	v.ambient_color = _cooler(v.ambient_color, cool)
+	v.sky_top = _cooler(v.sky_top, cool * 0.6)
+	v.sky_horizon = _cooler(v.sky_horizon, cool * 0.8)
+	v.cloud_lit = _cooler(v.cloud_lit, cool * 0.5)
+	v.ambient_energy = float(v.ambient_energy) * (1.0 + GameConfig.winter_ambient_boost * w)
+	v.exposure = float(v.exposure) * lerpf(1.0, GameConfig.winter_exposure, w)
+
+
+## Farbe kühler: weniger Rot und Gelb, etwas mehr Blau – gleich hell.
+func _cooler(color: Color, amount: float) -> Color:
+	var lum := maxf(color.get_luminance(), 0.0001)
+	var cool := Color(color.r * 0.86, color.g * 0.97, color.b * 1.12)
+	cool = cool * (lum / maxf(cool.get_luminance(), 0.0001))
+	return color.lerp(Color(cool.r, cool.g, cool.b, color.a), clampf(amount, 0.0, 1.0))
 
 
 ## Farbe zum Regengrau hin mischen (gleich hell bleiben – nachts bleibt der Himmel dunkel).

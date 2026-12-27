@@ -51,6 +51,8 @@ func _ready() -> void:
 	_book.transform = _book_transform(0.0)
 	_setup_pages()
 	_add_loose_pages()
+	# Das Buch liegt drinnen: kein Schnee darauf (der Garten im Bild bekommt ihn)
+	SnowMap.no_winter(self)
 	# Bildstil und Grafikstufe wie im Spiel
 	var compositor := Compositor.new()
 	compositor.compositor_effects = [_paint, _soft]

@@ -223,7 +223,8 @@ func randomize_look(rng: RandomNumberGenerator, female_wish: int = -1) -> void:
 	var look: OutfitLook = OutfitLook.pick(rng, female, Season.current) if GameConfig.passerby_looks else null
 	look_id = look.id if look else &""
 	if look:
-		var raining := female_wish < 0 and GameConfig.weather_enabled and Weather.is_raining()
+		# bei Regen und im Winter (Schnee) zieht man sich fürs Wetter an: Stiefel öfter, kein Sonnenhut
+		var raining := female_wish < 0 and ((GameConfig.weather_enabled and Weather.is_raining()) or Season.is_winter())
 		var dressed := look.roll(rng, female, hair_color, raining)
 		var picked: Dictionary[StringName, ClothPattern] = dressed["patterns"]
 		var clothes: Dictionary[StringName, Color] = dressed["outfit"]

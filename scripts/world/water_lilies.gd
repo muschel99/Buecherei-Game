@@ -115,12 +115,12 @@ func _add_float(scene: PackedScene, at: Vector2, scale_value: float, rng: Random
 		_flowers.append(holder)
 
 
-## Blüten im Sommer alle, im Herbst jede zweite; ohne force nur, wenn die Kamera die Blüte gerade nicht sieht.
+## Blüten im Sommer alle, im Herbst jede zweite, im Winter keine; ohne force nur, wenn die Kamera die Blüte gerade nicht sieht.
 func _update_flowers(force: bool) -> void:
 	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
 	for i in _flowers.size():
 		var flower := _flowers[i]
-		var bloom := not Season.is_autumn() or i % 2 == 0
+		var bloom := not Season.is_winter() and (not Season.is_autumn() or i % 2 == 0)
 		if flower.visible == bloom:
 			continue
 		if force or camera == null or not camera.is_position_in_frustum(flower.global_position):

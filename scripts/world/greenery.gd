@@ -328,11 +328,20 @@ func _add_piece(entry: Dictionary, xform: Transform3D) -> void:
 		var key := "%s#%d@%d,%d" % [path, i, cell.x, cell.y]
 		if not _batches.has(key):
 			_batches[key] = {"mesh": part.mesh, "material": part.material, "shadow": part.shadow, "transforms": [],
-				"center": center, "fade": float(fade_distances.get(entry.kind, 0.0))}
+				"center": center, "fade": float(fade_distances.get(entry.kind, 0.0)), "winter_keep": _winter_keep(entry)}
 		# Lage relativ zur Mitte des Gebiets (dort steht das MultiMesh – für die Entfernung beim Ausblenden)
 		(_batches[key].transforms as Array).append(Transform3D(Basis(), -center) * xform * (part.xform as Transform3D))
 	if float(entry.radius) > 0.0:
 		_add_collision(xform, float(entry.radius) * xform.basis.get_scale().x, (entry.size as Vector3).y * xform.basis.get_scale().y)
+
+
+## Was im Winter bleibt (storybook.gdshaderinc winter_keep): 2 = alles (blüht auch im Winter), 1 = das grüne Laub, 0 = nichts (kahl).
+static func _winter_keep(entry: Dictionary) -> float:
+	if String(entry.id) in GameConfig.winter_bloom_plants or String(entry.kind) in GameConfig.winter_bloom_kinds:
+		return 2.0
+	if String(entry.id) in GameConfig.winter_green_plants or String(entry.kind) in GameConfig.winter_green_kinds:
+		return 1.0
+	return 0.0
 
 
 ## Efeu an den Häusern (Pub, Torhaus, Blumenladen …) gehört zum Haus-Modell, nicht zu den gesetzten Pflanzen: Damit er
@@ -406,6 +415,8 @@ func _build_batches() -> void:
 		_apply_range(mmi)
 		if batch.material:
 			mmi.material_override = batch.material
+		if float(batch.winter_keep) > 0.0:
+			mmi.set_instance_shader_parameter("winter_keep", float(batch.winter_keep))
 		# kleine Teile (Blumen im Kasten, Gras) ohne Sonnenschatten: kaum sichtbar, aber teuer
 		var casts: bool = batch.shadow and (batch.mesh as Mesh).get_aabb().size.y >= GameConfig.plant_shadow_min_height
 		mmi.set_meta("casts", casts)
