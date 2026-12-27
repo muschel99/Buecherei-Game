@@ -96,10 +96,10 @@ func apply(delta: float) -> void:
 	var sun_strength := smoothstep(0.0, 9.0, sun_el)
 	var moon_strength := smoothstep(0.0, 9.0, moon_el)
 	# Sonnenglitzer auf dem Bach (seit der Design-Runde „22 Verbesserungen“, stream_water.gdshader): Richtung zur Sonne und
-	# Stärke – nachts, bei Regen, Nebel und dichten Wolken keins
+	# Stärke – nachts, bei Regen, Schneefall, Nebel und dichten Wolken keins
 	var glint := sun_strength * smoothstep(2.0, 14.0, sun_el)
 	if GameConfig.weather_enabled:
-		glint *= (1.0 - clampf(Weather.rain * 3.0, 0.0, 1.0)) * (1.0 - smoothstep(0.55, 0.95, Weather.cover)) \
+		glint *= (1.0 - clampf((Weather.rain + Weather.snow) * 3.0, 0.0, 1.0)) * (1.0 - smoothstep(0.55, 0.95, Weather.cover)) \
 			* (1.0 - clampf(Weather.fog * 1.5, 0.0, 1.0))
 	RenderingServer.global_shader_parameter_set(&"sun_glint", Vector4(to_sun.x, to_sun.y, to_sun.z, glint * GameConfig.stream_glint))
 	if sun_el > 0.0:
@@ -137,8 +137,9 @@ func apply(delta: float) -> void:
 	m.set_shader_parameter("moon_visible", smoothstep(-2.0, 3.0, moon_el))
 	m.set_shader_parameter("stars", v.stars)
 	m.set_shader_parameter("cloud_cover", Weather.cover if GameConfig.weather_enabled else GameConfig.sky_cloud_cover)
-	m.set_shader_parameter("cloud_darkness", maxf(Weather.rain * GameConfig.weather_rain_darkness,
-		0.3 * smoothstep(0.6, 1.0, Weather.cover)))
+	# Schneewolken sind heller als Regenwolken (GameConfig.weather_snow_darkness)
+	m.set_shader_parameter("cloud_darkness", maxf(maxf(Weather.rain * GameConfig.weather_rain_darkness,
+		Weather.snow * GameConfig.weather_snow_darkness), 0.3 * smoothstep(0.6, 1.0, Weather.cover)))
 	m.set_shader_parameter("cloud_offset", _cloud_offset)
 	# Regenbogen nach manchen Schauern (Weather.rainbow), nur wenn die Sonne über dem Horizont steht
 	var bow := Weather.rainbow if GameConfig.weather_enabled else 0.0
@@ -183,8 +184,9 @@ func _update_haze(v: Dictionary, delta: float) -> void:
 	if not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group(&"player") as Node3D
 	var inside := _player != null and _player.global_position.y > -0.25
+	# bei Schneefall sieht man nicht so weit
 	var weather := 1.0 + GameConfig.weather_haze_boost * smoothstep(0.5, 1.0, Weather.cover) \
-		+ GameConfig.weather_fog_haze_boost * Weather.fog
+		+ GameConfig.weather_fog_haze_boost * Weather.fog + GameConfig.weather_snow_haze_boost * Weather.snow
 	var target := GameConfig.haze_density * weather * (GameConfig.haze_inside_share if inside else 1.0)
 	if delta <= 0.0:
 		environment.fog_density = target

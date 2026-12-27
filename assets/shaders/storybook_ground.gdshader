@@ -322,8 +322,9 @@ void fragment() {
 			slope += ripple_slope(uv, TIME) * puddle * near * min(weather_rain * 1.5, 1.0) * 30.0;
 		}
 	}
-	// Schnee (seit dem Winter): cover = so viel Schnee deckt die Steine zu (0–1)
+	// Schnee (seit dem Winter): cover = so viel Schnee deckt die Steine zu (0–1); icy = gefrorene Pfütze (Schritt 2 des Winters)
 	float cover = 0.0;
+	float icy = 0.0;
 	vec3 snow_n = vec3(0.0, 1.0, 0.0);
 	if (snow_cover > 0.001 && world_normal.y > 0.3) {
 		float snow = snow_amount(world_pos, world_normal, snow_open(world_pos));
@@ -336,19 +337,28 @@ void fragment() {
 			// festgetreten (g): grauer und glatter, aus der Nähe ein feines Muster wie von vielen Schritten
 			float trod = clamp(trail.y, 0.0, 1.0) * snow_trodden;
 			cover = snow * (1.0 - slush * 0.55);
+			// gefrorene Pfützen: auf festgetretenen Wegen und in den Radspuren glattes, dunkles Eis – dort, wo bei Regen
+			// Pfützen stehen (dasselbe Rauschen)
+			if (puddles && top && pattern != 4 && pattern != 2) {
+				float pn = vnoise(world_pos.xz * 0.7 + 7.3) * 0.65 + vnoise(world_pos.xz * 2.2 + 2.1) * 0.35;
+				icy = smoothstep(0.66, 0.71, pn) * clamp(max(trail.y * 1.8, wheel), 0.0, 1.0);
+			}
 			vec3 s_col = snow_albedo(world_pos, px);
 			float steps = snow_noise(world_pos.xz * 9.0 + vec2(3.0)) * (1.0 - smoothstep(0.006, 0.02, px));
 			s_col = mix(s_col, s_col * vec3(0.86, 0.87, 0.9) * (0.96 + 0.06 * steps), trod);
 			s_col = mix(s_col, s_col * vec3(0.82, 0.81, 0.79), lane * 0.6);
 			s_col = mix(s_col, vec3(0.52, 0.5, 0.48), wheel * 0.5);
+			// Eis: bläulich grau mit hellen Bläschen und feinen Rissen (aus der Ferne ausgeblendet)
+			float bubbles = smoothstep(0.82, 0.9, snow_noise(world_pos.xz * 14.0)) * (1.0 - smoothstep(0.004, 0.012, px));
+			s_col = mix(s_col, mix(vec3(0.46, 0.53, 0.6), vec3(0.8, 0.85, 0.9), bubbles * 0.6), icy);
 			// unter dem Matsch nasse, dunkle Steine
 			col = mix(col, col * col * 0.75, wheel * snow);
 			roughness = mix(roughness, 0.35, wheel * snow);
 			col = mix(col, s_col, cover);
-			roughness = mix(roughness, mix(0.85, 0.62, max(trod, wheel)), cover);
-			specular = mix(specular, 0.36, cover);
-			// sanfte Wellen der Decke (festgetreten flacher)
-			vec2 sl = snow_slope_xz(world_pos) * (1.0 - max(trod, wheel) * 0.6);
+			roughness = mix(roughness, mix(mix(0.85, 0.62, max(trod, wheel)), 0.06, icy), cover);
+			specular = mix(specular, mix(0.36, 0.55, icy), cover);
+			// sanfte Wellen der Decke (festgetreten flacher, Eis glatt)
+			vec2 sl = snow_slope_xz(world_pos) * (1.0 - max(trod, wheel) * 0.6) * (1.0 - icy);
 			snow_n = normalize(world_normal - vec3(sl.x, 0.0, sl.y));
 		}
 	}
@@ -367,10 +377,10 @@ void fragment() {
 		// unter dem Schnee verschwinden Steinrelief und Fugen; Eiskristalle glitzern in der Sonne
 		NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(snow_n, 0.0)).xyz, cover));
 		emit += vec3(1.0, 0.98, 0.92) * snow_glitter(world_pos, normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz), px)
-			* 1.6 * step(0.5, cover);
+			* 1.6 * step(0.5, cover) * (1.0 - icy);
 	}
 	// Spiegelung des Himmels: in Pfützen kräftig, auf nassen Steinen schwach – stärker, je flacher man darüber schaut
-	float sheen = puddle * 0.8 + wet * 0.06 * height;
+	float sheen = puddle * 0.8 + wet * 0.06 * height + icy * cover * 0.7;
 	if (sheen > 0.001) {
 		float facing = clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0);
 		float fresnel = 0.02 + 0.98 * pow(1.0 - facing, 5.0);

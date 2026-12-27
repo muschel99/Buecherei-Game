@@ -11,7 +11,11 @@ const TIMES := {"morgen": Vector2(5, 11), "mittag": Vector2(11, 17), "abend": Ve
 ## Wetter (mehrere Merkmale: alle müssen passen). Gibt es passende Wetter-Sätze, kommt oft einer davon (WEATHER_SHARE) –
 ## außer bei „trocken“: das schließt nur Regen aus und macht einen Satz nicht zum Wetter-Satz.
 ## „sonne“ gilt nur bei Tag, „klar“ (klarer Himmel) zu jeder Stunde, z. B. für die Sterne.
-const WEATHERS := ["sonne", "klar", "wolken", "regen", "nass", "nebel", "wind", "trocken", "regenbogen"]
+## Seit dem Winter dazu: schnee (es schneit gerade), frost (frostig kalt), winter (Jahreszeit Winter) und ohne_schnee (alles außer
+## Winter – für Sätze über Blumen, Bänke und warme Sonne). trocken und ohne_schnee werden nicht bevorzugt (passen fast immer).
+const WEATHERS := ["sonne", "klar", "wolken", "regen", "nass", "nebel", "wind", "trocken", "regenbogen", "schnee", "frost", "winter",
+	"ohne_schnee"]
+const NOT_PREFERRED := ["trocken", "ohne_schnee"]
 const WEATHER_SHARE := 0.45
 
 static var _sections: Dictionary = {}  # Abschnitt → Array[{text, time, answers: Array[{text, reply}]}]
@@ -103,7 +107,7 @@ static func pick(section: String, hour: float, rng: RandomNumberGenerator) -> Di
 			continue
 		fitting.append(entry)
 		for tag: String in tags:
-			if tag != "trocken":
+			if not NOT_PREFERRED.has(tag):
 				weather_fitting.append(entry)
 				break
 	if fitting.is_empty():
@@ -144,15 +148,21 @@ static func bubbles(text: String) -> PackedStringArray:
 
 ## Passt das Wetter-Merkmal zum Wetter gerade?
 static func _weather_now(tag: String) -> bool:
+	# Jahreszeit (gilt auch ohne Wetter)
+	if tag == "winter":
+		return Season.is_winter()
+	if tag == "ohne_schnee":
+		return not Season.is_winter()
 	if not GameConfig.weather_enabled:
 		return tag in ["klar", "trocken"] or (tag == "sonne" and GameClock.is_between(GameConfig.sky_sunrise, GameConfig.sky_sunset))
+	var falling := Weather.is_raining() or Weather.is_snowing()
 	match tag:
 		"sonne":
 			return _weather_now("klar") and GameClock.is_between(GameConfig.sky_sunrise, GameConfig.sky_sunset)
 		"klar":
-			return not Weather.is_raining() and Weather.cover < 0.55 and Weather.fog < 0.4
+			return not falling and Weather.cover < 0.55 and Weather.fog < 0.4
 		"wolken":
-			return not Weather.is_raining() and Weather.cover >= 0.7
+			return not falling and Weather.cover >= 0.7
 		"regen":
 			return Weather.is_raining()
 		"nass":
@@ -162,7 +172,11 @@ static func _weather_now(tag: String) -> bool:
 		"wind":
 			return Weather.wind > 0.7 and not Weather.is_raining()
 		"trocken":
-			return not Weather.is_raining()
+			return not falling
+		"schnee":
+			return Weather.is_snowing()
+		"frost":
+			return Weather.frost > 0.45
 		"regenbogen":
 			return Weather.rainbow > 0.5 and GameClock.is_between(GameConfig.sky_sunrise, GameConfig.sky_sunset)
 	return true

@@ -9,6 +9,9 @@ render_mode blend_mix, cull_back, depth_draw_never, specular_schlick_ggx;
 // Seit der Design-Runde „22 Verbesserungen“: Sonnenglitzer – winzige Wellenfacetten (Zellen, die sich auf den Wellen wiegen)
 // spiegeln die Sonne kurz zur Kamera. Richtung und Stärke setzt DayCycle (sun_glint, w = 0 nachts, bei Regen,
 // Nebel, dichten Wolken); in der Ferne und am flachen Rand keins.
+// Winter (seit dem Winter, Schritt 2 in .scratch/winter): der Bach ist zugefroren (season_winter) – bläulich-weißes Eis mit feinen
+// Rissen und Bläschen, milchig in Flecken; wo es klar ist, schimmert das Bachbett schwach durch. Schnee liegt in Flecken darauf
+// und am flachen Ufer. Die Wellen stehen still (nur noch ein sanftes, festes Relief).
 
 uniform vec4 shallow_color : source_color = vec4(0.3, 0.55, 0.62, 1.0);
 uniform vec4 deep_color : source_color = vec4(0.08, 0.27, 0.4, 1.0);
@@ -31,6 +34,14 @@ uniform float glint_cells = 42.0;
 uniform float glint_sharpness = 420.0;
 uniform float glint_strength = 6.0;
 global uniform vec4 sun_glint;
+global uniform float season_winter;
+global uniform vec4 snow_color : source_color;
+
+// Eis im Winter: Farbe (klar, milchig), Größe der Risse (je m), so viel Schnee liegt in Flecken darauf (0–1)
+uniform vec4 ice_clear : source_color = vec4(0.5, 0.66, 0.75, 1.0);
+uniform vec4 ice_milky : source_color = vec4(0.8, 0.87, 0.92, 1.0);
+uniform float ice_cracks = 2.2;
+uniform float ice_snow = 0.45;
 
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
@@ -85,6 +96,29 @@ float caustic(vec2 q, float t) {
 	return c * 0.5;
 }
 
+// Risse im Eis (Lage in der Welt, m): 1 auf einem Riss, sonst 0 – Kanten zwischen unregelmäßigen Zellen
+float cracks(vec2 q) {
+	vec2 p = q * ice_cracks;
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	float d1 = 8.0;
+	float d2 = 8.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 g = vec2(float(x), float(y));
+			vec2 o = vec2(hash(i + g), hash(i + g + 7.3));
+			float d = length(g + o - f);
+			if (d < d1) {
+				d2 = d1;
+				d1 = d;
+			} else if (d < d2) {
+				d2 = d;
+			}
+		}
+	}
+	return 1.0 - smoothstep(0.0, 0.05, d2 - d1);
+}
+
 // Lage in der Kamera hinter dem Bildpunkt uv (aus dem Tiefenbild)
 vec3 view_behind(vec2 uv, mat4 inv_proj) {
 	float d = texture(depth_tex, uv).r;
@@ -97,10 +131,12 @@ void vertex() {
 }
 
 void fragment() {
-	float t = TIME;
+	float ice = clamp(season_winter, 0.0, 1.0);
+	// im Eis steht die Zeit still (Wellen, Lichtkringel, Funken)
+	float t = ice > 0.999 ? 0.0 : TIME;
 	vec2 g = UV;
 	float dist = length(CAMERA_POSITION_WORLD - world_pos);
-	float strength = ripple_strength * (1.0 - smoothstep(fade_distance * 0.4, fade_distance, dist));
+	float strength = ripple_strength * (1.0 - smoothstep(fade_distance * 0.4, fade_distance, dist)) * (1.0 - 0.75 * ice);
 	float e = 0.03;
 	float h = waves(g, t);
 	float hx = waves(g + vec2(e, 0.0), t);
@@ -124,16 +160,36 @@ void fragment() {
 	float depth_r = max(world_pos.y - bed_r.y, 0.0);
 	vec3 bed = textureLod(screen_tex, ruv, 0.0).rgb;
 	// Lichtkringel am Grund (heller, wo schon Licht ist – nachts nicht)
-	float c = caustic(bed_r.xz, t) * (1.0 - smoothstep(fade_distance * 0.3, fade_distance * 0.8, dist));
+	float c = ice > 0.999 ? 0.0 : caustic(bed_r.xz, t) * (1.0 - smoothstep(fade_distance * 0.3, fade_distance * 0.8, dist))
+		* (1.0 - ice);
 	bed *= 1.0 + caustics * c * smoothstep(0.02, 0.08, depth_r);
 	// je tiefer, desto blauer
 	float a = 1.0 - exp(-absorption * depth_r);
 	vec3 water = mix(shallow_color.rgb, deep_color.rgb, clamp(depth_r * 3.2, 0.0, 1.0));
 	// Schaum: am flachen Rand ein heller Hauch, der mitfließt
-	float froth = smoothstep(0.035, 0.0, depth) * smoothstep(0.55, 0.75, waves(g * vec2(2.0, 4.0), t * 1.3)) * foam;
+	float froth = smoothstep(0.035, 0.0, depth) * smoothstep(0.55, 0.75, waves(g * vec2(2.0, 4.0), t * 1.3)) * foam * (1.0 - ice);
 	// Licht: die Wasserfarbe wird beleuchtet (ALBEDO), der Grund kommt schon beleuchtet aus dem Bild (EMISSION)
 	ALBEDO = mix(water * a, vec3(0.95), froth);
 	EMISSION = bed * tint.rgb * (1.0 - a) * (1.0 - froth);
+	float rough = roughness_value;
+	float snow_on_ice = 0.0;
+	if (ice > 0.001) {
+		// Eis: milchig in großen Flecken, sonst klar (dort schimmert der Grund durch); Risse und Bläschen nur aus der Nähe
+		float near_ice = 1.0 - smoothstep(fade_distance * 0.3, fade_distance * 0.7, dist);
+		float milky = smoothstep(0.35, 0.75, value_noise(world_pos.xz * 1.3 + 4.1) * 0.7 + value_noise(world_pos.xz * 4.0) * 0.3);
+		vec3 ice_col = mix(ice_clear.rgb, ice_milky.rgb, milky);
+		float crack = cracks(world_pos.xz) * near_ice * (0.5 + 0.5 * milky);
+		float bubble = smoothstep(0.86, 0.93, value_noise(world_pos.xz * 22.0)) * near_ice;
+		ice_col = mix(ice_col, vec3(0.93, 0.96, 0.98), max(crack * 0.7, bubble * 0.5));
+		// Schnee auf dem Eis: in Flecken, die der Wind zusammengeweht hat, und am flachen Ufer
+		float drift = value_noise(world_pos.xz * 0.8 + 11.0) * 0.75 + value_noise(world_pos.xz * 3.1) * 0.25;
+		snow_on_ice = clamp(smoothstep(1.0 - ice_snow, 1.0 - ice_snow + 0.12, drift) + smoothstep(0.04, 0.0, depth), 0.0, 1.0);
+		float clear = (1.0 - milky) * (1.0 - snow_on_ice);
+		vec3 ice_albedo = mix(ice_col * (1.0 - 0.45 * clear), snow_color.rgb, snow_on_ice);
+		ALBEDO = mix(ALBEDO, ice_albedo, ice);
+		EMISSION = mix(EMISSION, bed * vec3(0.7, 0.85, 0.95) * clear * 0.35, ice);
+		rough = mix(rough, mix(0.08, 0.85, snow_on_ice), ice);
+	}
 	// Sonnenglitzer: je Zelle eine Facette, die sich wiegt; spiegelt sie die Sonne zur Kamera, blitzt sie
 	if (sun_glint.w > 0.001) {
 		float near = 1.0 - smoothstep(fade_distance * 0.25, fade_distance * 0.6, dist);
@@ -150,10 +206,10 @@ void fragment() {
 		vec3 to_cam = normalize(CAMERA_POSITION_WORLD - world_pos);
 		float s = max(dot(reflect(-to_cam, n_facet), normalize(sun_glint.xyz)), 0.0);
 		float glint = pow(s, glint_sharpness) * glint_strength * sun_glint.w * near * round_spot;
-		EMISSION += vec3(1.0, 0.95, 0.84) * glint * (1.0 - froth) * smoothstep(0.02, 0.06, depth);
+		EMISSION += vec3(1.0, 0.95, 0.84) * glint * (1.0 - froth) * smoothstep(0.02, 0.06, depth) * (1.0 - snow_on_ice);
 	}
 	ALPHA = 1.0;
-	ROUGHNESS = roughness_value;
+	ROUGHNESS = rough;
 	METALLIC = 0.0;
 	SPECULAR = 0.6;
 }

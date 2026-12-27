@@ -1763,12 +1763,31 @@ var weather_seed: int = 1871
 var weather_chances: Dictionary = {
 	"summer": {"sunny": 0.36, "fair": 0.30, "cloudy": 0.14, "showers": 0.14, "rainy": 0.06},
 	"autumn": {"sunny": 0.22, "fair": 0.26, "cloudy": 0.22, "showers": 0.18, "rainy": 0.12},
-	# Winter (seit dem 22.12.2026): bis Schneefall kommt (Schritt 2 in .scratch/winter), regnet es im Winter nicht
-	"winter": {"sunny": 0.32, "fair": 0.34, "cloudy": 0.34, "showers": 0.0, "rainy": 0.0},
+	# Winter (seit dem 22.12.2026, .scratch/winter): kein Regen, dafür leichter Schneefall (snow_showers) und Schneetage (snowy);
+	# klare Tage sind Frosttage
+	"winter": {"sunny": 0.24, "fair": 0.22, "cloudy": 0.22, "showers": 0.0, "rainy": 0.0, "snow_showers": 0.2, "snowy": 0.12},
 }
-## Wolkendecke je Wetter (0 = klar, 1 = zu) und bei Regen.
-var weather_cover: Dictionary = {"sunny": 0.16, "fair": 0.42, "cloudy": 0.80, "showers": 0.55, "rainy": 0.86}
+## Wolkendecke je Wetter (0 = klar, 1 = zu) und bei Regen bzw. Schneefall (Schneewolken sind heller als Regenwolken).
+var weather_cover: Dictionary = {"sunny": 0.16, "fair": 0.42, "cloudy": 0.80, "showers": 0.55, "rainy": 0.86, "snow_showers": 0.62,
+	"snowy": 0.88}
 var weather_cover_rain: float = 0.97
+var weather_cover_snow: float = 0.92
+## Leichter Schneefall (seit dem Winter): so oft am Tag, so lang (Spielminuten), zwischen diesen Stunden, so dicht (0–1).
+var weather_snow_showers: Vector2i = Vector2i(1, 3)
+var weather_snow_shower_minutes: Vector2 = Vector2(30.0, 100.0)
+var weather_snow_shower_hours: Vector2 = Vector2(7.0, 21.0)
+var weather_snow_shower_strength: Vector2 = Vector2(0.3, 0.6)
+## Schneetag: lange Zeiten mit Schneefall (Beginn in Stunden von–bis, Dauer in Stunden von–bis), so dicht.
+var weather_snowy_spans: Array[Vector4] = [Vector4(5.0, 9.0, 3.0, 6.0), Vector4(12.0, 16.0, 3.0, 6.0)]
+var weather_snowy_strength: Vector2 = Vector2(0.6, 1.0)
+## Schneefall setzt so weich ein und hört so weich auf (Spielminuten).
+var weather_snow_ramp: float = 20.0
+## Frost im Winter (0–1, Raureif und Eisblumen): so stark je Wetter des Tages (fehlt eins: 0,3), dazu bei Morgennebel; in der Sonne
+## taut er zwischen diesen Stunden (an trüben Tagen nur halb), ab dem Abend friert es wieder (Stunden: von – ganz).
+var weather_frost: Dictionary = {"sunny": 1.0, "fair": 0.8, "cloudy": 0.4, "snow_showers": 0.3, "snowy": 0.2}
+var weather_frost_fog: float = 0.6
+var weather_frost_thaw_hours: Vector2 = Vector2(9.5, 13.0)
+var weather_frost_return_hours: Vector2 = Vector2(16.5, 21.0)
 ## Schauer: so viele am Tag, so lang (Spielminuten), zwischen diesen Stunden, so stark (0–1).
 var weather_showers: Vector2i = Vector2i(1, 3)
 var weather_shower_minutes: Vector2 = Vector2(25.0, 70.0)
@@ -1804,6 +1823,10 @@ var weather_sky_grey: float = 0.55
 var weather_sky_grey_color: Color = Color(0.62, 0.66, 0.72)
 var weather_haze_boost: float = 2.2
 var weather_rain_darkness: float = 0.75
+## Schneefall (seit dem Winter): so dunkel werden die Wolken (0–1, Schneewolken sind hell), Dunst so viel dichter bei vollem
+## Schneefall (man sieht nicht so weit).
+var weather_snow_darkness: float = 0.3
+var weather_snow_haze_boost: float = 4.0
 ## Morgennebel: Dunst so viel dichter.
 var weather_fog_haze_boost: float = 9.0
 ## Wind: Wolken ziehen so viel schneller.
@@ -1838,6 +1861,20 @@ var rain_street_activity: float = 0.55
 var rain_wet_seats: float = 0.3
 ## Bei starkem Regen besuchen so viel mehr Passanten einen Laden oder das Pub (Anteil).
 var rain_shop_boost: float = 0.6
+## Bei Schneefall (seit dem Winter): so viel schneller unterwegs (Anteil), so viele Leute sind bei dichtem Schneefall noch
+## unterwegs (Anteil), so viel mehr gehen in einen Laden (Anteil). Liegt Schnee (Winter), setzt sich niemand auf Bänke draußen.
+var snow_hurry: float = 0.1
+var snow_street_activity: float = 0.65
+var snow_shop_boost: float = 0.5
+## Schneeflocken (Snowfall): so viele bei dichtem Schneefall, in diesem Umkreis um die Kamera (m), so hoch darüber (m), so schnell
+## (m/s), Größe von–bis (m); Schräge bei Wind (m/s zur Seite); wie stark sie trudeln (Stärke, Größe der Wirbel in m).
+var snowfall_count: int = 14000
+var snowfall_radius: float = 14.0
+var snowfall_height: float = 8.0
+var snowfall_speed: float = 1.0
+var snowfall_size: Vector2 = Vector2(0.03, 0.06)
+var snowfall_wind_slant: float = 0.9
+var snowfall_swirl: Vector2 = Vector2(0.35, 2.5)
 ## Staubteilchen im Lichtstrahl der Ladenfenster an ganz trüben Tagen (Anteil; bei Sonne alle).
 var dust_overcast_share: float = 0.3
 ## Regenrauschen (assets/audio/ambience/rain.ogg, sobald es eine Aufnahme gibt): Lautstärke bei vollem Regen (dB).

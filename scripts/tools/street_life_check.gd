@@ -21,7 +21,8 @@ extends Node
 ## --gate_closed (das Gartentor in der Gasse ist zu, AlleyGate: es muss für alle von allein aufgehen; seit Zettel 04b der Oase),
 ## --gate_log (jedes Auf- und Zugehen des Gartentors ausgeben, mit wem und wo), --garden_walk (alle Spaziergänger und Katzen,
 ## die an der Gasse vorbeikommen, gehen in den Garten – viel Betrieb am Gartentor).
-## --weather=<sunny|cloudy|rainy|fog> (Wetter fest wie die Testtaste F12; seit dem Wetter: Schirme, Eile, nasse Bänke).
+## --weather=<sunny|cloudy|rainy|fog|snowy> (Wetter fest wie die Testtaste F12; seit dem Wetter: Schirme, Eile, nasse Bänke;
+## snowy = Schneefall).
 ## --season=<summer|autumn|winter> (Jahreszeit fest, sonst wie in den Einstellungen; seit dem Winter).
 
 const STEP := 1.0 / 30.0
@@ -38,7 +39,7 @@ var _report := {
 	"appeared": 0, "vanished": 0, "appear_in_view": [], "vanish_in_view": [],
 	"appear_open": 0, "vanish_open": 0, "places": {},
 	"overlap": [], "player_bump": [], "solid": [], "stuck": [], "stall": [], "vehicle_close": [], "vehicle_cat": [], "floor": [],
-	"min_walker_gap": INF, "min_player_gap": INF, "samples": 0, "vehicles": {}, "crossing": 0, "browsing": 0, "alley": 0, "sitting": 0,
+	"min_walker_gap": INF, "min_player_gap": INF, "samples": 0, "vehicles": {}, "crossing": 0, "browsing": 0, "alley": 0, "sitting": 0, "sitting_out": 0,
 }
 var _track := {}  # Passant -> [letzte Stelle, Zeit seit Bewegung]
 var _cat_track := {}  # Katze -> [letzte Stelle, Zeit ohne Bewegung beim Laufen]
@@ -357,6 +358,9 @@ func _measure() -> void:
 			_report.alley += 1
 		if walker.get_action_type() == "sit":
 			_report.sitting += 1
+			# draußen (nicht im Pub oder in einem Haus) – im Winter muss das 0 sein (Schnee auf den Bänken)
+			if not action.has("pub_seat") and walker.floor_y <= 0.0:
+				_report.sitting_out += 1
 	_check_floor(walkers)
 	for i in walkers.size():
 		var a := walkers[i]
@@ -554,8 +558,8 @@ func _print_report() -> void:
 		print("  SICHTBAR: ", line)
 	print("Orte (+ erscheinen, - verschwinden): ", _report.places)
 	print("Fahrzeuge losgefahren: ", _report.vehicles)
-	print("Messungen mit Passanten beim Überqueren: %d, vor einem Schaufenster: %d, in einer Gasse: %d, auf der Bank: %d" % [
-		_report.crossing, _report.browsing, _report.alley, _report.sitting])
+	print("Messungen mit Passanten beim Überqueren: %d, vor einem Schaufenster: %d, in einer Gasse: %d, sitzend: %d (davon draußen %d)" % [
+		_report.crossing, _report.browsing, _report.alley, _report.sitting, _report.sitting_out])
 	print("Kleinster Abstand zwischen Passanten: %.2f m, zur Spielfigur: %.2f m" % [_report.min_walker_gap, _report.min_player_gap])
 	for key in ["overlap", "player_bump", "solid", "stuck", "stall", "vehicle_close", "vehicle_cat", "floor"]:
 		var list: Array = _report[key]

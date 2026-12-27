@@ -71,11 +71,11 @@ func _process(delta: float) -> void:
 	_update_birds()
 
 
-## Am Tag, ohne Regen und Nebel.
+## Am Tag, ohne Regen, Schneefall und Nebel.
 func _good_weather() -> bool:
 	if not GameClock.is_between(GameConfig.sky_flock_hours.x, GameConfig.sky_flock_hours.y):
 		return false
-	if GameConfig.weather_enabled and (Weather.rain > 0.2 or Weather.fog > 0.4):
+	if GameConfig.weather_enabled and (Weather.rain > 0.2 or Weather.snow > 0.2 or Weather.fog > 0.4):
 		return false
 	return get_viewport().get_camera_3d() != null
 

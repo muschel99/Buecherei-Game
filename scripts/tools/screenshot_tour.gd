@@ -39,7 +39,8 @@ extends Node
 ##   --quality=<0|1|2>  Grafikstufe Niedrig/Mittel/Hoch (am Ende wird die alte Stufe zurückgestellt)
 ##   --no_street_life   ohne Straßenleben (zum Vergleich)
 ##   --time=<stunde>    Uhrzeit (z. B. 7.5 = 7:30; Standard 16.5), die Uhr steht dann still
-##   --weather=<wetter> Wetter fest einstellen: sunny, cloudy, rainy, rainbow, fog (wie die Testtaste F12; Standard: wie gewürfelt)
+##   --weather=<wetter> Wetter fest einstellen: sunny, cloudy, rainy, rainbow, fog, snowy (Schneefall; wie die Testtaste F12;
+##                      Standard: wie gewürfelt)
 ##   --flock=geese|small  einen Vogelschwarm genau über den ersten Blickpunkt schicken (SkyFlocks, seit der Design-Runde)
 ##   --chalk=a,b@x,z    diese Kreidebilder auf die freien Plätze nahe (x, z) legen (ChalkDrawings, seit der Design-Runde)
 ##   --ui=pause[:Seite] Pausenmenü (Buch) mit dieser Seite, z. B. --ui=pause:Grafik

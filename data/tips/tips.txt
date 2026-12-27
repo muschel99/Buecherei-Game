@@ -13,7 +13,7 @@
 # Seite mehr.
 # Symbole: keys (Tasten), books (Bücher), shelf (Regal), deco (Pflanze), furniture (Sessel),
 #          palette (Farbe), shop (Karton), heart (Herz), lamp (Lampe), star (Stern), umbrella (Schirm), sun,
-#          sun_cloud, cloud, rain, fog, moon, moon_cloud (Wetter)
+#          sun_cloud, cloud, rain, fog, moon, moon_cloud, snow (Wetter), snowflake (Schneeflocke)
 
 = Steuerung | keys
 == Unterwegs in der Bücherei
@@ -238,3 +238,22 @@ An windigen Tagen ziehen die Wolken schneller, die Wimpel flattern, und im Herbs
 
 == Immer schön?
 Magst du lieber immer Sonnenschein? Im Pausenmenü unter „Spiel“ stellst du das Wetter auf „Immer schön“.
+
+= Winter | snowflake
+== Die Torgasse im Schnee
+Im Pausenmenü unter „Spiel“ stellst du die Jahreszeit ein. Im Winter liegt dicker Schnee auf den Dächern, Straßen und Ästen – er bleibt den ganzen Winter über liegen.
+
+Die Laubbäume sind kahl. Buchs, Efeu, Lorbeer und Heidekraut bleiben grün.
+
+== Schneefall
+Manchmal schneit es ein bisschen, an Schneetagen fast den ganzen Tag. Neben der Uhr zeigt dann eine kleine Wolke mit Schneeflocken, dass es schneit.
+
+Bei dichtem Schneefall sind weniger Leute unterwegs, und viele wärmen sich in einem Laden auf.
+
+== Frost und Eis
+An klaren Wintertagen ist es frostig. Morgens glitzert der Schnee in der Sonne besonders schön.
+
+Der Bach im Garten ist zugefroren, und auf den Gehwegen gibt es glatte Stellen.
+
+== Bänke im Schnee
+Auf verschneite Bänke setzt sich niemand – auch die Katzen nicht. Lieber geht man ins Warme.

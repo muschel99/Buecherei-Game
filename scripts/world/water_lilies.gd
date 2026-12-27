@@ -2,7 +2,8 @@ class_name WaterLilies
 extends Node3D
 ## Seerosen im Bach (seit der Design-Runde „22 Verbesserungen“): an jedem Platz in GameConfig.stream_lily_spots ein Grüppchen
 ## Seerosenblätter (verschieden groß und gedreht, nie übereinander) und ein, zwei Blüten dazwischen – im Herbst blüht nur noch jede
-## zweite (wechselt nur, wenn die Kamera gerade nicht hinsieht). Alles schaukelt ganz sanft auf den Wellen.
+## zweite (wechselt nur, wenn die Kamera gerade nicht hinsieht). Alles schaukelt ganz sanft auf den Wellen. Im Winter ist der Bach
+## zugefroren: dann sind auch die Blätter fort (seit dem Winter, Schritt 2; ebenso nur, wenn die Kamera nicht hinsieht).
 ## Ein Platz wird auf den Bach geschoben: Er bleibt auf seiner Seite der Mitte, die Blätter liegen ganz im Wasser (Abstand zum Ufer)
 ## und nicht an der Brücke oder in den Tunneln. Libellen setzen sich gern auf die Blätter (Gruppe PAD_GROUP, Dragonflies).
 ## Modelle: assets/models/world/water_lily_pad.glb, water_lily_flower.glb (tools/blender/build_storybook_pond.py, Ursprung =
@@ -24,6 +25,7 @@ var _floats: Array[Node3D] = []
 var _phases := PackedFloat32Array()
 var _rest_y := PackedFloat32Array()
 var _flowers: Array[Node3D] = []
+var _pads: Array[Node3D] = []
 var _time := 0.0
 var _season_wait := 0.0
 
@@ -111,20 +113,27 @@ func _add_float(scene: PackedScene, at: Vector2, scale_value: float, rng: Random
 	_rest_y.append(y)
 	if is_pad:
 		holder.add_to_group(PAD_GROUP)
+		_pads.append(holder)
 	else:
 		_flowers.append(holder)
 
 
-## Blüten im Sommer alle, im Herbst jede zweite, im Winter keine; ohne force nur, wenn die Kamera die Blüte gerade nicht sieht.
+## Blüten im Sommer alle, im Herbst jede zweite, im Winter keine (und keine Blätter – der Bach ist zugefroren); ohne force nur,
+## wenn die Kamera die Stelle gerade nicht sieht.
 func _update_flowers(force: bool) -> void:
 	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
 	for i in _flowers.size():
-		var flower := _flowers[i]
 		var bloom := not Season.is_winter() and (not Season.is_autumn() or i % 2 == 0)
-		if flower.visible == bloom:
-			continue
-		if force or camera == null or not camera.is_position_in_frustum(flower.global_position):
-			flower.visible = bloom
+		_show(_flowers[i], bloom, force, camera)
+	for pad in _pads:
+		_show(pad, not Season.is_winter(), force, camera)
+
+
+func _show(node: Node3D, on: bool, force: bool, camera: Camera3D) -> void:
+	if node.visible == on:
+		return
+	if force or camera == null or not camera.is_position_in_frustum(node.global_position):
+		node.visible = on
 
 
 ## Nächster Punkt auf der Mittellinie und die Fließrichtung dort: [Vector2 Punkt, Vector2 Richtung].

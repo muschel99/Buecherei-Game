@@ -197,15 +197,20 @@ func activity() -> float:
 	return maxf(0.0, GameConfig.street_activity * time_activity() * weather_activity())
 
 
-## Bei Regen sind weniger Leute unterwegs (seit dem Wetter): 1 = wie immer … GameConfig.rain_street_activity bei starkem Regen.
+## Bei Regen und dichtem Schneefall sind weniger Leute unterwegs (seit dem Wetter): 1 = wie immer …
+## GameConfig.rain_street_activity bei starkem Regen (snow_street_activity bei dichtem Schneefall).
 static func weather_activity() -> float:
 	if not GameConfig.weather_enabled:
 		return 1.0
-	return lerpf(1.0, GameConfig.rain_street_activity, clampf(Weather.rain * 1.4, 0.0, 1.0))
+	return lerpf(1.0, GameConfig.rain_street_activity, clampf(Weather.rain * 1.4, 0.0, 1.0)) \
+		* lerpf(1.0, GameConfig.snow_street_activity, clampf(Weather.snow * 1.4, 0.0, 1.0))
 
 
-## Nasse Bänke (seit dem Wetter): Nach Regen setzt sich niemand draußen hin, bis es wieder trocken ist.
+## Nasse Bänke (seit dem Wetter): Nach Regen setzt sich niemand draußen hin, bis es wieder trocken ist. Im Winter liegt Schnee
+## auf allen Bänken draußen (seit dem Winter) – dann setzt sich auch niemand.
 static func seats_wet() -> bool:
+	if Season.winter * GameConfig.snow_cover_winter > 0.5:
+		return true
 	return GameConfig.weather_enabled and (Weather.wet > GameConfig.rain_wet_seats or Weather.is_raining())
 
 
@@ -1419,8 +1424,9 @@ func _launch(plan: Dictionary) -> Passerby:
 	# Wer im Pub Platz nehmen will, kommt ohne Einkaufstasche (die hinge sonst an der Hand am Tisch)
 	if (plan.actions as Array).any(func(a: Dictionary) -> bool: return a.has("pub_seat")):
 		walker.give_bag(false)
-	# Tempo passend zur Gangart (schlendern und mit Tasche langsamer); bei Regen eiliger
-	walker.speed_pref = plan.speed * walker.speed_factor() * (1.0 + GameConfig.rain_hurry * (1.0 if Weather.is_raining() else 0.0))
+	# Tempo passend zur Gangart (schlendern und mit Tasche langsamer); bei Regen eiliger, bei Schneefall etwas
+	var hurry := GameConfig.rain_hurry if Weather.is_raining() else (GameConfig.snow_hurry if Weather.is_snowing() else 0.0)
+	walker.speed_pref = plan.speed * walker.speed_factor() * (1.0 + hurry)
 	walker.comfort_pref = plan.comfort
 	walker.side = plan.side
 	_walkers.append(walker)
@@ -1563,8 +1569,9 @@ func _plan_walker(start: Dictionary) -> Dictionary:
 
 	# Laden besuchen (seit Etappe 6i): hineingehen, stöbern, an die Theke, mit Tüte wieder heraus
 	var shop := {}
-	# bei Regen gehen mehr Leute in einen Laden oder ins Pub (ins Trockene)
-	if homes and _rng.randf() < GameConfig.shop_visit_chance * (1.0 + GameConfig.rain_shop_boost * Weather.rain):
+	# bei Regen gehen mehr Leute in einen Laden oder ins Pub (ins Trockene), bei Schneefall ins Warme
+	if homes and _rng.randf() < GameConfig.shop_visit_chance * (1.0 + GameConfig.rain_shop_boost * Weather.rain
+			+ GameConfig.snow_shop_boost * Weather.snow):
 		shop = homes.pick_shop(s0, end_s, dir, start_side, cross_s, end_side)
 
 	# Bank oder Stuhl an der Straße auf dem Weg (auf der Seite, auf der man dort gerade geht)

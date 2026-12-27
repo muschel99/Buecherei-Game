@@ -58,9 +58,9 @@
 | 10b | Fahrzeuge neu modellieren (vorgemerkt)   | offen         |
 | 11  | Atmosphäre (Tageszeit-Licht; Musik und Geräusche seit 6e) | offen |
 | 11b | Geräuschkulisse für die Straße – in 6e erledigt | fertig |
-| 11c | Wetter (Regen, Wind, Wolken, Schnee – passend zu Jahreszeit und Tageszeit) | in Arbeit (Regen, Wolken, Wind, Nebel, Regenbogen fertig; liegender Schnee im Winter fertig, Schneefall offen) |
+| 11c | Wetter (Regen, Wind, Wolken, Schnee – passend zu Jahreszeit und Tageszeit) | in Arbeit (Regen, Wolken, Wind, Nebel, Regenbogen, liegender Schnee, Schneefall und Frost fertig; Gewitter offen) |
 | 12  | Story „Das Buch der Torgasse“ und Spiegel | fertig       |
-| 13  | Gasse, Fassade und Jahreszeiten          | in Arbeit (Winter, Schritt 1 von 5 fertig) |
+| 13  | Gasse, Fassade und Jahreszeiten          | in Arbeit (Winter, Schritt 2 von 5 fertig) |
 | 14  | Feinschliff                              | offen         |
 
 (Seit Etappe 6 sind die späteren Etappen eine Nummer weitergerückt: Wirtschaft ist jetzt 7, Café 9,
@@ -2252,7 +2252,8 @@ berührt. Plan und Haken: `.scratch/wetter-und-mehr/plan.md`.
 - [x] 20 Vögel besuchen die selbst aufgestellte Vogeltränke und das Vogelhäuschen vor der Bücherei
 - Musik bei Regen aus `music/rain`, sobald dort Stücke liegen; Regenrauschen kommt mit einer Aufnahme (Wunschliste ASSET_GUIDE)
 - [x] Liegender Schnee im Winter: erledigt am 22.12.2026 (siehe „Winter in der Torgasse“)
-- [ ] Später: Schneefall, Gewitter, Regenrinnen tropfen, Häuser als Spiegelbild in den Pfützen
+- [x] Schneefall, Frost, gefrorene Pfützen und Bach: erledigt am 27.12.2026 (siehe „Winter in der Torgasse“, Schritt 2)
+- [ ] Später: Gewitter, Regenrinnen tropfen, Häuser als Spiegelbild in den Pfützen
 
 ## Design-Runde: 22 Verbesserungen (Auftrag der Entwicklerin vom 10.12.2026)
 „Ich möchte, dass du nochmal 20 größere Verbesserungen machst, gerne mehr zum Design des Spieles.“ Dazu zwei eigene Wünsche:
@@ -2400,7 +2401,20 @@ Nach jedem Schritt testet sie.
   - Laubbäume kahl, Blumen ruhen; Hecken, Buchs, Efeu, Lorbeer & Co. bleiben grün, Heide und Winter-Stiefmütterchen blühen
   - Winterlicht (tiefere Sonne, kühler, Laternen früher an), mehr Kaminrauch, Passanten in Strick und Stiefeln,
     Kreidebilder unter dem Schnee, keine Libellen und Seerosen-Blüten
-- [ ] Schritt 2 – Schneefall und Winterwetter (Flocken, Frost, Nebel, gefrorene Pfützen und Bach, Symbol, Morgenzettel, Gespräche)
+- [x] **Schritt 2 – Schneefall und Winterwetter** (27.12.2026)
+  - Winterwetter statt Regen: klare Frosttage, heitere und wolkige Tage, leichter Schneefall, Schneetage, dazu Nebel und Wind;
+    der liegende Schnee bleibt immer gleich dick
+  - Schneeflocken rund um die Kamera: langsam, trudelnd, bei Wind schräg; sie landen auf Dächern, Markisen und dem Boden, nie
+    drinnen (auch nicht im Glasanbau – dort fiel bisher auch der Regen durchs Glasdach, jetzt nicht mehr)
+  - Bei Schneefall heller grauer Himmel, man sieht nicht so weit; weniger Leute unterwegs, mehr gehen in die Läden, weniger
+    Vögel und Katzen draußen
+  - Frost: an klaren Wintermorgen glitzert der Schnee stärker, mittags taut der Frost in der Sonne
+  - Bach im Garten zugefroren (bläuliches Eis mit Rissen und Bläschen, Schnee in Flecken darauf), Seerosenblätter fort;
+    gefrorene Pfützen als glatte Stellen auf den Gehwegen und in den Fahrspuren
+  - Niemand setzt sich auf verschneite Bänke draußen (Passanten, Gäste, Katzen)
+  - Schneeflocke neben der Uhr, Morgenzettel („leichter Schneefall nachmittags“, „klar und frostig“, „Schneetag“; lange
+    Vorhersagen brechen sauber um), neue Gespräche (@schnee, @frost, @winter; Sätze über Blumen und Bänke nicht im Winter),
+    Tipps-Thema „Winter“, Testtaste F12 mit „Schneefall“
 - [ ] Schritt 3 – Winterkleidung (Wollmantel, Caban, Teddymantel, Ohrenwärmer, Lammfellstiefel, Look „Winter“)
 - [ ] Schritt 4 – Winterleben (Atemwölkchen, Eiszapfen, Schneemänner, Schnee schippen, Rotkehlchen, Katzen am Kamin)
 - [ ] Schritt 5 – Weihnachtsschmuck (Kränze, Lichter in den Fenstern, Tannenbaum auf dem Platz, Deko für die Bücherei)
@@ -2425,8 +2439,8 @@ Nach jedem Schritt testet sie.
 
 ## Etappe 11c – Wetter (Wunsch der Entwicklerin seit Etappe 6h)
 - [x] Regen, Wolken, Wind und Nebel: erledigt am 09.12.2026 (siehe „Wetter und 20 Verbesserungen“) · [x] Regenbogen
-  (Design-Runde, 10.12.2026) · [x] liegender Schnee im Winter (22.12.2026, siehe „Winter in der Torgasse“) · [ ] Schneefall,
-  Gewitter
+  (Design-Runde, 10.12.2026) · [x] liegender Schnee im Winter (22.12.2026, siehe „Winter in der Torgasse“) · [x] Schneefall
+  und Frost (27.12.2026) · [ ] Gewitter
 - Regen (Pfützen, nasse Straße, Tropfen an Markisen, Schirme der Passanten), Wind (Bäume, Markisen, Blätter,
   Fahnen), Wolken (Himmel und Licht), Schnee (liegt auf Dächern, Fensterbänken und Gehwegen)
 - Passend zu Jahreszeit und Tageszeit (baut auf Etappe 7 – Tagesablauf – und 11 – Tageszeit-Licht – auf);

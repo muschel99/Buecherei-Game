@@ -51,8 +51,20 @@ Geräusche und Musik: Ordner `music/winter` gibt es seit 6f; knirschende Schritt
   Farbe mit (kostet Leistung, mit lavapipe ~2 GB mehr Speicher).
 - Winterlicht in DayCycle (`_apply_winter`), Kreidebilder unter dem Schnee, keine Libellen, keine Seerosen-Blüten, mehr Kaminrauch,
   Passanten mit Strick/Dark-Academia und Stiefeln.
-- Prüfen: `scenes/tools/snow_probe.tscn` (Karte als Bild), `tools/screenshots.sh … --season=winter`, street_life_check
-  `--season=winter`, Godot 4.6.2.
+- **Winterwetter (Schritt 2):** `Weather` kennt `snow_showers` (leichter Schneefall) und `snowy` (Schneetag) – hinten an
+  `Weather.KINDS` angehängt (Lending speichert die Nummer). Schneefall geht in `Weather.snow` (nie in `rain`: sonst Schirme, Pfützen,
+  nasse Bänke), `Weather.frost` (0–1: klare Wintermorgen, taut in der Sonne); globale Werte `weather_snow`, `weather_frost`.
+  Wahrscheinlichkeiten und Stärken: `GameConfig.weather_chances["winter"]`, `weather_snow_*`, `weather_snowy_*`, `weather_frost*`.
+  Der liegende Schnee (`snow_cover`) hängt nicht am Wetter. Testtaste F12 / `--weather=snowy`.
+- **Flocken:** `scripts/world/snowfall.gd` (Snowfall unter Outside) + `snow_flake.gdshader`: entstehen überall im Raum um die Kamera
+  (nicht nur oben – sonst fehlt beim Gehen unten der Schnee), leben 6 s mit weichem Ein-/Ausblenden, trudeln im Shader, landen auf
+  dem Höhenfeld von AutumnLeaves (`ground_needed_by_snow`). Glas schreibt keine Tiefe – darum blendet der Shader Flocken in den
+  Innenraum-Kästen aus (ebenso jetzt Regen und Spritzer). Nach einem Kamerasprung oder beim Einsetzen: `restart()` mit preprocess.
+- **Eis:** `stream_water.gdshader` mit `season_winter` (Eis, Risse, Schnee in Flecken); Seerosenblätter im Winter weg
+  (WaterLilies). Gefrorene Pfützen im Boden-Shader: `icy` auf Trampelpfaden und in Radspuren (gleiches Rauschen wie die Pfützen).
+- Bänke: `StreetLife.seats_wet()` ist im Winter immer wahr (Passanten, Gäste im Garten, Katzen).
+- Prüfen: `scenes/tools/snow_probe.tscn` (Karte als Bild), `tools/screenshots.sh … --season=winter [--weather=snowy]`,
+  street_life_check `--season=winter --weather=snowy` („sitzend … davon draußen“ muss im Winter 0 sein), Godot 4.6.2.
 
 ## Stand
 - 22.12.2026: Plan bestätigt, Schritt 1 begonnen.
@@ -60,3 +72,8 @@ Geräusche und Musik: Ordner `music/winter` gibt es seit 6f; knirschende Schritt
   Winterlicht; Telefonzelle innen schneefrei; Pflanzen-Möbel draußen bleiben grün nach `GameConfig.winter_green_furniture`).
   Geprüft: Godot 4.7 und 4.6.2 ohne Fehler, Straßenleben im Winter ohne Erscheinen/Verschwinden im Blickfeld. Wartet auf
   ihren Test; danach Schritt 2.
+- 27.12.2026: Schritt 1 hochgeladen. Sie: „Mach einfach mit dem nächsten Punkt weiter“ → Schritt 2 ohne ihren Test von Schritt 1.
+- 27.12.2026: Schritt 2 fertig (Winterwetter mit Schneefall, Schneetagen, Frost; Flocken; Bach und Pfützen gefroren; niemand auf
+  verschneiten Bänken; Symbol, Morgenzettel, Gespräche, Tipps-Thema „Winter“). Nebenbei behoben: Regen fiel durchs Glasdach in den
+  Glasanbau. Geprüft: Godot 4.7 und 4.6.2 ohne Script-/Shader-Fehler, Straßenleben im Winter mit Schneefall ohne Erscheinen/
+  Verschwinden im Blickfeld, draußen sitzt niemand. Wartet auf ihren Test; danach Schritt 3 (Winterkleidung).

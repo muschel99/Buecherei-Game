@@ -12,7 +12,10 @@
 #   @morgen Text …      gilt nur zu dieser Tageszeit: @morgen (5–11 Uhr), @mittag (11–17), @abend (17–22), @nacht (22–5)
 #   @regen Text …       gilt nur bei diesem Wetter (seit dem Wetter): @sonne (nur bei Tag), @klar (klarer Himmel, auch
 #                       nachts), @wolken, @regen, @nass (nach dem Regen), @nebel, @wind, @trocken (alles außer Regen),
-#                       @regenbogen (am Himmel steht gerade ein Regenbogen).
+#                       @regenbogen (am Himmel steht gerade ein Regenbogen); seit dem Winter: @schnee (es schneit gerade),
+#                       @frost (frostig kalt, vor allem an klaren Wintermorgen), @winter (Jahreszeit Winter) und
+#                       @ohne_schnee (alles außer Winter – für Sätze über Blumen, Bänke, warme Sonne). @trocken heißt: kein
+#                       Regen und kein Schneefall.
 #                       Mehrere Merkmale gehen: „@morgen @nebel Text“.
 #                       Passt ein Wetter-Satz, kommt er öfter dran als die anderen.
 #   > Antwort | Satz    nur bei „frage“: eine Antwort der Spielfigur (zum Anklicken) und was der Gast darauf sagt
@@ -51,6 +54,11 @@ Huhu! Hast du kurz Zeit?
 @regen Hallo! Was für ein Wetter, was?
 @nebel Hallo! Ich hätte dich im Nebel fast nicht erkannt.
 @wind Hallo! Halt deinen Hut fest – es ist so windig heute!
+@schnee Hallo! Na, auch unterwegs im Schneegestöber?
+@schnee Oh, hallo! Pass auf, dass du nicht ausrutschst.
+@frost Hallo! Brr, ist das kalt heute!
+@morgen @frost Guten Morgen! Ganz schön frostig heute, was?
+@winter Hallo! Schön, dich zu sehen – trotz der Kälte.
 
 == wieder
 Ach, da bist du ja wieder!
@@ -68,7 +76,7 @@ Hast du die Katze gesehen? Sie sitzt schon wieder auf der Mauer.
 Im Teeladen gibt es eine neue Sorte – mit Honig!
 Die Bäckerei riecht heute nach Zimtschnecken. Ich konnte nicht widerstehen.
 Ich mag diese Straße. Hier hat es nie jemand eilig.
-Die Blumen vor dem Blumenladen sind dieses Jahr besonders schön.
+@ohne_schnee Die Blumen vor dem Blumenladen sind dieses Jahr besonders schön.
 Ich habe gehört, im Pub gibt es bald wieder einen Rätselabend.
 Bücher sind wie kleine Reisen, findest du nicht?
 Ich habe neulich ein Buch gelesen, das ich nicht weglegen konnte. Bis spät in die Nacht!
@@ -80,12 +88,12 @@ Im Wolleladen gibt es so weiche Wolle. Ich stricke gerade einen Schal. // Er wir
 Hast du schon das Torhaus gesehen? Da wächst so eine schöne Glyzinie hinauf.
 Im Hof hinter der Gasse steht ein riesiger Baum. Darunter sitze ich gern auf der runden Bank.
 Ich zähle manchmal die Tauben auf dem Dach. Heute waren es sieben.
-Ich habe meine Fensterbank neu bepflanzt. Jetzt blüht alles ganz bunt.
+@ohne_schnee Ich habe meine Fensterbank neu bepflanzt. Jetzt blüht alles ganz bunt.
 Weißt du, was ich am liebsten mag? Wenn morgens die Läden aufmachen und alles nach frischem Brot riecht.
 Ich bin auf dem Weg zum Blumenladen. Meine Nachbarin hat heute Geburtstag.
 Im Teeladen haben sie mir eine Sorte empfohlen, die nach Apfelkuchen schmeckt. Stell dir vor!
 Ich dachte, ich hätte vorhin ein Eichhörnchen gesehen. // Es war dann doch eine Katze. Ich sollte meine Brille aufsetzen.
-@sonne Die Pflastersteine hier sind bestimmt hundert Jahre alt. Ich mag, wie sie in der Sonne glänzen.
+@sonne @ohne_schnee Die Pflastersteine hier sind bestimmt hundert Jahre alt. Ich mag, wie sie in der Sonne glänzen.
 Mein Großvater hat früher immer hier in der Straße eingekauft. Er hat so viel davon erzählt.
 Ich versuche gerade, mehr zu lesen. Jeden Abend zehn Seiten!
 Ich habe Zimtkekse gebacken. // Sie sind mir ein kleines bisschen dunkel geworden. Geschmeckt haben sie trotzdem.
@@ -103,17 +111,17 @@ Kennst du das? Man kauft ein Buch nur wegen des schönen Umschlags.
 Die kleine Gasse gegenüber ist mein Lieblingsweg. Da ist es immer so still.
 Im Modegeschäft hängt ein Mantel, den ich mir schon ewig anschaue. // Vielleicht gönne ich ihn mir zum Geburtstag.
 Ich habe heute zum ersten Mal Brot gebacken. Es ist ein bisschen flach geworden, aber es duftet herrlich.
-Weißt du, wer die Blumenkästen hier alle gießt? Ich habe es noch nie gesehen. Ein kleines Rätsel!
+@ohne_schnee Weißt du, wer die Blumenkästen hier alle gießt? Ich habe es noch nie gesehen. Ein kleines Rätsel!
 Ich habe mir vorgenommen, jede Woche einen neuen Laden in der Straße auszuprobieren.
-@trocken Manchmal setze ich mich einfach auf eine Bank und schaue den Leuten zu.
+@trocken @ohne_schnee Manchmal setze ich mich einfach auf eine Bank und schaue den Leuten zu.
 Eine Katze ist mir heute ein ganzes Stück nachgelaufen. Ich glaube, sie wollte nur Gesellschaft.
 @morgen Ich hole mir gleich ein frisches Brötchen. Das gehört einfach zum Morgen.
 @morgen @sonne Die Sonne kommt gerade über die Dächer. Wie schön das aussieht.
 @morgen Der Bäcker hatte noch warme Brötchen. Ich bin extra früh aufgestanden.
 @morgen @trocken Am Morgen ist die Straße so still. Nur die Vögel singen.
 @mittag @sonne Ich mache gerade eine kleine Pause. Die Sonne tut gut.
-@mittag @trocken Ich esse gleich ein Butterbrot auf der Bank. Mit Blick auf die Blumen.
-@mittag @sonne Mittags liegen die Katzen alle in der Sonne. Die haben es gut.
+@mittag @trocken @ohne_schnee Ich esse gleich ein Butterbrot auf der Bank. Mit Blick auf die Blumen.
+@mittag @sonne @ohne_schnee Mittags liegen die Katzen alle in der Sonne. Die haben es gut.
 @abend Die Laternen machen die Straße so gemütlich.
 @abend Gleich gibt es Abendessen. Ich freue mich schon.
 @abend Die Fenster leuchten jetzt so warm. Wie lauter kleine Bilder.
@@ -137,13 +145,29 @@ Eine Katze ist mir heute ein ganzes Stück nachgelaufen. Ich glaube, sie wollte 
 @regenbogen Ein Regenbogen! Als Kind habe ich immer nach dem Topf voll Gold am Ende gesucht.
 @regenbogen Schau, ein Regenbogen über den Dächern. Da hat sich der Regen doch gelohnt.
 @wolken Heute ist der Himmel ganz grau. Gut, dass die Läden so warm leuchten.
-@wolken Sieht nach Regen aus, oder? Ich habe sicherheitshalber meinen Schirm dabei.
+@wolken @ohne_schnee Sieht nach Regen aus, oder? Ich habe sicherheitshalber meinen Schirm dabei.
 @wolken An grauen Tagen lese ich doppelt so viel.
 @nebel Was für ein Nebel heute Morgen! Die Häuser am Ende der Straße sind ganz verschwunden.
 @nebel Im Nebel sieht die Straße aus wie in einem alten Märchen.
 @wind Der Wind pfeift heute ganz schön durch die Gassen.
 @wind Bei dem Wind fliegen die Wimpel fast davon.
-@sonne Bei dem Wetter sollte man eigentlich draußen lesen. Auf einer Bank in der Sonne.
+@sonne @ohne_schnee Bei dem Wetter sollte man eigentlich draußen lesen. Auf einer Bank in der Sonne.
+@schnee Ich liebe es, wenn es schneit. Dann wird die ganze Straße so leise.
+@schnee Schau mal, die Flocken! Als Kind habe ich immer versucht, sie mit der Zunge zu fangen.
+@schnee Bei so einem Schneegestöber bleibe ich am liebsten drinnen. Mit einem Buch und einem Kakao.
+@schnee Wenn es so weiterschneit, baue ich morgen einen Schneemann. Mit einer Möhre als Nase!
+@frost Heute ist es so kalt, dass meine Nase ganz rot wird.
+@frost Hörst du das? Der Schnee knirscht heute so schön unter den Schuhen.
+@frost @sonne Die Sonne auf dem Schnee – da glitzert alles wie lauter kleine Sterne.
+@winter Hast du gesehen? Der Bach hinter den Gärten ist ganz zugefroren.
+@winter Pass auf die glatten Stellen auf dem Gehweg auf. Ich wäre eben fast hingefallen.
+@winter Im Winter sind die Läden doppelt so gemütlich.
+@winter Ich habe meine dicksten Socken an. Zwei Paar sogar!
+@winter Die Dächer sehen mit dem Schnee aus wie mit Zuckerguss.
+@winter Die Vögel finden im Schnee kaum Futter. Ich streue ihnen jeden Morgen ein paar Körner.
+@winter @wolken Sieht nach Schnee aus, oder? Die Wolken sind so hell und schwer.
+@abend @winter Wenn abends die Fenster leuchten und Schnee liegt, sieht die Straße aus wie im Märchen.
+@nacht @winter Im Schnee ist es nachts gar nicht richtig dunkel.
 
 == drinnen
 Hier drinnen riecht es so schön nach Papier.
@@ -154,6 +178,10 @@ Hier drinnen riecht es so schön nach Papier.
 @nass Draußen glänzt jetzt alles vom Regen. Aber hier drinnen ist es am schönsten.
 @regenbogen Draußen steht gerade ein Regenbogen! Ich musste extra noch mal stehen bleiben.
 @sonne Die Sonne scheint so schön durchs Fenster auf die Regale.
+@schnee Wie schön warm es hier drinnen ist. Draußen schneit es immer noch.
+@schnee Ich bin ganz voller Schneeflocken. // Oh – entschuldige, jetzt tropft es auf den Boden.
+@frost Puh, ist das kalt draußen! Darf ich mich hier ein bisschen aufwärmen?
+@winter Im Winter lese ich am liebsten dicke Bücher. Die reichen bis zum Frühling.
 Ich könnte hier stundenlang stöbern.
 Deine Regale sind so gemütlich. Man weiß gar nicht, wo man anfangen soll.
 Ich habe gerade ein Buch entdeckt, von dem ich noch nie gehört hatte.

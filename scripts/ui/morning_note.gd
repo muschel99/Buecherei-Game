@@ -175,15 +175,26 @@ class NotePaper:
 		_append_forecast(result, day_stats)
 		return result
 
-	## „Heute: …“ – zu lang für eine Zeile? Dann nach dem Komma in die nächste Zeile (z. B. „morgens Nebel, windig“).
+	## „Heute: …“ – zu lang für eine Zeile? Dann nach einem Komma in die nächste Zeile (z. B. „morgens Nebel, windig“); nur ein
+	## Stück, das allein zu lang ist (im Winter „leichter Schneefall morgens und nachmittags“), bricht zwischen zwei Wörtern um.
 	static func _append_forecast(result: Array[String], day_stats: Dictionary) -> void:
 		if not day_stats.has("forecast"):
 			return
 		var parts := String(day_stats.forecast).split(", ")
-		var line := "Heute: " + parts[0]
-		var rest := ", ".join(parts.slice(1))
-		if line.length() + rest.length() + 2 <= FORECAST_LINE_CHARS or rest.is_empty():
-			result.append(line + (", " + rest if not rest.is_empty() else ""))
-		else:
-			result.append(line)
-			result.append("  " + rest)
+		var tokens: Array[String] = ["Heute:"]
+		for i in parts.size():
+			var room := FORECAST_LINE_CHARS - (7 if i == 0 else 2)
+			var piece := parts[i] + ("," if i < parts.size() - 1 else "")
+			if parts[i].length() <= room:
+				tokens.append(piece)
+			else:
+				for word in piece.split(" ", false):
+					tokens.append(word)
+		var line := tokens[0]
+		for token in tokens.slice(1):
+			if (line + " " + token).trim_suffix(",").length() <= FORECAST_LINE_CHARS:
+				line += " " + token
+			else:
+				result.append(line.trim_suffix(","))
+				line = "  " + token
+		result.append(line)

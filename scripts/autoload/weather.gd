@@ -8,20 +8,31 @@ extends Node
 ## fog (Morgennebel), wind, rainbow (seit der Design-Runde: Regenbogen nach manchen Schauern, sobald der Regen nachlässt;
 ## DayCycle zeigt ihn nur bei passendem Sonnenstand). Dazu kind (Wetter des Tages: "sunny", "fair", "cloudy", "showers", "rainy").
 ## Globale Shader-Werte: weather_wet, weather_rain (Pfützen, nasse Steine, Tropfen an den Scheiben), weather_wind (Markisen,
-## Pflanzen draußen und Wimpel schwingen stärker).
-## Signale: changed(kind) bei neuem Tageswetter, rain_changed(raining) wenn Regen einsetzt oder aufhört.
-## Testtaste F12 (DebugKeys): Wetter durchschalten (wie gewürfelt → sonnig → wolkig → Regen → Regenbogen → Nebel und Wind).
+## Pflanzen draußen und Wimpel schwingen stärker), seit dem Winter weather_snow und weather_frost (Schnee glitzert mehr).
+## Winter (seit dem 22.12.2026, .scratch/winter): statt Regen leichter Schneefall („snow_showers“) und Schneetage („snowy“) – snow
+## (0–1, Flocken: Snowfall) statt rain; klare Tage sind Frosttage (frost 0–1: morgens und nachts, taut in der Sonne). Der liegende
+## Schnee (Season) ändert sich mit dem Wetter nicht. Neue Wetterarten nur hinten an KINDS anhängen (Lending speichert die Nummer).
+## Signale: changed(kind) bei neuem Tageswetter, rain_changed(raining) wenn Regen einsetzt oder aufhört, snow_changed(snowing) bei
+## Schneefall.
+## Testtaste F12 (DebugKeys): Wetter durchschalten (wie gewürfelt → sonnig → wolkig → Regen → Regenbogen → Nebel und Wind →
+## Schneefall).
 
 signal changed(kind: String)
 signal rain_changed(raining: bool)
+signal snow_changed(snowing: bool)
 
-const KINDS: Array[String] = ["sunny", "fair", "cloudy", "showers", "rainy"]
+const KINDS: Array[String] = ["sunny", "fair", "cloudy", "showers", "rainy", "snow_showers", "snowy"]
+## Wetterarten mit Schneefall statt Regen
+const SNOW_KINDS: Array[String] = ["snow_showers", "snowy"]
 ## Namen für Menschen (Zettel, Tipps)
-const NAMES := {"sunny": "sonnig", "fair": "heiter", "cloudy": "wolkig", "showers": "Schauer", "rainy": "Regen"}
+const NAMES := {"sunny": "sonnig", "fair": "heiter", "cloudy": "wolkig", "showers": "Schauer", "rainy": "Regen",
+	"snow_showers": "leichter Schneefall", "snowy": "Schneetag"}
 ## Testtaste: so wird durchgeschaltet ("" = wie gewürfelt)
-const TEST_STEPS: Array[String] = ["", "sunny", "cloudy", "rainy", "rainbow", "fog"]
+const TEST_STEPS: Array[String] = ["", "sunny", "cloudy", "rainy", "rainbow", "fog", "snowy"]
 ## Ab so viel Regen gilt es als „es regnet“ (Schirme, Passanten, Tiere).
 const RAINING := 0.15
+## Ab so viel Schneefall gilt es als „es schneit“ (Passanten, Tiere, Gespräche).
+const SNOWING := 0.12
 
 var kind: String = "fair"
 var cover := 0.4
@@ -30,15 +41,20 @@ var wet := 0.0
 var fog := 0.0
 var wind := 0.2
 var rainbow := 0.0
+var snow := 0.0
+var frost := 0.0
 ## Testtaste (DebugKeys): "" = wie gewürfelt
 var test_override := ""
 
 var _plan: Dictionary = {}
 var _plan_day := -1
 var _raining := false
+var _snowing := false
 var _pushed_wet := -1.0
 var _pushed_rain := -1.0
 var _pushed_wind := -1.0
+var _pushed_snow := -1.0
+var _pushed_frost := -1.0
 ## Regenrauschen (ambience/rain, sobald es eine Aufnahme gibt): lauter mit dem Regen, drinnen gedämpft (DayCycle-Regel:
 ## Kamera unter -0,25 m = Keller, sonst wie draußen – die Bücherei dämpft der Bus „Ambience“ nicht; darum leiser)
 var _rain_player: AudioStreamPlayer
@@ -81,6 +97,8 @@ func settle() -> void:
 	fog = targets.fog
 	wind = targets.wind
 	rain = targets.rain
+	snow = targets.snow
+	frost = targets.frost
 	rainbow = _rainbow_target(now)
 	wet = 0.0
 	var t := now - 240.0
@@ -89,6 +107,7 @@ func settle() -> void:
 		_wet_step(sample.rain, 5.0)
 		t += 5.0
 	_raining = rain > RAINING
+	_snowing = snow > SNOWING
 	_push(true)
 
 
@@ -97,15 +116,22 @@ func is_raining() -> bool:
 	return rain > RAINING
 
 
+## Schneit es gerade?
+func is_snowing() -> bool:
+	return snow > SNOWING
+
+
 ## Wie trüb es ist (0 = klar, 1 = dunkle Regenwolken) – für Laternen und Schaufenster.
 func gloom() -> float:
-	return clampf(smoothstep(0.55, 0.95, cover) * 0.6 + rain * 0.5, 0.0, 1.0)
+	return clampf(smoothstep(0.55, 0.95, cover) * 0.6 + rain * 0.5 + snow * 0.25, 0.0, 1.0)
 
 
-## Symbol für das Wetter jetzt: "sun", "sun_cloud", "cloud", "rain", "fog" (nachts "moon" statt Sonne).
+## Symbol für das Wetter jetzt: "sun", "sun_cloud", "cloud", "rain", "snow", "fog" (nachts "moon" statt Sonne).
 func symbol() -> String:
 	if rain > RAINING:
 		return "rain"
+	if snow > SNOWING:
+		return "snow"
 	if fog > 0.5:
 		return "fog"
 	if cover > 0.7:
@@ -116,16 +142,19 @@ func symbol() -> String:
 	return "moon" if night else "sun"
 
 
-## Wetter eines Tages in Worten für den Morgenzettel, z. B. „Schauer am Nachmittag“ oder „sonnig, windig“.
+## Wetter eines Tages in Worten für den Morgenzettel, z. B. „Schauer am Nachmittag“, „sonnig, windig“ oder im Winter „leichter
+## Schneefall am Nachmittag“, „klar und frostig“.
 func forecast(day: int) -> String:
 	var plan := _plan_for(day)
 	var text := String(NAMES.get(plan.kind, ""))
-	if plan.kind == "showers" or plan.kind == "rainy":
+	if plan.kind in ["showers", "rainy", "snow_showers"] and not plan.spans.is_empty():
 		var hours: Array = []
 		for span: Vector4 in plan.spans:
 			hours.append(span.x / 60.0)
 		hours.sort()  # Tageszeiten der Reihe nach: „morgens und abends“
 		text = _rain_words(String(plan.kind), hours)
+	if plan.kind in ["sunny", "fair"] and float(GameConfig.weather_frost.get(plan.kind, 0.0)) >= 0.7 and Season.current == "winter":
+		text = ("klar" if plan.kind == "sunny" else "heiter") + " und frostig"
 	if plan.fog:
 		text += ", morgens Nebel"
 	if plan.windy:
@@ -141,9 +170,10 @@ func _rain_words(rain_kind: String, hours: Array) -> String:
 			parts.append(part)
 	if rain_kind == "rainy":
 		return "Regentag"
+	var word := "leichter Schneefall" if rain_kind == "snow_showers" else "Schauer"
 	if parts.size() >= 3:
-		return "immer wieder Schauer"
-	return "Schauer " + " und ".join(parts)
+		return "immer wieder " + word
+	return word + " " + " und ".join(parts)
 
 
 # --- Plan des Tages -------------------------------------------------------------------------------------------------------
@@ -162,7 +192,7 @@ func _make_plan(day: int) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([GameConfig.weather_seed, day])
 	var season := Season.current
-	var plan := {"kind": "fair", "spans": [], "windy": false, "fog": false}
+	var plan := {"kind": "fair", "spans": [], "windy": false, "fog": false, "snow": false}
 	var chances: Dictionary = GameConfig.weather_chances.get(season, GameConfig.weather_chances.values()[0])
 	var roll := rng.randf()
 	for k: String in KINDS:
@@ -185,6 +215,18 @@ func _make_plan(day: int) -> Dictionary:
 			var length := rng.randf_range(span.z, span.w) * 60.0
 			spans.append(Vector4(start, minf(start + length, 23.5 * 60.0),
 				rng.randf_range(GameConfig.weather_rainy_strength.x, GameConfig.weather_rainy_strength.y), 0.0))
+	elif plan.kind == "snow_showers":
+		for i in rng.randi_range(GameConfig.weather_snow_showers.x, GameConfig.weather_snow_showers.y):
+			var start := rng.randf_range(GameConfig.weather_snow_shower_hours.x, GameConfig.weather_snow_shower_hours.y) * 60.0
+			var length := rng.randf_range(GameConfig.weather_snow_shower_minutes.x, GameConfig.weather_snow_shower_minutes.y)
+			spans.append(Vector4(start, start + length,
+				rng.randf_range(GameConfig.weather_snow_shower_strength.x, GameConfig.weather_snow_shower_strength.y), 0.0))
+	elif plan.kind == "snowy":
+		for span: Vector4 in GameConfig.weather_snowy_spans:
+			var start := rng.randf_range(span.x, span.y) * 60.0
+			var length := rng.randf_range(span.z, span.w) * 60.0
+			spans.append(Vector4(start, minf(start + length, 23.5 * 60.0),
+				rng.randf_range(GameConfig.weather_snowy_strength.x, GameConfig.weather_snowy_strength.y), 0.0))
 	plan.spans = spans
 	# Erster Tag (Tutorial): heiter, kein Regen, kein Nebel. Einstellung „immer schön“: nie Regen, nie Nebel.
 	if day <= 1 or not _changing():
@@ -193,6 +235,8 @@ func _make_plan(day: int) -> Dictionary:
 		plan.fog = false
 		plan.windy = false
 	_apply_test(plan)
+	# Schnee fällt statt Regen (Frost, Wolken und Spuren richten sich danach)
+	plan.snow = plan.kind in SNOW_KINDS
 	return plan
 
 
@@ -213,6 +257,8 @@ func _apply_test(plan: Dictionary) -> void:
 				"windy": false}, true)
 		"fog":
 			plan.merge({"kind": "cloudy", "spans": [], "fog": true, "windy": true}, true)
+		"snowy":
+			plan.merge({"kind": "snowy", "spans": [Vector4(0.0, 1440.0, 0.85, 0.0)], "fog": false, "windy": false}, true)
 
 
 ## Regenbogen (0–1) zur Minute des Tages: nach einem Schauer mit Regenbogen (Zufall je Schauer, GameConfig.weather_rainbow_chance)
@@ -220,6 +266,8 @@ func _apply_test(plan: Dictionary) -> void:
 func _rainbow_target(minute: float) -> float:
 	var plan := _plan_for(GameClock.day)
 	var best := 0.0
+	if plan.get("snow", false):
+		return 0.0  # nach Schneefall kein Regenbogen
 	for i in plan.spans.size():
 		var span: Vector4 = plan.spans[i]
 		var roll := float(absi(hash([GameConfig.weather_seed, GameClock.day, i, "rainbow"])) % 1000) / 1000.0
@@ -239,7 +287,8 @@ func _changing() -> bool:
 ## Zielwerte zur Minute des Tages (ohne Glätten außer den Rampen des Regens).
 func _targets(minute: float) -> Dictionary:
 	var plan := _plan_for(GameClock.day)
-	var ramp := maxf(GameConfig.weather_rain_ramp, 1.0)
+	var snowing: bool = plan.get("snow", false)
+	var ramp := maxf(GameConfig.weather_snow_ramp if snowing else GameConfig.weather_rain_ramp, 1.0)
 	var r := 0.0
 	for span: Vector4 in plan.spans:
 		var up := clampf((minute - span.x) / ramp, 0.0, 1.0)
@@ -252,7 +301,7 @@ func _targets(minute: float) -> Dictionary:
 		var after := clampf(1.0 - (minute - span.y) / 40.0, 0.0, 1.0)
 		near_rain = maxf(near_rain, minf(before, after))
 	var base := float(GameConfig.weather_cover.get(plan.kind, 0.4))
-	var c := lerpf(base, GameConfig.weather_cover_rain, near_rain)
+	var c := lerpf(base, GameConfig.weather_cover_snow if snowing else GameConfig.weather_cover_rain, near_rain)
 	var h := minute / 60.0
 	var f := 0.0
 	if plan.fog and test_override == "fog":
@@ -260,14 +309,29 @@ func _targets(minute: float) -> Dictionary:
 	elif plan.fog:
 		f = 1.0 - smoothstep(GameConfig.weather_fog_hours.x, GameConfig.weather_fog_hours.y, h)
 		f *= smoothstep(3.0, 5.0, h)
-	var w := 1.0 if plan.windy else (0.45 if plan.kind == "rainy" else 0.2)
-	return {"cover": c, "rain": r, "fog": f, "wind": w}
+	var w := 1.0 if plan.windy else (0.45 if plan.kind == "rainy" or plan.kind == "snowy" else 0.2)
+	return {"cover": c, "rain": 0.0 if snowing else r, "snow": r if snowing else 0.0, "fog": f, "wind": w,
+		"frost": _frost_target(plan, h, c, f)}
+
+
+## Frost (0–1) zur Stunde h: nur im Winter; nachts und morgens am stärksten, in der Sonne taut er (an trüben Tagen nur halb), ab
+## dem Abend friert es wieder.
+func _frost_target(plan: Dictionary, h: float, c: float, f: float) -> float:
+	if Season.winter <= 0.001:
+		return 0.0
+	var base := maxf(float(GameConfig.weather_frost.get(plan.kind, 0.3)), GameConfig.weather_frost_fog * f)
+	var clear := 1.0 - smoothstep(0.5, 0.9, c)
+	var thaw := smoothstep(GameConfig.weather_frost_thaw_hours.x, GameConfig.weather_frost_thaw_hours.y, h) * lerpf(0.5, 1.0, clear)
+	var night := smoothstep(GameConfig.weather_frost_return_hours.x, GameConfig.weather_frost_return_hours.y, h)
+	return base * maxf(1.0 - thaw, night) * Season.winter
 
 
 func _step(minute: float, minutes: float) -> void:
 	var t := _targets(minute)
 	cover = move_toward(cover, t.cover, minutes / maxf(GameConfig.weather_cover_minutes, 1.0))
 	rain = t.rain
+	snow = t.snow
+	frost = move_toward(frost, t.frost, minutes / 20.0)
 	fog = move_toward(fog, t.fog, minutes / 30.0)
 	wind = move_toward(wind, t.wind, minutes / 40.0)
 	rainbow = move_toward(rainbow, _rainbow_target(minute), minutes / maxf(GameConfig.weather_rainbow_fade_minutes, 1.0))
@@ -276,6 +340,10 @@ func _step(minute: float, minutes: float) -> void:
 	if raining != _raining:
 		_raining = raining
 		rain_changed.emit(raining)
+	var snowing := snow > SNOWING
+	if snowing != _snowing:
+		_snowing = snowing
+		snow_changed.emit(snowing)
 	_update_music()
 
 
@@ -296,6 +364,12 @@ func _push(force: bool = false) -> void:
 	if force or absf(wind - _pushed_wind) > 0.005:
 		_pushed_wind = wind
 		RenderingServer.global_shader_parameter_set(&"weather_wind", wind)
+	if force or absf(snow - _pushed_snow) > 0.002:
+		_pushed_snow = snow
+		RenderingServer.global_shader_parameter_set(&"weather_snow", snow)
+	if force or absf(frost - _pushed_frost) > 0.005:
+		_pushed_frost = frost
+		RenderingServer.global_shader_parameter_set(&"weather_frost", frost)
 
 
 func _update_rain_sound(delta: float) -> void:
@@ -313,15 +387,14 @@ func _update_rain_sound(delta: float) -> void:
 	_rain_player.volume_db = move_toward(_rain_player.volume_db, maxf(want, -60.0), delta * 20.0)
 
 
-## Musik bei Regen aus music/rain (ist der Ordner leer, spielt Audio weiter die Tagesmusik).
+## Musik bei Regen aus music/rain, im Winter aus music/winter (ist ein Ordner leer, spielt Audio weiter die Tagesmusik).
 func _update_music() -> void:
-	if not Audio.has_music("rain"):
-		return
 	var mood := Audio.get_music_mood()
-	if mood != "day" and mood != "rain":
+	if mood != "day" and mood != "rain" and mood != "winter":
 		return
-	var want := "rain" if rain > 0.3 else "day"
-	if want != mood and (want == "day" or rain > 0.45):
+	var calm := "winter" if Season.is_winter() and Audio.has_music("winter") else "day"
+	var want := "rain" if rain > 0.3 and Audio.has_music("rain") else calm
+	if want != mood and (want != "rain" or rain > 0.45):
 		Audio.set_music_mood(want)
 
 
@@ -352,4 +425,4 @@ func next_test_step() -> String:
 	settle()
 	changed.emit(kind)
 	return {"": "wie gewürfelt (%s)" % NAMES.get(kind, kind), "sunny": "sonnig", "cloudy": "wolkig", "rainy": "Regen",
-		"rainbow": "Regenbogen nach dem Schauer", "fog": "Nebel und Wind"}[test_override]
+		"rainbow": "Regenbogen nach dem Schauer", "fog": "Nebel und Wind", "snowy": "Schneefall"}[test_override]

@@ -275,6 +275,14 @@ weather_wind={
 "type": "float",
 "value": 0.2
 }
+weather_snow={
+"type": "float",
+"value": 0.0
+}
+weather_frost={
+"type": "float",
+"value": 0.0
+}
 sky_reflect_color={
 "type": "color",
 "value": Color(0.6, 0.65, 0.72, 1)

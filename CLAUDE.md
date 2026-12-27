@@ -156,7 +156,8 @@ screenshots/         Testbilder (nicht in Git)
 - **Winter/Schnee** (`SnowMap`, `snow.gdshaderinc`): Schnee liegt nur, wo die Schnee-Karte von oben frei ist. Neue feste Dinge
   draußen gehören unter einen Pfad aus `SnowMap.SOLID_PATHS` (sonst liegt Schnee darunter); was getragen wird oder fährt, bekommt
   `snow_mode` (Straßenleben macht SnowMap selbst); Innenräume brauchen einen `season_inside`-Kasten. Pflanzen, die im Winter grün
-  bleiben oder blühen: `GameConfig.winter_green_*`, `winter_bloom_*`.
+  bleiben oder blühen: `GameConfig.winter_green_*`, `winter_bloom_*`. Schneefall ist `Weather.snow` (nie `rain`); der liegende Schnee
+  hängt nicht am Wetter. Neue Wetterarten nur hinten an `Weather.KINDS` anhängen (Lending speichert die Nummer).
 
 ## Modelle bauen (Blender-Scripts in `tools/blender/`)
 - **Bilderbuch-Stil** (`docs/STYLE_GUIDE.md`): warm, handwerklich, bewusst unperfekt, aber solide (nie Knete). Bausteine
@@ -193,7 +194,8 @@ screenshots/         Testbilder (nicht in Git)
 ## Prüf- und Bildwerkzeuge
 - Straßenleben ohne Bilder: `godot --headless --path . res://scenes/tools/street_life_check.tscn -- --seconds=60 --seed=1`
   (Erscheinen/Verschwinden im Blickfeld 0, overlap/stall möglichst 0; Optionen u. a. `--visitors=<n>`, `--hour=<h>
-  --run_clock`, `--cats`, `--wishes`, `--locked` = alle Erweiterungen gesperrt, `--works` = Baustellen, `--season=winter`).
+  --run_clock`, `--cats`, `--wishes`, `--locked` = alle Erweiterungen gesperrt, `--works` = Baustellen, `--season=winter`,
+  `--weather=snowy` = Schneefall; im Winter muss „sitzend … davon draußen“ 0 sein).
 - Testbilder: `tools/screenshots.sh <gruppe>` (`--list`, `--only=`, `--cam=x,y,z:tx,ty,tz`, `--time=<h>`, `--tag=`,
   `--scene=res://…`, `--ui=…`, `--weather=`, `--season=`).
 - Probe-Szenen in `scenes/tools/` (Start und Optionen stehen oben im jeweiligen Script): `wardrobe_probe` (alle
@@ -202,7 +204,7 @@ screenshots/         Testbilder (nicht in Git)
   `catalog_showroom`, `vehicle_showroom`, `desk_probe`, `serve_probe` (echte Gäste an der Theke bedienen, ohne Bilder), `talk_probe`, `intro_probe` (Story-Anfang mit der
   Maklerin), `story_probe` (spielt die ganze Geschichte durch, `--shots` mit Bildern), `clothes_clip_check` (sticht Stoff durch Stoff?), `title_probe`, `ui_probe`, `startup_probe`, `facade_probe`, `make_signs`, `make_chalk` (Kreidebilder), `snow_probe` (Schnee-Karte als
   Bild, braucht xvfb-run).
-- Testbilder mit lavapipe brauchen viel Arbeitsspeicher (ein Blick auf die Straße ~11–12 GB von 15 GB): am besten ein Blick je Lauf
+- Testbilder mit lavapipe brauchen viel Arbeitsspeicher (ein Blick auf die Straße ~11–13 GB von 15 GB): am besten ein Blick je Lauf
   (`--only=`), nie zwei Läufe gleichzeitig. Wächst der Bedarf plötzlich, zieht oft ein `discard` die ganze Farbrechnung in den
   Schatten-/Tiefen-Durchgang.
 - Draufsicht und Sichtprüfung der Straßenenden: `python3 tools/plan_check.py plan|bound|gate|unseen`.

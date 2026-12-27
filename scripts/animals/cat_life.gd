@@ -319,8 +319,8 @@ func step(delta: float) -> void:
 		_timer = _rng.randf_range(GameConfig.cat_interval.x, GameConfig.cat_interval.y)
 		if StreetHomes.is_quiet_time():
 			_timer *= GameConfig.cat_night_interval_factor  # nachts nur ab und zu eine Katze
-		if GameConfig.weather_enabled and Weather.is_raining():
-			_timer *= GameConfig.cat_rain_interval_factor  # bei Regen bleiben die meisten Katzen drinnen
+		if GameConfig.weather_enabled and (Weather.is_raining() or Weather.is_snowing()):
+			_timer *= GameConfig.cat_rain_interval_factor  # bei Regen und Schneefall bleiben die meisten Katzen drinnen
 		_spawn()
 	_scan -= delta
 	if _scan <= 0.0:
@@ -797,7 +797,7 @@ func _visit(side: int, s0: float, exit: Dictionary, stops: bool = true) -> Array
 		# Wetter (seit dem Auftrag „20 Verbesserungen“): bei Regen und auf nassen Bänken kein Sitzen draußen, keine Mauern,
 		# kein Garten – dafür will die Katze viel lieber ins Trockene, in die Bücherei
 		var wet := StreetLife.seats_wet()
-		var raining := GameConfig.weather_enabled and Weather.is_raining()
+		var raining := GameConfig.weather_enabled and (Weather.is_raining() or Weather.is_snowing())
 		if _rng.randf() < GameConfig.cat_seat_chance and not wet:
 			var seats: Array[Dictionary] = []
 			for e in street.get_street_seats():

@@ -33,11 +33,16 @@ var _litter_cells := {}
 var _kick_wait := 0.0
 var _player: CharacterBody3D
 var _applied_gust := -1.0
-## Regen (Rain) landet auf demselben Höhenfeld – es bleibt dann auch im Sommer an
+## Regen (Rain) und Schneeflocken (Snowfall) landen auf demselben Höhenfeld – es bleibt dann auch ohne Laub an
 var ground_needed_by_rain := false:
 	set(value):
 		if value != ground_needed_by_rain:
 			ground_needed_by_rain = value
+			_apply_amount()
+var ground_needed_by_snow := false:
+	set(value):
+		if value != ground_needed_by_snow:
+			ground_needed_by_snow = value
 			_apply_amount()
 
 
@@ -430,4 +435,4 @@ func _apply_amount() -> void:
 	if _litter:
 		_litter.visible = on
 	if _heightfield:
-		_heightfield.visible = on or ground_needed_by_rain
+		_heightfield.visible = on or ground_needed_by_rain or ground_needed_by_snow

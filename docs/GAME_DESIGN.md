@@ -1353,10 +1353,18 @@ ruhig.
 - **Licht:** Die Sonne steht tiefer, das Licht ist kühler und klarer, der Schnee hellt die Schatten auf; die Laternen gehen
   anderthalb Stunden früher an. Aus fast allen Schornsteinen steigt Rauch.
 - **Leben:** Passanten tragen öfter Strick und Wolle (Dark Academia, Herbst und Strick) und Stiefel, keine Sommerkleider und
-  Sonnenhüte; keine Libellen, keine Seerosen-Blüten.
-- **Folgt (je ein eigener Schritt):** Schneefall und Winterwetter (Flocken, Frost, gefrorene Pfützen und Bach, Schneeflocke neben
-  der Uhr) · Winterkleidung (Mäntel, Ohrenwärmer, Lammfellstiefel) · Winterleben (Atemwölkchen, Eiszapfen, Schneemänner, Schnee
-  schippen, Rotkehlchen) · Weihnachtsschmuck (Kränze, Lichter, Tannenbaum auf dem Platz, Deko für die Bücherei).
+  Sonnenhüte; keine Libellen, keine Seerosen-Blüten. Auf verschneite Bänke draußen setzt sich niemand (auch keine Katze).
+- **Winterwetter (Schritt 2, 27.12.2026):** Statt Regen gibt es klare Frosttage, heitere und wolkige Tage, leichten Schneefall
+  (ein- bis dreimal am Tag, eine halbe bis anderthalb Stunden) und Schneetage (morgens und nachmittags lange Schneefall), dazu
+  Morgennebel und Wind. Der liegende Schnee bleibt dabei immer gleich dick. Flocken fallen rund um die Kamera, langsam und
+  trudelnd, bei Wind schräg, und landen auf Dächern, Markisen und dem Boden – nie drinnen. Bei Schneefall ist der Himmel hell
+  grau und die Ferne verschwimmt; weniger Leute sind unterwegs, mehr wärmen sich in den Läden auf. An klaren Morgen ist es
+  frostig: der Schnee glitzert stärker, mittags taut der Frost in der Sonne. Der Bach im Garten ist zugefroren (bläuliches Eis
+  mit Rissen, Schnee in Flecken darauf), auf Gehwegen und in den Fahrspuren gibt es glatte, gefrorene Pfützen. Neben der Uhr
+  steht dann eine Wolke mit Schneeflocken; Morgenzettel, Gespräche und das Tipps-Büchlein (Thema „Winter“) kennen das Winterwetter.
+- **Folgt (je ein eigener Schritt):** Winterkleidung (Mäntel, Ohrenwärmer, Lammfellstiefel) · Winterleben (Atemwölkchen,
+  Eiszapfen, Schneemänner, Schnee schippen, Rotkehlchen) · Weihnachtsschmuck (Kränze, Lichter, Tannenbaum auf dem Platz, Deko für
+  die Bücherei).
 
 ## Design-Runde: schöner und lebendiger (Auftrag vom 10.12.2026)
 22 größere Verbesserungen, vor allem am Aussehen (Plan: `.scratch/design-runde/plan.md`, Überblick in docs/ROADMAP.md).

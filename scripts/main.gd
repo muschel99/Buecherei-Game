@@ -52,6 +52,10 @@ func _ready() -> void:
 	var rain := Rain.new()
 	rain.name = "Rain"
 	$Outside.add_child(rain)
+	# Schneeflocken (seit dem Winter, Schritt 2): ebenso
+	var snowfall := Snowfall.new()
+	snowfall.name = "Snowfall"
+	$Outside.add_child(snowfall)
 	var decor := AutumnDecor.new()
 	decor.name = "AutumnDecor"
 	$Outside.add_child(decor)

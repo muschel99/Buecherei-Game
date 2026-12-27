@@ -28,6 +28,8 @@ global uniform vec4 sun_glint;
 global uniform float snow_trodden;
 // Wie weit Schnee unter Kanten weht (GameConfig.snow_reach: kurz, weit, je Meter Höhe, Mindesthöhe für weit)
 global uniform vec4 snow_reach;
+// Frost (0–1, setzt Weather: an klaren Wintermorgen am stärksten) – dann glitzert der Schnee mehr
+global uniform float weather_frost;
 
 float snow_hash(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -141,13 +143,14 @@ float snow_glitter(vec3 wpos, vec3 view_w, float px) {
 	}
 	vec2 cell = floor(wpos.xz / 0.035 + vec2(wpos.y * 7.0));
 	vec3 r = snow_hash3(cell);
-	if (r.x > 0.22) {
+	float frost = clamp(weather_frost, 0.0, 1.0);
+	if (r.x > 0.22 + 0.14 * frost) {
 		return 0.0;
 	}
 	vec3 facet = normalize(vec3(r.y - 0.5, 1.2, r.z - 0.5));
 	vec3 half_v = normalize(normalize(sun_glint.xyz) + view_w);
 	float flash = smoothstep(0.985, 0.998, dot(facet, half_v));
-	return flash * near * snow_sparkle * clamp(sun_glint.w * 4.0, 0.0, 1.0);
+	return flash * near * snow_sparkle * (1.0 + 0.6 * frost) * clamp(sun_glint.w * 4.0, 0.0, 1.0);
 }
 
 #endif

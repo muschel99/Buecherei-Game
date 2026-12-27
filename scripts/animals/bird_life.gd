@@ -339,8 +339,8 @@ func _sky_count() -> int:
 
 func _spawn_flock(kind: String) -> void:
 	var limit := GameConfig.bird_count if kind == "bird" else GameConfig.pigeon_count
-	# bei Regen sind weniger Vögel unterwegs (seit dem Wetter)
-	limit = roundi(limit * (1.0 - GameConfig.rain_bird_drop * clampf(Weather.rain * 1.4, 0.0, 1.0)))
+	# bei Regen und dichtem Schneefall sind weniger Vögel unterwegs (seit dem Wetter)
+	limit = roundi(limit * (1.0 - GameConfig.rain_bird_drop * clampf(maxf(Weather.rain, Weather.snow) * 1.4, 0.0, 1.0)))
 	var range_size: Vector2i = GameConfig.bird_flock_size if kind == "bird" else GameConfig.pigeon_flock_size
 	var size := _rng.randi_range(range_size.x, range_size.y)
 	size = mini(size, mini((_pool[kind] as Array).size(), limit - _count(kind)))

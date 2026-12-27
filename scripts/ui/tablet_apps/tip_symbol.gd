@@ -2,10 +2,11 @@ class_name TipSymbol
 extends Control
 ## Kleines gezeichnetes Symbol für ein Thema im Tipps-Büchlein (z. B. "keys", "books").
 ## Welche es gibt, steht in KINDS; unbekannte Namen zeigen einen kleinen Stern.
-## Wetter (seit dem Wetter; auch neben der Uhr im HUD): sun, sun_cloud, cloud, rain, fog, moon, moon_cloud, umbrella.
+## Wetter (seit dem Wetter; auch neben der Uhr im HUD): sun, sun_cloud, cloud, rain, fog, moon, moon_cloud, umbrella; seit dem
+## Winter snow (Wolke mit Flocken) und snowflake (eine große Schneeflocke).
 
 const KINDS := ["keys", "books", "shelf", "deco", "furniture", "palette", "shop", "heart", "lamp", "star",
-	"sun", "sun_cloud", "cloud", "rain", "fog", "moon", "moon_cloud", "umbrella"]
+	"sun", "sun_cloud", "cloud", "rain", "fog", "moon", "moon_cloud", "umbrella", "snow", "snowflake"]
 
 var kind := "star"
 var color := Color(0.45, 0.31, 0.2)
@@ -84,6 +85,12 @@ func _draw() -> void:
 			_cloud(Vector2(15, 12), 0.9)
 			for x: float in [9.0, 15.0, 21.0]:
 				draw_line(Vector2(x, 20), Vector2(x - 2.0, 26), color, w, true)
+		"snow":
+			_cloud(Vector2(15, 11), 0.9)
+			for x: float in [8.0, 15.0, 22.0]:
+				_flake(Vector2(x, 25.0 if x == 15.0 else 21.0), 2.7, 1.3)
+		"snowflake":
+			_flake(c, 12.0, w)
 		"fog":
 			for i in 4:
 				var y := 8.0 + i * 5.0
@@ -124,6 +131,17 @@ func _cloud(at: Vector2, s: float) -> void:
 		draw_circle(at + (b[0] as Vector2) * s, float(b[1]) * s, color)
 	draw_colored_polygon(PackedVector2Array([at + Vector2(-6, 0) * s, at + Vector2(7.5, 0) * s, at + Vector2(7.5, 5) * s,
 		at + Vector2(-6, 5) * s]), color)
+
+
+## Schneeflocke: sechs Arme, bei großen Flocken mit je zwei kleinen Zweigen (r = Länge eines Arms).
+func _flake(at: Vector2, r: float, width: float) -> void:
+	for i in 6:
+		var d := Vector2.from_angle(-PI / 2.0 + i * PI / 3.0)
+		draw_line(at, at + d * r, color, width, true)
+		if r > 6.0:
+			var fork := at + d * r * 0.55
+			for side: float in [-1.0, 1.0]:
+				draw_line(fork, fork + d.rotated(side * PI / 4.0) * r * 0.33, color, width, true)
 
 
 ## Mondsichel: Kreis, aus dem ein zweiter (in der Hintergrundfarbe) eine Sichel macht – hier als Polygon aus zwei Bögen.
