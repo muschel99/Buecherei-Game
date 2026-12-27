@@ -14,8 +14,8 @@ extends Node
 ## Schnee (Season) ändert sich mit dem Wetter nicht. Neue Wetterarten nur hinten an KINDS anhängen (Lending speichert die Nummer).
 ## Signale: changed(kind) bei neuem Tageswetter, rain_changed(raining) wenn Regen einsetzt oder aufhört, snow_changed(snowing) bei
 ## Schneefall.
-## Testtaste F12 (DebugKeys): Wetter durchschalten (wie gewürfelt → sonnig → wolkig → Regen → Regenbogen → Nebel und Wind →
-## Schneefall).
+## Testtaste F12 (DebugKeys): Wetter durchschalten (wie gewürfelt → sonnig → wolkig → Regen → Regenbogen → Nebel und Wind; im
+## Winter wie gewürfelt → sonnig → wolkig → Nebel und Wind → Schneefall).
 
 signal changed(kind: String)
 signal rain_changed(raining: bool)
@@ -27,7 +27,8 @@ const SNOW_KINDS: Array[String] = ["snow_showers", "snowy"]
 ## Namen für Menschen (Zettel, Tipps)
 const NAMES := {"sunny": "sonnig", "fair": "heiter", "cloudy": "wolkig", "showers": "Schauer", "rainy": "Regen",
 	"snow_showers": "leichter Schneefall", "snowy": "Schneetag"}
-## Testtaste: so wird durchgeschaltet ("" = wie gewürfelt)
+## Testtaste: so wird durchgeschaltet ("" = wie gewürfelt). Im Winter ohne Regen und Regenbogen (gibt es da nicht), sonst ohne
+## Schneefall (test_steps()).
 const TEST_STEPS: Array[String] = ["", "sunny", "cloudy", "rainy", "rainbow", "fog", "snowy"]
 ## Ab so viel Regen gilt es als „es regnet“ (Schirme, Passanten, Tiere).
 const RAINING := 0.15
@@ -417,10 +418,22 @@ func _on_setting_changed(key: String, _value: Variant) -> void:
 		changed.emit(kind)
 
 
+## Wetter der Testtaste zur Jahreszeit: im Winter wie gewürfelt → sonnig → wolkig → Nebel → Schneefall, sonst wie bisher ohne
+## Schneefall.
+func test_steps() -> Array[String]:
+	var skip: Array = ["rainy", "rainbow"] if Season.is_winter() else ["snowy"]
+	var result: Array[String] = []
+	for step in TEST_STEPS:
+		if not skip.has(step):
+			result.append(step)
+	return result
+
+
 ## Testtaste: nächste Wetter-Einstellung. Liefert den Namen für die Meldung.
 func next_test_step() -> String:
-	var i := TEST_STEPS.find(test_override)
-	test_override = TEST_STEPS[(i + 1) % TEST_STEPS.size()]
+	var steps := test_steps()
+	var i := steps.find(test_override)
+	test_override = steps[(i + 1) % steps.size()]
 	_plan_day = -1
 	settle()
 	changed.emit(kind)

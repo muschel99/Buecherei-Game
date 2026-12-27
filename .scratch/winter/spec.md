@@ -59,7 +59,8 @@ Geräusche und Musik: Ordner `music/winter` gibt es seit 6f; knirschende Schritt
 - **Flocken:** `scripts/world/snowfall.gd` (Snowfall unter Outside) + `snow_flake.gdshader`: entstehen überall im Raum um die Kamera
   (nicht nur oben – sonst fehlt beim Gehen unten der Schnee), leben 6 s mit weichem Ein-/Ausblenden, trudeln im Shader, landen auf
   dem Höhenfeld von AutumnLeaves (`ground_needed_by_snow`). Glas schreibt keine Tiefe – darum blendet der Shader Flocken in den
-  Innenraum-Kästen aus (ebenso jetzt Regen und Spritzer). Nach einem Kamerasprung oder beim Einsetzen: `restart()` mit preprocess.
+  Innenraum-Kästen aus (ebenso jetzt Regen und Spritzer; die Kästen ohne ihre schrägen Ecken, `season_inside_cut`,
+  `season_inside2_cut_a/b`). Nach einem Kamerasprung oder beim Einsetzen: `restart()` mit preprocess.
 - **Eis:** `stream_water.gdshader` mit `season_winter` (Eis, Risse, Schnee in Flecken); Seerosenblätter im Winter weg
   (WaterLilies). Gefrorene Pfützen im Boden-Shader: `icy` auf Trampelpfaden und in Radspuren (gleiches Rauschen wie die Pfützen).
 - Bänke: `StreetLife.seats_wet()` ist im Winter immer wahr (Passanten, Gäste im Garten, Katzen).
@@ -77,3 +78,14 @@ Geräusche und Musik: Ordner `music/winter` gibt es seit 6f; knirschende Schritt
   verschneiten Bänken; Symbol, Morgenzettel, Gespräche, Tipps-Thema „Winter“). Nebenbei behoben: Regen fiel durchs Glasdach in den
   Glasanbau. Geprüft: Godot 4.7 und 4.6.2 ohne Script-/Shader-Fehler, Straßenleben im Winter mit Schneefall ohne Erscheinen/
   Verschwinden im Blickfeld, draußen sitzt niemand. Wartet auf ihren Test; danach Schritt 3 (Winterkleidung).
+- 27.12.2026: Nachbesserung zu Schritt 2 (eigene Kontrolle): Die Innenraum-Kästen der Jahreszeit (`season_inside`) waren Rechtecke –
+  der Treppenabsatz vor der schrägen Ladentür und zwei Rasenecken an den abgeschrägten Ecken des Glasanbaus zählten als drinnen (kein
+  Schnee, keine Flocken). Jetzt schneiden `season_inside_cut` (Laden) und `season_inside2_cut_a/b` (Glasanbau) die Ecken ab
+  (`Room.cut_plane`). Außerdem: Überschrift des Morgenzettels wird bei langem Wetter kleiner statt abgeschnitten, Eis in den
+  Radspuren deckt ganz (vorher grelle Pflastersteine) und hat einen hellen Saum, zehn Themen passen ins Inhaltsverzeichnis der
+  Tipps, Testtaste F12 im Winter: wie gewürfelt → sonnig → wolkig → Nebel → Schneefall (ohne Regen und Regenbogen).
+  Geprüft mit Godot 4.6.2: Testbilder (Glasanbau bei Schneefall, Gehweg-Eis am Frostmorgen, Bücherei am Abend bei Schneefall) ohne
+  Script-/Shader-Fehler; street_life_check Winter/Schneefall: im Blickfeld 0/0, draußen sitzend 0, overlap 1, stall 0.
+  Offen (klein, aus Schritt 1): an den schrägen Ecken des Glasanbaus eine feine gepunktete Linie im Schnee, etwa 25 cm vor dem
+  Sockel (vermutlich die Reichweiten-Proben der Schnee-Karte) – bei Gelegenheit ansehen; Dachziegel scheinen als Streifen durch
+  den Schnee (sie soll beurteilen, ob die Dächer dick genug verschneit sind).

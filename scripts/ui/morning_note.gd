@@ -142,7 +142,12 @@ class NotePaper:
 		var weather_code := int(stats.get("weather", 0))
 		if weather_code > 0 and weather_code <= Weather.KINDS.size():
 			title += " · %s" % Weather.NAMES.get(Weather.KINDS[weather_code - 1], "")
-		draw_string(_font, Vector2(x, top - 10 * s), title, HORIZONTAL_ALIGNMENT_LEFT, w - x - 10 * s, int(24 * s), INK)
+		# zu lang (z. B. „Donnerstag, Tag 12 · leichter Schneefall“)? Dann etwas kleiner schreiben, statt abzuschneiden
+		var title_size := int(24 * s)
+		while title_size > int(15 * s) \
+				and _font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x > w - x - 10 * s:
+			title_size -= 1
+		draw_string(_font, Vector2(x, top - 10 * s), title, HORIZONTAL_ALIGNMENT_LEFT, w - x - 10 * s, title_size, INK)
 		var lines := lines_for(stats)
 		for i in lines.size():
 			draw_string(_font, Vector2(x, top + gap * (i + 1) - 8 * s), lines[i], HORIZONTAL_ALIGNMENT_LEFT, w - x - 10 * s,

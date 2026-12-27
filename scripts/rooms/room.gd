@@ -124,6 +124,11 @@ func _ready() -> void:
 		var inner_b := to_global(Vector3(inner.end.x, GameConfig.room_height + 0.4, inner.end.y))
 		RenderingServer.global_shader_parameter_set(&"season_inside_min", inner_a.min(inner_b))
 		RenderingServer.global_shader_parameter_set(&"season_inside_max", inner_a.max(inner_b))
+		# … ohne die abgeschnittene Ecke mit der Tür (seit Schritt 2 des Winters): Treppenabsatz davor ist draußen (Schnee, Regen)
+		var cut := _corner_cut - StreetLayout.WALL * sqrt(2.0)  # Außenkante der schrägen Wand
+		var corner := Vector3(build_area.position.x, 0.0, build_area.position.y)
+		RenderingServer.global_shader_parameter_set(&"season_inside_cut", Room.cut_plane(to_global(corner + Vector3(cut, 0.0, 0.0)),
+			to_global(corner + Vector3(0.0, 0.0, cut)), to_global(corner)))
 		RenderingServer.global_shader_parameter_set(&"season_ground_y", StreetLayout.ground_y())
 		# Schilder „Geöffnet/Geschlossen“ außen und innen an der Ladentür
 		for door: Node in find_children("*", "Door", true, false):
@@ -969,3 +974,13 @@ func _assign_uid(item: PlacedFurniture) -> void:
 func _free_furniture(item: PlacedFurniture) -> void:
 	furniture_root.remove_child(item)
 	item.queue_free()
+
+
+## Schnitt für die Innenraum-Kästen der Jahreszeiten (season.gdshaderinc): Kante von a nach b (Welt), outside liegt draußen.
+## Liefert (Richtung nach außen x, z, Abstand der Kante) – drinnen ist, wo dot(xz, Richtung) <= Abstand.
+static func cut_plane(a: Vector3, b: Vector3, outside: Vector3) -> Vector3:
+	var edge := Vector2(b.x - a.x, b.z - a.z)
+	var normal := Vector2(-edge.y, edge.x).normalized()
+	if normal.dot(Vector2(outside.x - a.x, outside.z - a.z)) < 0.0:
+		normal = -normal
+	return Vector3(normal.x, normal.y, normal.dot(Vector2(a.x, a.z)))

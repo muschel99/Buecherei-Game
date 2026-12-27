@@ -1782,7 +1782,7 @@ var weather_snowy_spans: Array[Vector4] = [Vector4(5.0, 9.0, 3.0, 6.0), Vector4(
 var weather_snowy_strength: Vector2 = Vector2(0.6, 1.0)
 ## Schneefall setzt so weich ein und hört so weich auf (Spielminuten).
 var weather_snow_ramp: float = 20.0
-## Frost im Winter (0–1, Raureif und Eisblumen): so stark je Wetter des Tages (fehlt eins: 0,3), dazu bei Morgennebel; in der Sonne
+## Frost im Winter (0–1; der Schnee glitzert dann mehr): so stark je Wetter des Tages (fehlt eins: 0,3), dazu bei Morgennebel; in der Sonne
 ## taut er zwischen diesen Stunden (an trüben Tagen nur halb), ab dem Abend friert es wieder (Stunden: von – ganz).
 var weather_frost: Dictionary = {"sunny": 1.0, "fair": 0.8, "cloudy": 0.4, "snow_showers": 0.3, "snowy": 0.2}
 var weather_frost_fog: float = 0.6

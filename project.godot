@@ -275,6 +275,18 @@ weather_wind={
 "type": "float",
 "value": 0.2
 }
+season_inside_cut={
+"type": "vec3",
+"value": Vector3(0, 0, 1)
+}
+season_inside2_cut_a={
+"type": "vec3",
+"value": Vector3(0, 0, 1)
+}
+season_inside2_cut_b={
+"type": "vec3",
+"value": Vector3(0, 0, 1)
+}
 weather_snow={
 "type": "float",
 "value": 0.0

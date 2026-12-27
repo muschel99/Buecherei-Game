@@ -325,6 +325,7 @@ void fragment() {
 	// Schnee (seit dem Winter): cover = so viel Schnee deckt die Steine zu (0–1); icy = gefrorene Pfütze (Schritt 2 des Winters)
 	float cover = 0.0;
 	float icy = 0.0;
+	float ice_rim = 0.0;
 	vec3 snow_n = vec3(0.0, 1.0, 0.0);
 	if (snow_cover > 0.001 && world_normal.y > 0.3) {
 		float snow = snow_amount(world_pos, world_normal, snow_open(world_pos));
@@ -342,7 +343,11 @@ void fragment() {
 			if (puddles && top && pattern != 4 && pattern != 2) {
 				float pn = vnoise(world_pos.xz * 0.7 + 7.3) * 0.65 + vnoise(world_pos.xz * 2.2 + 2.1) * 0.35;
 				icy = smoothstep(0.66, 0.71, pn) * clamp(max(trail.y * 1.8, wheel), 0.0, 1.0);
+				// am Rand ein heller, frostiger Saum (so liest es sich als Eis, nicht als Schatten)
+				ice_rim = smoothstep(0.66, 0.685, pn) * (1.0 - smoothstep(0.69, 0.73, pn));
 			}
+			// Eis deckt ganz und glatt zu (in den Radspuren sonst grelle Pflastersteine unter dem Glanz)
+			cover = mix(cover, snow, icy);
 			vec3 s_col = snow_albedo(world_pos, px);
 			float steps = snow_noise(world_pos.xz * 9.0 + vec2(3.0)) * (1.0 - smoothstep(0.006, 0.02, px));
 			s_col = mix(s_col, s_col * vec3(0.86, 0.87, 0.9) * (0.96 + 0.06 * steps), trod);
@@ -350,7 +355,7 @@ void fragment() {
 			s_col = mix(s_col, vec3(0.52, 0.5, 0.48), wheel * 0.5);
 			// Eis: bläulich grau mit hellen Bläschen und feinen Rissen (aus der Ferne ausgeblendet)
 			float bubbles = smoothstep(0.82, 0.9, snow_noise(world_pos.xz * 14.0)) * (1.0 - smoothstep(0.004, 0.012, px));
-			s_col = mix(s_col, mix(vec3(0.46, 0.53, 0.6), vec3(0.8, 0.85, 0.9), bubbles * 0.6), icy);
+			s_col = mix(s_col, mix(vec3(0.5, 0.58, 0.66), vec3(0.82, 0.87, 0.92), max(bubbles * 0.6, ice_rim * 0.9)), icy);
 			// unter dem Matsch nasse, dunkle Steine
 			col = mix(col, col * col * 0.75, wheel * snow);
 			roughness = mix(roughness, 0.35, wheel * snow);

@@ -151,7 +151,7 @@ func _show_contents_page() -> void:
 		_content.add_child(_ink_label("Hier stehen bald ein paar Tipps.", 17, SOFT_INK_COLOR))
 		return
 	var list := VBoxContainer.new()
-	list.add_theme_constant_override("separation", 4)
+	list.add_theme_constant_override("separation", 3)
 	_content.add_child(list)
 	for t in topics.size():
 		list.add_child(_create_contents_entry(t))
@@ -163,7 +163,7 @@ func _create_contents_entry(topic: int) -> Button:
 	entry.name = "Topic%d" % topic
 	entry.focus_mode = Control.FOCUS_NONE
 	entry.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	entry.custom_minimum_size.y = 46
+	entry.custom_minimum_size.y = 41  # so passen zehn Themen aufs Blatt (seit dem Winter), mehr lassen sich scrollen
 	entry.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
 	var hover := TabletFrame.make_panel_style(Color(PAPER_EDGE_COLOR, 0.35), 8, 0.0)
 	entry.add_theme_stylebox_override("hover", hover)

@@ -324,6 +324,23 @@ func _shader_cuts() -> void:
 	var in_b := to_global(Vector3(x_max, float(info.top) + 0.5, z_max))
 	RenderingServer.global_shader_parameter_set(&"season_inside2_min", in_a.min(in_b))
 	RenderingServer.global_shader_parameter_set(&"season_inside2_max", in_a.max(in_b))
+	# … ohne die abgeschrägten Ecken (seit Schritt 2 des Winters; sonst blieb der Rasen dort ohne Schnee): die schrägen Kanten des
+	# Umrisses, draußen ist die Seite weg von der Mitte
+	var cuts: Array[Vector3] = []
+	var middle := Vector2.ZERO
+	for p in _outline:
+		middle += p / _outline.size()
+	for i in _outline.size():
+		var p: Vector2 = _outline[i]
+		var q: Vector2 = _outline[(i + 1) % _outline.size()]
+		if absf(q.x - p.x) > 0.05 and absf(q.y - p.y) > 0.05 and cuts.size() < 2:
+			var away := (p + q) / 2.0 + ((p + q) / 2.0 - middle)
+			cuts.append(Room.cut_plane(to_global(Vector3(p.x, 0.0, p.y)), to_global(Vector3(q.x, 0.0, q.y)),
+				to_global(Vector3(away.x, 0.0, away.y))))
+	while cuts.size() < 2:
+		cuts.append(Vector3(0.0, 0.0, 1.0))
+	RenderingServer.global_shader_parameter_set(&"season_inside2_cut_a", cuts[0])
+	RenderingServer.global_shader_parameter_set(&"season_inside2_cut_b", cuts[1])
 
 
 ## Glas wirft keinen Schatten (die Sonne scheint durch das Dach, nur die Sprossen zeichnen Streifen).
