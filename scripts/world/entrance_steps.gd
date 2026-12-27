@@ -43,6 +43,17 @@ func _ready() -> void:
 	_build_ramp(count, tread, side, total, half_width, depth)
 	_add_street_obstacles(half_width + count * side, depth + count * tread)
 	_add_deco_zones(count, tread, side, total, half_width, depth)
+	_keep_doormat_clear()
+
+
+## Die Fußmatte oben auf dem Podest bleibt im Winter frei (wie die Matten an den anderen Haustüren, Doorsteps): Seit Schritt 2 des
+## Winters zählt der Treppenabsatz zu draußen. Im Modell liegt sie als einzige in der Stoff-Sammlung ("Sammel Stoff").
+func _keep_doormat_clear() -> void:
+	var model := get_node_or_null("Model")
+	if model == null:
+		return
+	for node in model.find_children("Sammel Stoff*", "GeometryInstance3D", true, false):
+		(node as GeometryInstance3D).set_instance_shader_parameter(&"snow_mode", 2)
 
 
 ## Rundung der Stufenkanten in m.

@@ -87,5 +87,10 @@ Geräusche und Musik: Ordner `music/winter` gibt es seit 6f; knirschende Schritt
   Geprüft mit Godot 4.6.2: Testbilder (Glasanbau bei Schneefall, Gehweg-Eis am Frostmorgen, Bücherei am Abend bei Schneefall) ohne
   Script-/Shader-Fehler; street_life_check Winter/Schneefall: im Blickfeld 0/0, draußen sitzend 0, overlap 1, stall 0.
   Offen (klein, aus Schritt 1): an den schrägen Ecken des Glasanbaus eine feine gepunktete Linie im Schnee, etwa 25 cm vor dem
-  Sockel (vermutlich die Reichweiten-Proben der Schnee-Karte) – bei Gelegenheit ansehen; Dachziegel scheinen als Streifen durch
-  den Schnee (sie soll beurteilen, ob die Dächer dick genug verschneit sind).
+  Sockel, ähnlich dünne Linien um Markisen und am Gehweg. Vermutete Ursache (`snow_open` in snow.gdshaderinc): Die Höhenkarte wird
+  weich gefiltert; an jeder Kante gibt es Stellen, an denen die gefilterte Höhe 8–28 cm über der Stelle liegt – dort ist `open`
+  schon 0, `near` greift aber erst ab etwa 28 cm (0,5 × 0,25 / 0,45). Ansatz: `drift` aus dem höchsten Nachbar-Bildpunkt statt aus
+  dem gefilterten `m.r` rechnen. Als erster kleiner Schritt vor Schritt 3 beheben. Dachziegel scheinen als Streifen durch den
+  Schnee (sie soll beurteilen, ob die Dächer dick genug verschneit sind).
+- 27.12.2026: Noch dazu: Die Fußmatte oben auf dem Podest bleibt frei (`snow_mode` 2 in EntranceSteps, wie die Matten an den
+  anderen Haustüren), und Testwetter, das es in der neuen Jahreszeit nicht gibt, springt beim Wechsel auf „wie gewürfelt“ zurück.

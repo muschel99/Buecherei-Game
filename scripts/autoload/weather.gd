@@ -413,6 +413,9 @@ func _on_woke_up() -> void:
 
 func _on_setting_changed(key: String, _value: Variant) -> void:
 	if key == "gameplay/weather" or key == "gameplay/season":
+		# Testwetter, das es in der neuen Jahreszeit nicht gibt (Schneefall im Sommer, Regen im Winter), wieder auf „wie gewürfelt“
+		if not test_steps().has(test_override):
+			test_override = ""
 		_plan_day = -1
 		settle()
 		changed.emit(kind)
